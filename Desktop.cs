@@ -33,6 +33,7 @@ partial class Harekaze {
   tray.Text="Harekaze";Icon=Compass();tray.Icon=Icon;
   trayMenu.Items.Add("Restore Harekaze",null,delegate{RestoreWindow();});
   trayMenu.Items.Add("Toggle overlay",null,delegate{ToggleOverlay();});
+  trayMenu.Items.Add("GPU efficiency…",null,delegate{RestoreWindow();OpenEnergy();});
   trayMenu.Items.Add("Frame test (60 s)…",null,delegate{RestoreWindow();ChooseGame();});
   trayMenu.Items.Add(new ToolStripSeparator());
   toTray.Checked=!testing&&File.Exists(pref);
@@ -53,6 +54,11 @@ partial class Harekaze {
    hiddenInTray=true;
    if(!testing)tray.Visible=true;
    Hide();
+  };
+  FormClosing+=delegate(object sender,FormClosingEventArgs args){
+   if(!recording||args.CloseReason!=CloseReason.UserClosing)return;
+   args.Cancel=true;RestoreWindow();OpenEnergy();
+   insight.Text="Recording in progress. Stop and save the session before exiting.";
   };
   Disposed+=delegate{tray.Visible=false;tray.Dispose();trayMenu.Dispose();Icon.Dispose();};
  }

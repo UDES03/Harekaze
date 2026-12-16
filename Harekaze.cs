@@ -119,7 +119,7 @@ partial class Harekaze : Form {
   b.Text=t;b.BackColor=fill;b.ForeColor=fill==mint?bg:mint;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;
  }
  Harekaze(bool test=false){
-  Text="Harekaze   /   0.4";BackColor=bg;ForeColor=Color.White;
+  Text="Harekaze   /   0.5";BackColor=bg;ForeColor=Color.White;
   AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1070),Px(640));
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
@@ -134,7 +134,7 @@ partial class Harekaze : Form {
    }
   };
   Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,238,31);
-  Place(this,new Label{Text="晴風    /    SYSTEM    0.4",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,240,22);
+  Place(this,new Label{Text="晴風    /    SYSTEM    0.5",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,240,22);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
   Place(this,scan,953,24,140,38,right);Place(this,folders,821,24,120,38,right);
   Place(this,drives,28,84,1065,36,wide);drives.ForeColor=muted;
@@ -285,7 +285,7 @@ partial class Harekaze : Form {
      }
      if(app.tiles.Count==0)throw new Exception("Map");
      app.TestMonitor();
-     File.WriteAllText("test-report.txt","PASS network + monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
+     File.WriteAllText("test-report.txt","PASS energy + network + monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
     }
    }catch(Exception ex){File.WriteAllText("test-report.txt",ex.ToString());Environment.ExitCode=1;}
    return;

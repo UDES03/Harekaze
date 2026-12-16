@@ -1,4 +1,4 @@
-﻿# Harekaze 0.4 | 晴風
+﻿# Harekaze 0.5 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
 
 ## Display and tray
@@ -27,6 +27,9 @@ Choose a game and region (or type a custom label). Switch the accelerator yourse
 For game-only routing, select In-game readings and paste 10–60 ping values in milliseconds at regular intervals, separated by commas or spaces. The app cannot infer packet loss from these.
 For automatic testing, select an IP or enter one IPv4 hostname. Start sends one ICMP echo per second for 60 samples to that target and optionally a selected gateway. Default gateways can belong to VPNs. A public address may bypass the game route. A timeout can reflect ICMP filtering. Red marks missed target replies. The amber line shows router response time. Simultaneous spikes are clues, not proof of where congestion occurred.
 Median and P95 use successful responses. Jitter averages absolute changes between adjacent successful samples. Each comparison uses the latest Direct run matching the game label and IP or manual source. Automatic comparisons require at least 54 replies on both runs. History is local XML in the Network subfolder under Storage. Stop discards partial results.
+## GPU efficiency
+Open Menu > GPU efficiency. Name a repeatable scene, use Stock as the first profile and start a session. Play for at least a minute. Enter the average FPS measured over that same interval if available, then Stop and save. Zero leaves FPS blank. Repeat with a different profile name, the same scene label and identical game settings. Only the latest matching Stock session for that GPU and scene is used. Apply tuning separately. Harekaze never writes hardware settings.
+Energy is estimated from two-second GPU board power samples using trapezoidal integration, excluding intervals above six seconds and missing power readings. Peaks may be missed. Figures exclude the rest of the PC and wall conversion losses. History is local XML in the Power subfolder under Storage. Recording keeps sampling active on other tabs. Closing the session window hides it during recording. Use Menu to return and stop before exiting.
 ## Development journal
 0.1 | C# Windows Forms scanner and timestamped XML snapshots.
 0.2 | Interactive map, folder picker, drive filter, baseline selection and growth summary. Build with build.ps1 from this directory. Harekaze.exe --test performs a local scan and writes isolated snapshots and a preview under test-data plus test-report.txt. Never distribute these.
@@ -34,4 +37,5 @@ Median and P95 use successful responses. Jitter averages absolute changes betwee
 0.3.1 | Overlay.cs adds a separate Windows HUD. Test mode also validates window styles, minimisation and visibility, and records shortcut registration results locally.
 0.3.2 | System DPI manifest, scaled layout, optional tray controls and experimental PresentMon benchmark. Tests cover hide and restore without creating an actual tray icon.
 0.4 | Network.cs adds manual and automated route comparisons. Tests use synthetic results and an isolated loopback probe. Live network access is unverified.
-Next | GPU efficiency measurements. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.
+0.5 | Energy.cs adds GPU session measurements and optional FPS per watt. GPU history is excluded from distribution.
+Next | Peripheral integration. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.

@@ -103,6 +103,7 @@ partial class Harekaze {
   if(!show&&!test&&!started){started=true;Run();}
  }
  void Sampling(bool on){
+  if(!on&&recording)return;
   generation++;running=on;timer.Enabled=on;StyleButton(pause,on?"Pause":"Resume",mint);
   if(on&&!busy){Sensors.Reset();Poll();}
   RefreshDisplay();
@@ -112,7 +113,7 @@ partial class Harekaze {
   busy=true;int id=generation;
   try{
    var r=await Task.Run(()=>Sensors.Read());
-   if(!IsDisposed&&id==generation){points.Add(r);if(points.Count>60)points.RemoveAt(0);RefreshDisplay();}
+   if(!IsDisposed&&id==generation){if(recording)AddEnergy(r);points.Add(r);if(points.Count>60)points.RemoveAt(0);RefreshDisplay();}
   }finally{busy=false;}
  }
  static string Value(double x,string unit){return x<0?"—":x.ToString(unit==" GiB"?"0.0":"0")+unit;}
@@ -186,6 +187,6 @@ partial class Harekaze {
   TestOverlay();TestTray();TestFrames();
   pause.PerformClick();if(running||timer.Enabled)throw new Exception("Pause");
   reset.PerformClick();if(points.Count!=0)throw new Exception("Reset");
-  TestNetwork();Switch(false,true);if(network.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");
+  TestEnergy();TestNetwork();Switch(false,true);if(network.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");
  }
 }
