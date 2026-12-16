@@ -78,14 +78,14 @@ partial class Harekaze {
  void SetupMonitor(bool test){
   diskControls=Controls.Cast<Control>().Where(c=>c.Top>=80||c==scan||c==folders).ToArray();
   try{processor=((string)Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString","Processor")).Trim().Replace(" 8-Core Processor","");}catch(System.Security.SecurityException){}
-  Place(this,live,335,24,115,38);Place(this,storage,454,24,115,38);
+  Place(this,live,260,24,108,38);Place(this,storage,371,24,95,38);SetupNetwork();
   var right=AnchorStyles.Right|AnchorStyles.Top;
   Place(this,pause,953,24,140,38,right);Place(this,reset,821,24,120,38,right);
   Place(this,monitor,28,86,1064,610,right|AnchorStyles.Bottom|AnchorStyles.Left);
   monitor.Paint+=DrawMonitor;
   StyleButton(reset,"Reset chart",panel);
   live.Click+=delegate{if(!monitor.Visible)Switch(true,false);};
-  storage.Click+=delegate{if(monitor.Visible)Switch(false,false);};
+  storage.Click+=delegate{if(monitor.Visible||network.Visible)Switch(false,false);};
   pause.Click+=delegate{Sampling(!running);};
   reset.Click+=delegate{points.Clear();RefreshDisplay();};
   timer.Tick+=delegate{Poll();};
@@ -94,6 +94,7 @@ partial class Harekaze {
   if(!test)Shown+=delegate{Switch(true,false);};
  }
  void Switch(bool show,bool test){
+  network.Visible=false;StyleButton(netButton,"Network",panel);
   foreach(var c in diskControls)c.Visible=!show;
   monitor.Visible=pause.Visible=reset.Visible=show;
   StyleButton(live,"Hardware",show?mint:panel);StyleButton(storage,"Storage",show?panel:mint);
@@ -185,6 +186,6 @@ partial class Harekaze {
   TestOverlay();TestTray();TestFrames();
   pause.PerformClick();if(running||timer.Enabled)throw new Exception("Pause");
   reset.PerformClick();if(points.Count!=0)throw new Exception("Reset");
-  Switch(false,true);if(!grid.Visible||monitor.Visible)throw new Exception("Navigation");
+  TestNetwork();Switch(false,true);if(network.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");
  }
 }
