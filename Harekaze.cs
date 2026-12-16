@@ -119,8 +119,8 @@ partial class Harekaze : Form {
   b.Text=t;b.BackColor=fill;b.ForeColor=fill==mint?bg:mint;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;
  }
  Harekaze(bool test=false){
-  Text="Harekaze   /   0.3";BackColor=bg;ForeColor=Color.White;
-  Font=new Font("Segoe UI",10);ClientSize=new Size(1120,720);MinimumSize=new Size(980,640);
+  Text="Harekaze   /   0.3.1";BackColor=bg;ForeColor=Color.White;
+  Font=new Font("Segoe UI",10);ClientSize=new Size(1120,720);MinimumSize=new Size(1070,640);
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
   var wide=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right;
@@ -134,7 +134,7 @@ partial class Harekaze : Form {
    }
   };
   Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,238,31);
-  Place(this,new Label{Text="晴風    /    SYSTEM    0.3",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,240,22);
+  Place(this,new Label{Text="晴風    /    SYSTEM    0.3.1",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,240,22);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
   Place(this,scan,953,24,140,38,right);Place(this,folders,821,24,120,38,right);
   Place(this,drives,28,84,1065,36,wide);drives.ForeColor=muted;

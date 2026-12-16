@@ -1,0 +1,154 @@
+﻿using System;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.IO;
+
+partial class Harekaze {
+ const int ShowKey=1031,MoveKey=1032;
+ [DllImport("user32.dll",SetLastError=true)] static extern bool RegisterHotKey(IntPtr window,int id,uint modifiers,uint key);
+ [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr window,int id);
+ [DllImport("user32.dll",EntryPoint="GetWindowLongW")] static extern int WindowStyle(IntPtr window,int index);
+ const int HudFlags=0x80000|0x20|0x8000000|0x80; // layered, click-through, no activate, tool window
+ sealed class Hud:Form {
+  public Reading Sample;
+  public bool ActiveSample;
+  public Hud(){
+   FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
+   StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;
+   ClientSize=new Size(320,100);DoubleBuffered=true;BackColor=bg;Opacity=.86;
+  }
+  protected override bool ShowWithoutActivation {get{return true;}}
+  protected override CreateParams CreateParams {
+   get{var p=base.CreateParams;p.ExStyle|=HudFlags;return p;}
+  }
+  protected override void WndProc(ref Message m){
+   if(m.Msg==0x84){m.Result=new IntPtr(-1);return;}
+   base.WndProc(ref m);
+  }
+  protected override void OnPaint(PaintEventArgs a){
+   var g=a.Graphics;
+   var r=Sample??new Reading();
+   Color amber=Color.FromArgb(255,190,105);
+   using(var f=new Font("Consolas",14,FontStyle.Bold,GraphicsUnit.Pixel))
+   using(var small=new Font("Segoe UI",11,FontStyle.Bold,GraphicsUnit.Pixel))
+   using(var brush=new SolidBrush(mint)){
+    Action<string,int,int,Color> text=(t,x,y,c)=>TextRenderer.DrawText(g,t,f,new Point(x,y),c,TextFormatFlags.NoPadding);
+    g.FillRectangle(brush,0,0,3,Height);
+    TextRenderer.DrawText(g,"H A R E K A Z E",small,new Point(11,5),mint);
+    string state=!ActiveSample?"PAUSED":Sample==null?"WAITING":"LIVE   /   2 s";
+    TextRenderer.DrawText(g,state,small,new Rectangle(180,5,128,16),ActiveSample?mint:amber,TextFormatFlags.Right);
+    text("GPU",14,27,amber);text(Value(r.Gpu,"%"),64,27,Color.White);
+    text(Value(r.Temp," °C"),128,27,Color.White);text(Value(r.Watts," W"),226,27,Color.White);
+    text("CPU",14,50,mint);text(Value(r.Cpu,"%"),64,50,Color.White);
+    text("RAM",128,50,mint);text(Value(r.Ram," GiB"),184,50,Color.White);
+    text("VRAM",14,73,amber);text(Value(r.Vram," GiB"),64,73,Color.White);
+    text(Value(r.Clock," MHz"),184,73,Color.White);
+   }
+  }
+ }
+ Hud hud=new Hud();
+ Button overlayButton=new Button(),positionButton=new Button();
+ ContextMenuStrip positions=new ContextMenuStrip();
+ ToolTip hints=new ToolTip();
+ bool hardwareActive,testing,showBound,moveBound;
+ int corner;
+ string target="";
+ string[] corners={"Top left","Top right","Bottom right","Bottom left"};
+ string settings {get{return Path.Combine(home,"overlay.txt");}}
+ void SetupOverlay(bool test){
+  testing=test;
+  Place(this,overlayButton,583,24,112,38);Place(this,positionButton,697,24,36,38);
+  StyleButton(positionButton,"▼",panel);
+  overlayButton.Click+=delegate{ToggleOverlay();};
+  positionButton.Click+=delegate{
+   positions.Items.Clear();
+   foreach(var screen in Screen.AllScreens){
+    var name=screen.DeviceName;
+    positions.Items.Add(name.Substring(name.LastIndexOf('\\')+1)+(screen.Primary?"  ·  Primary":"")).Enabled=false;
+    for(int j=0;j<4;j++){
+     int n=j;
+     var item=new ToolStripMenuItem(corners[n]){Checked=name==TargetScreen().DeviceName&&n==corner};
+     item.Click+=delegate{target=name;corner=n;PositionHud(true);};
+     positions.Items.Add(item);
+    }
+   }
+   positions.Show(positionButton,0,positionButton.Height);
+  };
+  Shown+=delegate{
+   if(!test)try{
+    if(File.Exists(settings)){
+     var saved=File.ReadAllLines(settings);int n;
+     if(saved.Length==2&&int.TryParse(saved[1],out n)&&n>=0&&n<4){target=saved[0];corner=n;}
+    }
+   }catch(IOException){}catch(UnauthorizedAccessException){}
+   hotWindow=Handle;
+   showBound=RegisterHotKey(Handle,ShowKey,0x4003,(uint)Keys.F10);
+   int showError=showBound?0:Marshal.GetLastWin32Error();
+   moveBound=RegisterHotKey(Handle,MoveKey,0x4003,(uint)Keys.F11);
+   int moveError=moveBound?0:Marshal.GetLastWin32Error();
+   if(test)File.WriteAllText("test-data/bindings.txt",showError+" "+moveError);
+   hints.SetToolTip(overlayButton,showBound?"Toggle overlay   Ctrl + Alt + F10":"Toggle overlay   (shortcut only in app)");
+   hints.SetToolTip(positionButton,moveBound?"Choose screen and corner   Ctrl + Alt + F11 cycles corners":"Choose screen and corner   (shortcut only in app)");
+   RefreshDisplay();
+  };
+  HandleDestroyed+=delegate{
+   if(showBound)UnregisterHotKey(hotWindow,ShowKey);
+   if(moveBound)UnregisterHotKey(hotWindow,MoveKey);
+  };
+
+  Disposed+=delegate{hud.Dispose();positions.Dispose();hints.Dispose();};
+ }
+ IntPtr hotWindow;
+ Screen TargetScreen(){return Screen.AllScreens.FirstOrDefault(s=>s.DeviceName==target)??Screen.FromControl(this);}
+ void PositionHud(bool save){
+  var screen=TargetScreen();target=screen.DeviceName;
+  var rect=screen.WorkingArea;
+  hud.Location=testing?new Point(-25000,-25000):new Point(corner==1||corner==2?rect.Right-hud.Width-16:rect.Left+16,
+   corner>1?rect.Bottom-hud.Height-16:rect.Top+16);
+  if(save&&!testing)try{
+   Directory.CreateDirectory(home);File.WriteAllLines(settings,new[]{target,corner.ToString()});
+  }catch(IOException){}catch(UnauthorizedAccessException){}
+ }
+ void ToggleOverlay(){
+  if(hud.Visible){
+   hud.Hide();if(!hardwareActive)Sampling(false);
+  }else{
+   PositionHud(false);hud.Show();if(!running)Sampling(true);
+  }
+  RefreshDisplay();
+ }
+ void RefreshDisplay(){
+  monitor.Invalidate();
+  if(hud.IsDisposed)return;
+  hud.Sample=points.LastOrDefault();hud.ActiveSample=running;hud.Invalidate();
+  string t=hud.Visible?"Overlay on":"Overlay";
+  if(overlayButton.Text!=t)StyleButton(overlayButton,t,hud.Visible?mint:panel);
+ }
+ protected override bool ProcessCmdKey(ref Message msg,Keys keyData){
+  if(!showBound&&keyData==(Keys.Control|Keys.Alt|Keys.F10)){ToggleOverlay();return true;}
+  if(!moveBound&&keyData==(Keys.Control|Keys.Alt|Keys.F11)){corner=(corner+1)%4;PositionHud(true);return true;}
+  return base.ProcessCmdKey(ref msg,keyData);
+ }
+ protected override void WndProc(ref Message m){
+  if(m.Msg==0x312){
+   if(m.WParam.ToInt32()==ShowKey){ToggleOverlay();return;}
+   if(m.WParam.ToInt32()==MoveKey){corner=(corner+1)%4;PositionHud(true);return;}
+  }
+  if(m.Msg==0x7e&&hud!=null&&hud.Visible)PositionHud(false);
+  base.WndProc(ref m);
+ }
+ void TestOverlay(){
+  ToggleOverlay();
+  if(!hud.Visible||!hud.TopMost||(WindowStyle(hud.Handle,-20)&HudFlags)!=HudFlags)throw new Exception("Overlay styles");
+  using(var bmp=new Bitmap(hud.Width,hud.Height)){hud.DrawToBitmap(bmp,hud.ClientRectangle);bmp.Save("test-data/overlay.png");}
+  File.WriteAllText("test-data/shortcuts.txt","Toggle "+showBound+" / position "+moveBound);
+  WindowState=FormWindowState.Minimized;
+  if(!hud.Visible||!timer.Enabled)throw new Exception("Minimized");
+  WindowState=FormWindowState.Normal;
+  Switch(false,true);if(!hud.Visible||!timer.Enabled)throw new Exception("Storage with overlay");
+  ToggleOverlay();if(hud.Visible||timer.Enabled)throw new Exception("Hide");
+  Switch(true,true);Sampling(true);
+ }
+}

@@ -87,29 +87,31 @@ partial class Harekaze {
   live.Click+=delegate{if(!monitor.Visible)Switch(true,false);};
   storage.Click+=delegate{if(monitor.Visible)Switch(false,false);};
   pause.Click+=delegate{Sampling(!running);};
-  reset.Click+=delegate{points.Clear();monitor.Invalidate();};
+  reset.Click+=delegate{points.Clear();RefreshDisplay();};
   timer.Tick+=delegate{Poll();};
   Disposed+=delegate{running=false;timer.Dispose();};
+  SetupOverlay(test);
   if(!test)Shown+=delegate{Switch(true,false);};
  }
  void Switch(bool show,bool test){
   foreach(var c in diskControls)c.Visible=!show;
   monitor.Visible=pause.Visible=reset.Visible=show;
   StyleButton(live,"Hardware",show?mint:panel);StyleButton(storage,"Storage",show?panel:mint);
-  Sampling(show&&!test);
+  hardwareActive=show;
+  if(!test && !hud.Visible)Sampling(show);
   if(!show&&!test&&!started){started=true;Run();}
  }
  void Sampling(bool on){
   generation++;running=on;timer.Enabled=on;StyleButton(pause,on?"Pause":"Resume",mint);
   if(on&&!busy){Sensors.Reset();Poll();}
-  monitor.Invalidate();
+  RefreshDisplay();
  }
  async void Poll(){
   if(busy||!running)return;
   busy=true;int id=generation;
   try{
    var r=await Task.Run(()=>Sensors.Read());
-   if(!IsDisposed&&id==generation){points.Add(r);if(points.Count>60)points.RemoveAt(0);monitor.Invalidate();}
+   if(!IsDisposed&&id==generation){points.Add(r);if(points.Count>60)points.RemoveAt(0);RefreshDisplay();}
   }finally{busy=false;}
  }
  static string Value(double x,string unit){return x<0?"—":x.ToString(unit==" GiB"?"0.0":"0")+unit;}
@@ -179,6 +181,7 @@ partial class Harekaze {
   System.IO.File.WriteAllText("test-data/sensors.txt",processor+" "+r.Card+" "+r.Cpu+" "+r.Total+" "+r.Gpu+" "+r.Temp+" "+r.Watts+" "+r.Limit+" "+r.Fan);
   if(r.Cpu<0||r.Cpu>100||r.Total<=0)throw new Exception("Windows sensors");
   using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/hardware.png");}
+  TestOverlay();
   pause.PerformClick();if(running||timer.Enabled)throw new Exception("Pause");
   reset.PerformClick();if(points.Count!=0)throw new Exception("Reset");
   Switch(false,true);if(!grid.Visible||monitor.Visible)throw new Exception("Navigation");
