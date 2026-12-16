@@ -1,4 +1,4 @@
-﻿# Harekaze 0.5.1 | 晴風
+﻿# Harekaze 0.6 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
 
 ## Display and tray
@@ -30,6 +30,11 @@ Median and P95 use successful responses. Jitter averages absolute changes betwee
 ## GPU efficiency
 Open Menu > GPU efficiency. Name a repeatable scene, use Stock as the first profile and start a session. Play for at least a minute. Enter the average FPS measured over that same interval if available, then Stop and save. Zero leaves FPS blank. Repeat with a different profile name, the same scene label and identical game settings. Only the latest matching Stock session for that GPU and scene is used. Apply tuning separately. Harekaze never writes hardware settings.
 Energy is estimated from two-second GPU board power samples using trapezoidal integration, excluding intervals above six seconds and missing power readings. Peaks may be missed. Figures exclude the rest of the PC and wall conversion losses. History is local XML in the Power subfolder under Storage. Recording keeps sampling active on other tabs. Closing the session window hides it during recording. Use Menu to return and stop before exiting.
+## Peripherals
+Open Menu > Peripherals. Once opened, detection refreshes every minute until exit. The list groups Windows HID interfaces by vendor and product ID, so identical devices or a shared receiver may appear as one entry. Only devices reporting a standard 0–100 HID battery field can show live percentages. A receiver alone cannot confirm the mouse is awake. Tray warnings at 15% or lower require a live reading and a visible tray icon.
+For the Beast X 4K, open WLmouse first. Click Read WLmouse display, accept the prompt and switch to the unobstructed WLmouse main window within five seconds. The app checks the foreground window before reading a small percentage area using local Windows OCR. Confirm the result before saving. If it fails, select the row and enter the percentage yourself. Manual and confirmed display readings always show as saved. Up to 500 readings are stored in Peripherals/history.xml under the local Storage folder. No images or serial numbers are saved.
+## Publishing from the Git checkout
+Double-click Publish.cmd from the original repository with Git and GitHub CLI signed in. It builds the version tagged at the current clean master commit, tests an extracted ZIP, checks that UDES03/Harekaze is private, and pushes master and the current tag atomically. It creates a GitHub release using the matching CHANGELOG.md section. Existing releases are left alone. An interrupted upload may leave a draft to review. Use Publish.ps1 -DryRun for a local build without network access. The publisher stays in the checkout. Never stage local diagnostics or test output.
 ## Development journal
 0.1 | C# Windows Forms scanner and timestamped XML snapshots.
 0.2 | Interactive map, folder picker, drive filter, baseline selection and growth summary. Build with build.ps1 from this directory. Harekaze.exe --test performs a local scan and writes isolated snapshots and a preview under test-data plus test-report.txt. Never distribute these.
@@ -39,4 +44,5 @@ Energy is estimated from two-second GPU board power samples using trapezoidal in
 0.4 | Network.cs adds manual and automated route comparisons. Tests use synthetic results and an isolated loopback probe. Live network access is unverified.
 0.5 | Energy.cs adds GPU session measurements and optional FPS per watt. GPU history is excluded from distribution.
 0.5.1 | Constrain title labels to the branding area. Regression tests check every visible header button for overlapping controls.
-Next | Peripheral integration. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.
+0.6 | Peripherals.cs, optional display recognition, local history, release packaging and publishing.
+Next | Game session detection. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.

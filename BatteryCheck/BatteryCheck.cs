@@ -12,7 +12,9 @@ using Windows.Graphics.Imaging;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Drawing.Imaging;
 
+#if !HAREKAZE
 [assembly:DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+#endif
 class BatteryCheck:Form {
  [DllImport("user32.dll")]static extern bool SetProcessDPIAware();
  [DllImport("user32.dll")]static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
@@ -22,7 +24,7 @@ class BatteryCheck:Form {
   var matches=Regex.Matches(s,@"(?<!\d)(100|[1-9]?\d)\s*[%％]");
   return matches.Count==1?matches[0].Groups[1].Value+"%":"no unique percentage";
  }
- static async Task<string> Recognise(Bitmap source){
+ internal static async Task<string> Recognise(Bitmap source){
   int x1=source.Width,y1=source.Height,x2=0,y2=0;
   for(int y=0;y<source.Height;y++)for(int x=0;x<source.Width;x++){
    if(source.GetPixel(x,y).G<130)continue;

@@ -1,0 +1,186 @@
+﻿using System;
+using System.IO;
+using System.Text;
+using System.Linq;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Text.RegularExpressions;
+using System.Xml.Serialization;
+
+public class BatterySample {
+ public string Key,Source;
+ public DateTime When;
+ public int Level;
+}
+partial class Harekaze {
+ class Peripheral {
+  public string Key,Name;
+  public int Count,Level=-1;
+  public bool Readable;
+ }
+ readonly Dictionary<string,Peripheral> devices=new Dictionary<string,Peripheral>();
+ readonly List<BatterySample> recent=new List<BatterySample>();
+ readonly HashSet<string> warned=new HashSet<string>();
+ readonly Timer deviceTimer=new Timer{Interval=60000};
+ readonly ToolStripMenuItem peripheralMenu=new ToolStripMenuItem("Peripherals…");
+ const string Beast="VID_36A7&PID_A887";
+ Form peripheralWindow;
+ DataGridView deviceList;
+ Label help,batteryLog;
+ Button readScreen;
+ NumericUpDown manual;
+ bool scanning;
+ string deviceFolder {get{return Path.Combine(home,"Peripherals");}}
+ string samplesFile {get{return Path.Combine(deviceFolder,"history.xml");}}
+ static readonly XmlSerializer batteryXml=new XmlSerializer(typeof(List<BatterySample>));
+ void SetupPeripherals(){
+  trayMenu.Items.Add(peripheralMenu);
+  peripheralMenu.Click+=delegate{RestoreWindow();OpenPeripherals();};
+  deviceTimer.Tick+=delegate{ScanDevices();};
+  Disposed+=delegate{deviceTimer.Dispose();};
+ }
+ void OpenPeripherals(){
+  if(peripheralWindow!=null&&!peripheralWindow.IsDisposed){
+   peripheralWindow.WindowState=FormWindowState.Normal;peripheralWindow.Activate();ScanDevices();return;
+  }
+  var f=peripheralWindow=new Form{Text="Harekaze   /   Peripherals",Font=Font,BackColor=bg,ForeColor=Color.White,ClientSize=new Size(Px(925),Px(570)),StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false};
+  Place(f,new Label{Text="Peripherals",Font=new Font("Segoe UI Semibold",19)},22,17,300,45);
+  var refresh=new Button();StyleButton(refresh,"Refresh",panel);Place(f,refresh,765,20,136,38);
+  refresh.Click+=delegate{ScanDevices();};
+  Place(f,new Label{Text="USB receivers and HID devices   /   A connected receiver can have a sleeping mouse or keyboard.",ForeColor=muted},24,67,880,30);
+  deviceList=new DataGridView{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false};
+  deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Color.FromArgb(21,78,102);
+  deviceList.ColumnHeadersDefaultCellStyle.BackColor=panel;deviceList.ColumnHeadersDefaultCellStyle.ForeColor=mint;
+  deviceList.ColumnHeadersHeight=Px(31);deviceList.RowTemplate.Height=Px(34);
+  int[] widths={305,130,135,165,110};
+  foreach(var col in new[]{"Device / receiver","USB ID","Battery","Source","Updated"}){
+   var c=deviceList.Columns[deviceList.Columns.Add(col,col)];c.Width=Px(widths[c.Index]);c.SortMode=DataGridViewColumnSortMode.NotSortable;
+  }
+  Place(f,deviceList,24,100,877,254);
+  batteryLog=new Label{ForeColor=mint,AutoEllipsis=true};Place(f,batteryLog,24,368,875,30);
+  deviceList.SelectionChanged+=delegate{UpdateLog();};
+  manual=new NumericUpDown{Minimum=0,Maximum=100,Value=50,BackColor=panel,ForeColor=Color.White};
+  Place(f,manual,24,412,84,33);
+  var add=new Button();StyleButton(add,"Log selected %",panel);Place(f,add,119,405,178,40);
+  add.Click+=delegate{var key=SelectedKey();if(key!=null){Remember(key,(int)manual.Value,"Manual");RenderDevices(key);}};
+  readScreen=new Button();StyleButton(readScreen,"Read WLmouse display",mint);Place(f,readScreen,624,405,277,40);
+  readScreen.Click+=async delegate{await ReadDisplay();};
+  help=new Label{ForeColor=muted,Text="Manual readings are saved locally. Display capture checks only the visible WLmouse percentage area after a 5-second delay."};
+  Place(f,help,24,462,878,56);
+  Place(f,new Label{Text="Live HID updates every minute while Harekaze is running. A dash means no verified percentage.",ForeColor=muted},24,523,885,37);
+  if(testing){f.StartPosition=FormStartPosition.Manual;f.Location=new Point(-25000,-25000);f.ShowInTaskbar=false;}
+  f.Show(this);
+  if(!testing){if(!deviceTimer.Enabled){LoadSamples();deviceTimer.Start();}ScanDevices();RenderDevices(null);}
+ }
+ void LoadSamples(){
+  if(!File.Exists(samplesFile))return;
+  try{using(var file=File.OpenRead(samplesFile))recent.AddRange((List<BatterySample>)batteryXml.Deserialize(file));}
+  catch(Exception){help.Text="Could not read local battery history.";}
+ }
+ void Remember(string key,int level,string source){
+  if(level<0||level>100)return;
+  var old=recent.LastOrDefault(x=>x.Key==key);
+  if(source=="Live HID"&&old!=null&&old.Source==source&&old.Level==level&&(DateTime.Now-old.When).TotalMinutes<30)return;
+  recent.Add(new BatterySample{Key=key,Level=level,When=DateTime.Now,Source=source});
+  if(recent.Count>500)recent.RemoveRange(0,recent.Count-500);
+  try{
+   Directory.CreateDirectory(deviceFolder);
+   using(var file=File.Create(samplesFile+".tmp"))batteryXml.Serialize(file,recent);
+   if(File.Exists(samplesFile))File.Replace(samplesFile+".tmp",samplesFile,null);else File.Move(samplesFile+".tmp",samplesFile);
+  }catch(Exception){if(!help.IsDisposed)help.Text="Could not save local history.";}
+ }
+ static void Observe(Dictionary<string,Peripheral> found,string key,string title,string info){
+  Peripheral d;
+  if(!found.TryGetValue(key,out d)){
+   d=new Peripheral{Key=key,Name=key==Beast?"WLmouse Beast X 4K":key.Contains("0B05")?"ASUS device":"WLmouse device"};
+   found[key]=d;
+  }
+  d.Count++;
+  if(title.Length>0&&key!=Beast)d.Name=title;
+  if(info.StartsWith("usage"))d.Readable=true;
+  var m=Regex.Match(info,@"Battery (\d{1,3})%");
+  if(m.Success&&int.Parse(m.Groups[1].Value)<=100)d.Level=int.Parse(m.Groups[1].Value);
+ }
+ async void ScanDevices(){
+  if(scanning||testing)return;scanning=true;
+  try{
+   var found=new Dictionary<string,Peripheral>();
+   var report=await Task.Run(()=>Devices.Scan((k,t,i)=>Observe(found,k,t,i)));
+   if(IsDisposed)return;
+   if(!report.Contains("HID interfaces:"))throw new IOException();
+   devices.Clear();
+   foreach(var d in found.Values){
+    devices[d.Key]=d;
+    if(d.Level<0)continue;
+    Remember(d.Key,d.Level,"Live HID");
+    if(d.Level>20)warned.Remove(d.Key);
+    if(d.Level<=15&&tray.Visible&&warned.Add(d.Key))tray.ShowBalloonTip(5000,"Low battery",d.Name+"   "+d.Level+"%",ToolTipIcon.Warning);
+   }
+   RenderDevices(SelectedKey());
+  }catch(Exception){if(!IsDisposed){devices.Clear();RenderDevices(null);if(!help.IsDisposed)help.Text="Device check unavailable. Click Refresh to retry.";}}
+  finally{scanning=false;}
+ }
+ string SelectedKey(){return deviceList==null||deviceList.IsDisposed||deviceList.CurrentRow==null?null:deviceList.CurrentRow.Tag as string;}
+ void UpdateLog(){
+  var key=SelectedKey();
+  var items=recent.Where(x=>x.Key==key).Reverse().Take(4).Select(x=>x.When.ToString("dd MMM HH:mm")+"  "+x.Level+"% ("+x.Source+")");
+  batteryLog.Text=items.Any()?String.Join("    •    ",items):"No saved readings for this device.";
+ }
+ void RenderDevices(string select){
+  var liveLevels=devices.Values.Where(x=>x.Level>=0).Select(x=>x.Level+"%").ToArray();
+  peripheralMenu.Text="Peripherals   /   "+devices.Count+" detected"+(liveLevels.Length>0?"   ·   "+String.Join("  ",liveLevels):"");
+  if(peripheralWindow==null||peripheralWindow.IsDisposed)return;
+  deviceList.Rows.Clear();
+  foreach(var d in devices.Values.OrderByDescending(x=>x.Key==Beast).ThenBy(x=>x.Name)){
+   var last=recent.LastOrDefault(x=>x.Key==d.Key);
+   string value=d.Level>=0?d.Level+"%":last==null?"—":last.Level+"% (saved)";
+   int i=deviceList.Rows.Add(d.Name,d.Key.Substring(4,4)+":"+d.Key.Substring(13),value,d.Level>=0?"Live HID":last==null?(d.Readable?"Not reported":"Access limited"):last.Source+" · saved",d.Level>=0?DateTime.Now.ToString("HH:mm"):last==null?"—":last.When.ToString("dd/MM HH:mm"));
+   deviceList.Rows[i].Tag=d.Key;deviceList.Rows[i].Cells[0].ToolTipText=d.Count+" HID interfaces";
+   if(d.Key==select)deviceList.CurrentCell=deviceList.Rows[i].Cells[0];
+  }
+  UpdateLog();
+ }
+ [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")]static extern bool GetClientRect(IntPtr h,out Rectangle rect);
+ [DllImport("user32.dll")]static extern bool ClientToScreen(IntPtr h,ref Point p);
+ [DllImport("user32.dll")]static extern IntPtr WindowFromPoint(Point p);
+ [DllImport("user32.dll")]static extern IntPtr GetAncestor(IntPtr h,uint flag);
+ async Task ReadDisplay(){
+  if(!devices.ContainsKey(Beast)){help.Text="Connect the Beast X 4K receiver and refresh first.";return;}
+  if(MessageBox.Show(peripheralWindow,"Bring the WLmouse main window to the front immediately after clicking OK. In 5 seconds Harekaze will read its battery area locally. No image is saved.","WLmouse display check",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
+  var owner=peripheralWindow;readScreen.Enabled=false;
+  try{
+   await Task.Delay(5000);if(owner.IsDisposed)return;
+   var hwnd=GetForegroundWindow();bool valid=false;
+   foreach(var p in Process.GetProcessesByName("WLmouse"))using(p){if(hwnd!=IntPtr.Zero&&p.MainWindowHandle==hwnd)valid=true;}
+   Rectangle rect;Point origin=Point.Empty;
+   if(!valid||!GetClientRect(hwnd,out rect)||!ClientToScreen(hwnd,ref origin))throw new InvalidOperationException();
+   var crop=new Rectangle(origin.X+rect.Width*56/100,origin.Y+rect.Height*93/100,rect.Width*7/100,rect.Height*6/100);
+   if(crop.Width<20||crop.Width>500||crop.Height<10||crop.Height>250)throw new InvalidOperationException();
+   foreach(int x in new[]{crop.Left,crop.Left+crop.Width/2,crop.Right-1})foreach(int y in new[]{crop.Top,crop.Bottom-1})
+    if(GetAncestor(WindowFromPoint(new Point(x,y)),2)!=hwnd)throw new InvalidOperationException();
+   using(var img=new Bitmap(crop.Width,crop.Height)){
+    using(var g=Graphics.FromImage(img))g.CopyFromScreen(crop.Location,Point.Empty,crop.Size);
+    var text=await BatteryCheck.Recognise(img);
+    if(owner.IsDisposed)return;
+    if(!text.EndsWith("%")){help.Text="No clear percentage. Use the manual entry for the selected mouse.";return;}
+    if(MessageBox.Show(owner,"Read "+text+". Does this match the WLmouse display?","Confirm before saving",MessageBoxButtons.YesNo)==DialogResult.Yes){
+     Remember(Beast,int.Parse(text.TrimEnd('%')),"Display");RenderDevices(Beast);
+    }
+   }
+  }catch(Exception){if(!owner.IsDisposed)help.Text="Could not read WLmouse. Keep its main window in front and unobstructed, or enter the percentage manually.";}
+  finally{if(!owner.IsDisposed)readScreen.Enabled=true;}
+ }
+ void TestPeripherals(){
+  OpenPeripherals();
+  Observe(devices,Beast,"","usage FF1C");Observe(devices,Beast,"","metadata unavailable");
+  Observe(devices,"VID_0B05&PID_0000","ASUS test","usage 0006 Battery 37%");
+  Remember(Beast,81,"Manual");recent.Clear();LoadSamples();RenderDevices(Beast);
+  if(devices.Count!=2||devices[Beast].Level!=-1||recent.Count!=1||devices["VID_0B05&PID_0000"].Level!=37)throw new Exception("Peripheral sources");
+  peripheralWindow.Close();devices.Clear();
+ }
+}

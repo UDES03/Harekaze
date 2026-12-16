@@ -1,0 +1,66 @@
+﻿param([switch]$DryRun)
+$ErrorActionPreference='Stop'
+Set-Location -LiteralPath $PSScriptRoot
+function Invoke-Checked([string]$Program,[string[]]$Parameters) {
+    & $Program @Parameters
+    if ($LASTEXITCODE -ne 0){throw "$Program failed ($LASTEXITCODE)."}
+}
+$git=(Get-Command git.exe -ErrorAction Stop).Source
+$repo='UDES03/Harekaze'
+if(!(Test-Path .git)){throw 'Run from the Harekaze Git checkout.'}
+if((Invoke-Checked $git @('branch','--show-current')) -ne 'master'){throw 'Expected master.'}
+if(Invoke-Checked $git @('status','--porcelain')){throw 'Uncommitted changes detected. Commit and tag the release first.'}
+$origin=@(Invoke-Checked $git @('remote','get-url','--push','--all','origin'))
+if($origin.Count -ne 1 -or $origin[0] -cne "https://github.com/$repo.git"){throw 'Unexpected push destination.'}
+$head=Invoke-Checked $git @('rev-parse','HEAD')
+$tags=@(Invoke-Checked $git @('tag','--points-at','HEAD') | Where-Object {$_ -match '^v\d+\.\d+(\.\d+)?$'})
+if($tags.Count -ne 1){throw 'Expected one version tag at HEAD.'}
+$tag=$tags[0]
+$version=$tag.Substring(1)
+$zip="Harekaze-$version.zip"
+$stage=Join-Path ([IO.Path]::GetTempPath()) ("Harekaze-"+[guid]::NewGuid().ToString('N'))
+$null=New-Item -ItemType Directory -Path $stage
+Write-Host "Preparing $tag from $head"
+$src=Join-Path $stage 'source.zip'
+$folder=Join-Path $stage 'package'
+Invoke-Checked $git @('archive','--format=zip',"--output=$src",$head)
+Expand-Archive -LiteralPath $src -DestinationPath $folder
+$notes=(Get-Content -LiteralPath "$folder\CHANGELOG.md" -Encoding UTF8 -Raw) -split '(?m)^## ' | Where-Object {$_ -match ('^'+[regex]::Escape($tag)+'\s')}
+if(!$notes){throw "No release notes for $tag."}
+$body=($notes -replace '^[^\n]*\n','').Trim()
+if(!$body){throw 'Empty release notes.'}
+$notesPath=Join-Path $stage 'notes.md'
+[IO.File]::WriteAllText($notesPath,$body,[Text.UTF8Encoding]::new($false))
+Push-Location $folder
+try {
+    & .\build.ps1
+    if(!(Test-Path Harekaze.exe)){throw 'Build did not create Harekaze.exe.'}
+    $artifact=Join-Path $stage $zip
+    $files=@('Harekaze.exe','README.md','CHANGELOG.md','build.ps1','app.manifest','BatteryCheck')
+    $files+=@(Get-ChildItem -File -Filter '*.cs' | Select-Object -ExpandProperty Name)
+    Compress-Archive -LiteralPath $files -DestinationPath $artifact
+    $verify=Join-Path $stage 'verify'
+    Expand-Archive -LiteralPath $artifact -DestinationPath $verify
+    $test=Start-Process -FilePath "$verify\Harekaze.exe" -ArgumentList '--test' -WorkingDirectory $verify -PassThru -WindowStyle Hidden
+    if(!$test.WaitForExit(120000)){throw 'Tests timed out.'}
+    $test.Refresh()
+    $report=Get-Content "$verify\test-report.txt" -Raw
+    if($test.ExitCode -ne 0 -or $report -notmatch '^PASS'){throw "Tests failed. $report"}
+    Write-Host $report
+    $expected=[IO.Path]::GetFullPath((Join-Path $stage "verify"))
+    if((Resolve-Path -LiteralPath $verify).Path -eq $expected -and $expected.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()),[StringComparison]::OrdinalIgnoreCase)){
+        Remove-Item -LiteralPath $expected -Recurse -Force
+    }
+} finally {Pop-Location}
+Write-Host "Package $artifact"
+Write-Host $body
+if($DryRun){Write-Host 'Dry run complete. Nothing pushed.';return}
+$gh=(Get-Command gh.exe -ErrorAction Stop).Source
+$metadata=Invoke-Checked $gh @('api',"repos/$repo",'--hostname','github.com') | ConvertFrom-Json
+if($metadata.full_name -cne $repo -or $metadata.private -ne $true){throw 'Private repository check failed.'}
+$existing=@(Invoke-Checked $gh @('api',"repos/$repo/releases?per_page=100",'--hostname','github.com','--paginate','--jq','.[].tag_name'))
+if($existing -contains $tag){Write-Host "$tag already has a release. Nothing changed.";return}
+if((Invoke-Checked $git @('rev-parse',"refs/tags/$tag^{}")) -ne $head){throw 'Tag changed during build.'}
+Invoke-Checked $git @('push','--atomic','origin',"$head`:refs/heads/master","refs/tags/$tag`:refs/tags/$tag")
+Invoke-Checked $gh @('release','create',$tag,$artifact,'--repo',"github.com/$repo",'--verify-tag','--title',"Harekaze $tag",'--notes-file',$notesPath)
+Write-Host "Published https://github.com/$repo/releases/tag/$tag"

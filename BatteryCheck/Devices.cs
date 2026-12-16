@@ -16,6 +16,7 @@ class Devices {
  [DllImport("hid.dll")]static extern int HidP_GetUsageValue(int kind,ushort page,ushort link,ushort usage,out uint value,IntPtr data,byte[] report,int length);
  [DllImport("hid.dll")]static extern bool HidD_GetFeature(SafeFileHandle h,[In,Out]byte[] values,int size);
  [DllImport("hid.dll")]static extern bool HidD_GetInputReport(SafeFileHandle h,[In,Out]byte[] values,int size);
+ [DllImport("hid.dll")] static extern bool HidD_GetProductString(SafeFileHandle h,[Out]byte[] name,int len);
  static string Inspect(string path,string label){
   using(var h=CreateFile(path,0,3,IntPtr.Zero,3,0,IntPtr.Zero)){
    if(h.IsInvalid)return "metadata unavailable ("+Marshal.GetLastWin32Error()+")";
@@ -53,7 +54,7 @@ class Devices {
    }finally{HidD_FreePreparsedData(pp);}
   }
  }
- public static string Scan(){
+ public static string Scan(Action<string,string,string> onDevice=null){
   Guid id=new Guid("4d1e55b2-f16f-11cf-88cb-001111000030");int n;
   if(CM_Get_Device_Interface_List_SizeW(out n,ref id,null,0)!=0)return "Windows HID enumeration unavailable.";
   char[] b=new char[n];
@@ -64,7 +65,16 @@ class Devices {
    if(!m.Success)continue;
    string label=m.Groups[1].Value;
    string family=label.Contains("36A7")?"WLmouse":"ASUS";
-   try{rows.Add(family+" "+label+"\r\n  "+Inspect(path,label));}catch(Exception e){rows.Add(label+" "+e.GetType().Name);}
+   try{
+    var info=Inspect(path,label);
+    if(onDevice!=null){
+     var product=new byte[256];string title="";
+     using(var handle=CreateFile(path,0,3,IntPtr.Zero,3,0,IntPtr.Zero))
+      if(!handle.IsInvalid&&HidD_GetProductString(handle,product,product.Length))title=Encoding.Unicode.GetString(product).TrimEnd((char)0).Trim();
+     onDevice(label.Substring(0,17),title,info);
+    }
+    rows.Add(family+" "+label+"\r\n  "+info);
+   }catch(Exception e){rows.Add(label+" "+e.GetType().Name);}
   }
   rows.Sort();rows.Reverse();
   return "Error 5 = access denied. Missing percentage = no verified standard battery reading.\r\nHID interfaces: "+rows.Count+" (one device can have several)\r\n"+String.Join("\r\n",rows)+"\r\n";
