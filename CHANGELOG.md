@@ -1,5 +1,10 @@
 ﻿# Harekaze release notes
 
+## v0.9.7
+
+- Show Harpe Ace Mini for your Omni mouse channel 31D2 in Peripherals, battery alerts and the taskbar. Custom names still take priority.
+- Allow more room for long taskbar labels without changing saved pins.
+
 ## v0.9.6
 
 - Storage tiles and selected rows now follow the accent colour and OLED preference.

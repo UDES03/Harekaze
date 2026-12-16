@@ -1,4 +1,4 @@
-﻿# Harekaze 0.9.6 | 晴風
+﻿# Harekaze 0.9.7 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
 
 ## Reliability
@@ -81,4 +81,5 @@ Double-click Publish.cmd from the original repository with Git and GitHub CLI si
 0.9 | Settings.cs adds persistent appearance, compact overlay, sampling speed and background preferences.
 0.9.5 | Reuse NVML, reduce idle refresh work, signal an existing window on launch and recover the previous session checkpoint.
 0.9.6 | Themed storage and dropdowns, a dedicated Peripherals tab and persistent taskbar battery pins.
+0.9.7 | Personal receiver alias for Omni mouse 31D2. Rename overrides it.
 Next | Release packaging. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.

@@ -58,6 +58,7 @@ partial class Harekaze {
  string PinName(string key){
   Peripheral d;
   if(names.ContainsKey(key))return names[key];
+  if(HarpeChannel(key)&&(!devices.TryGetValue(key,out d)||d.Name.StartsWith("Omni mouse")))return HarpeName;
   if(key==Beast)return "Beast X";
   if(key.Contains("1A83"))return "Azoth";
   if(key.Contains("1AFA"))return "Delta II";
@@ -91,7 +92,7 @@ partial class Harekaze {
   public void SetData(string[] names,int[] values,int offset,int alert){
    labels=names;levels=values;low=alert;gap=offset;BackColor=bg;
    using(var f=new Font("Segoe UI Semibold",9)){
-    widths=labels.Select(x=>Math.Min(Px(150),TextRenderer.MeasureText(x,f).Width+Px(57))).ToArray();
+    widths=labels.Select(x=>Math.Min(Px(186),TextRenderer.MeasureText(x,f).Width+Px(57))).ToArray();
    }
    ClientSize=new Size(widths.Sum(),Px(26));Invalidate();
   }
@@ -152,12 +153,17 @@ partial class Harekaze {
  }
  void TestPins(){
   CheckHeader();
+  const string mouse="VID_0B05&PID_1ACE/31D20000";
+  devices[mouse]=new Peripheral{Key=mouse,Name="Omni mouse 31D2"};
+  if(PinName(mouse)!=HarpeName||pretty(devices[mouse])!=HarpeName)throw new Exception("Mouse alias");
+  names[mouse]="Custom";if(PinName(mouse)!="Custom"||pretty(devices[mouse])!="Custom")throw new Exception("Manual alias");
+  names.Remove(mouse);devices.Remove(mouse);
   var key="VID_0B05&PID_0000";TogglePin(key);pins.Clear();LoadPins();
   if(pins.Count!=1||pins[0]!=key)throw new Exception("Pinned device persistence");
   if(deviceList.Rows.Cast<DataGridViewRow>().First(x=>(string)x.Tag==key).Cells[5].Value.ToString().IndexOf("Pinned")<0)throw new Exception("Star state");
   TogglePin(key);if(pins.Count!=0)throw new Exception("Unpin");
   using(var strip=new Strip()){
-   strip.SetData(new[]{"Azoth","Mouse","Delta II"},new[]{71,62,13},6,15);
+   strip.SetData(new[]{HarpeName,"Azoth","Delta II"},new[]{14,100,63},6,15);
    var target=Strip.Position(new Rectangle(0,1392,2560,48),new Rectangle(2200,1392,360,48),strip.Size,6);
    File.WriteAllText("test-data/placement.txt",strip.PlacementTest());
    if(target.Right!=2194||target.Top<1392)throw new Exception("Tray positioning");

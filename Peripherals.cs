@@ -40,7 +40,9 @@ partial class Harekaze {
  readonly Dictionary<string,string> names=new Dictionary<string,string>();
  int threshold=15;
  bool hideEmpty=true;
- string pretty(Peripheral d){string n;return names.TryGetValue(d.Key,out n)?n:d.Name;}
+ const string HarpeName="Harpe Ace Mini";
+ static bool HarpeChannel(string key){return key.StartsWith("VID_0B05&PID_1ACE/31D2",StringComparison.OrdinalIgnoreCase);}
+ string pretty(Peripheral d){string n;return names.TryGetValue(d.Key,out n)?n:HarpeChannel(d.Key)&&d.Name.StartsWith("Omni mouse")?HarpeName:d.Name;}
  string prefsFile{get{return Path.Combine(deviceFolder,"preferences.txt");}}
  void SavePreferences(){
   if(testing)return;
