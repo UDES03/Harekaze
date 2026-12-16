@@ -1,5 +1,13 @@
 ﻿# Harekaze release notes
 
+## v0.9.6
+
+- Storage tiles and selected rows now follow the accent colour and OLED preference.
+- Restyled Network and Storage selectors, Menu and overlay placement menus. Custom network labels and targets remain editable.
+- Peripherals is now a main tab. Click the Taskbar star or press Space on a row to pin its battery reading. Pins persist after restart.
+- The strip floats immediately left of the primary horizontal taskbar notification area. Adjust Tray gap if needed. No reserved taskbar space or Explorer modifications.
+- Close earlier builds from the tray before opening the unsigned Windows x64 executable.
+
 ## v0.9.5
 
 - Reuse the NVIDIA sensor connection between samples and retry after disconnects.

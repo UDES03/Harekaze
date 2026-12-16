@@ -55,7 +55,7 @@ partial class Harekaze {
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;g.Clear(Parent==null?bg:Parent.BackColor);
    g.SmoothingMode=SmoothingMode.AntiAlias;
-   bool tab=Text=="Hardware"||Text=="Storage"||Text=="Network";
+   bool tab=Text=="Hardware"||Text=="Storage"||Text=="Network"||Text=="Peripherals";
    bool accent=BackColor==mint;
    var face=tab?(accent?Color.FromArgb((panel.R*4+mint.R)/5,(panel.G*4+mint.G)/5,(panel.B*4+mint.B)/5):bg):BackColor;
    var ink=tab?(accent?mint:Color.FromArgb(182,201,221)):ForeColor;
@@ -80,8 +80,10 @@ partial class Harekaze {
   public override Color ImageMarginGradientEnd{get{return panel;}}
  }
  static void ThemeMenu(ContextMenuStrip menu){
-  menu.Renderer=new ToolStripProfessionalRenderer(new MenuPalette());
+  menu.Renderer=new PopupRenderer();menu.Font=new Font("Segoe UI",10);menu.ShowImageMargin=false;menu.ShowCheckMargin=true;
+  menu.Padding=new Padding(Px(5),Px(6),Px(5),Px(6));ClipEdges(menu,10);
+  menu.Opening+=delegate{menu.BackColor=panel;};
   menu.ForeColor=Color.White;menu.BackColor=panel;
-  menu.ItemAdded+=(s,e)=>{e.Item.ForeColor=Color.White;e.Item.Padding=new Padding(Px(3),Px(5),Px(3),Px(5));};
+  menu.ItemAdded+=(s,e)=>{e.Item.ForeColor=Color.White;e.Item.Padding=new Padding(Px(5),Px(7),Px(9),Px(7));};
  }
 }

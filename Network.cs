@@ -22,7 +22,7 @@ partial class Harekaze {
  string RunsDir {get{return Path.Combine(home,"Network");}}
  Panel network=new Panel();
  Button netButton=new SoftButton(),probe=new SoftButton();
- ComboBox game=new ComboBox(),destination=new ComboBox(),route=new ComboBox(),gateway=new ComboBox();
+ Picker game=new Picker(true),destination=new Picker(true),route=new Picker(true),gateway=new Picker();
  Label note=new Label(),comparison=new Label(),netTitle=new Label();
  Label[] stats=new Label[4];
  Surface plot=new Surface();
@@ -34,14 +34,14 @@ partial class Harekaze {
  void NetLabel(string title,int x,int y,int w){
   Place(network,new Label{Text=title,ForeColor=muted},x,y,w,24);
  }
- void NetField(ComboBox box,string title,int x,int w,params string[] values){
+ void NetField(Picker box,string title,int x,int w,params string[] values){
   NetLabel(title,x,0,w);
-  box.FlatStyle=FlatStyle.Flat;box.BackColor=panel;box.ForeColor=Color.White;box.MaxLength=100;
+  box.AccessibleName=title;
   box.Items.AddRange(values);if(values.Length>0)box.SelectedIndex=0;
   Place(network,box,x,25,w,30);
  }
  void SetupNetwork(){
-  Place(this,netButton,469,24,105,38);
+  Place(this,netButton,435,24,90,38);
   Place(this,network,28,85,1064,615,AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom);
   network.Visible=false;
   netButton.Click+=delegate{OpenNetwork();};
@@ -49,7 +49,7 @@ partial class Harekaze {
   NetField(destination,"Ping target",205,208,"In-game readings","1.1.1.1","8.8.8.8");
   NetField(route,"Active connection",423,172,"Direct","Mudfish","UU","VeryKuai","SoftEther");
   NetField(gateway,"Router IP (optional)",605,192,"Off");
-  gateway.DropDownStyle=ComboBoxStyle.DropDownList;
+  
   try{
    foreach(var card in NetworkInterface.GetAllNetworkInterfaces().Where(c=>c.OperationalStatus==OperationalStatus.Up)){
     foreach(var g in card.GetIPProperties().GatewayAddresses){
@@ -86,6 +86,7 @@ partial class Harekaze {
   DisplayRun(null);
  }
  void OpenNetwork(){
+  HidePeripherals();
   foreach(var c in diskControls)c.Visible=false;
   monitor.Visible=pause.Visible=reset.Visible=false;hardwareActive=false;
   if(!hud.Visible&&running)Sampling(false);

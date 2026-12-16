@@ -28,21 +28,24 @@ partial class Harekaze {
   }
  }
  void SetupDesktop(){
-  Place(this,options,743,24,64,38);
+  Place(this,options,781,24,61,38);
   StyleButton(options,"Menu",panel);
   tray.Text="Harekaze";Icon=Compass();tray.Icon=Icon;
-  trayMenu.Items.Add("Restore Harekaze",null,delegate{RestoreWindow();});
+  var restore=trayMenu.Items.Add("Restore Harekaze",null,delegate{RestoreWindow();});
+  trayMenu.Opening+=delegate{restore.Available=trayMenu.SourceControl!=options;};
   trayMenu.Items.Add("Toggle overlay",null,delegate{ToggleOverlay();});
   trayMenu.Items.Add("Analytics",null,delegate{RestoreWindow();OpenAnalytics();});
+  trayMenu.Items.Add(new ToolStripSeparator());
   SetupSessions();SetupPeripherals();
   trayMenu.Items.Add("GPU efficiency…",null,delegate{RestoreWindow();OpenEnergy();});
   trayMenu.Items.Add("Frame test (60 s)…",null,delegate{RestoreWindow();ChooseGame();});
+  trayMenu.Items.Add(new ToolStripSeparator());
   SetupPreferences();
   trayMenu.Items.Add(new ToolStripSeparator());
   toTray.Checked=!testing&&File.Exists(pref);
   trayMenu.Items.Add(toTray);
   trayMenu.Items.Add("Exit",null,delegate{Close();});
-  options.Click+=delegate{trayMenu.Show(options,0,options.Height);};
+  options.Click+=delegate{trayMenu.Show(options,0,options.Height+Px(5));};
   tray.ContextMenuStrip=trayMenu;
   tray.DoubleClick+=delegate{RestoreWindow();};
   toTray.Click+=delegate{

@@ -60,11 +60,11 @@ partial class Harekaze {
  string settings {get{return Path.Combine(home,"overlay.txt");}}
  void SetupOverlay(bool test){
   testing=test;
-  Place(this,overlayButton,583,24,112,38);Place(this,positionButton,697,24,36,38);
+  Place(this,overlayButton,650,24,94,38);Place(this,positionButton,745,24,30,38);
   StyleButton(positionButton,"▼",panel);
   overlayButton.Click+=delegate{ToggleOverlay();};
   positionButton.Click+=delegate{
-   positions.Items.Clear();
+   while(positions.Items.Count>0)positions.Items[0].Dispose();
    foreach(var screen in Screen.AllScreens){
     var name=screen.DeviceName;
     positions.Items.Add(name.Substring(name.LastIndexOf('\\')+1)+(screen.Primary?"  ·  Primary":"")).Enabled=false;
@@ -75,7 +75,7 @@ partial class Harekaze {
      positions.Items.Add(item);
     }
    }
-   positions.Show(positionButton,0,positionButton.Height);
+   positions.Show(positionButton,0,positionButton.Height+Px(5));
   };
   Shown+=delegate{
    if(!test)try{

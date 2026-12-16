@@ -65,7 +65,8 @@ partial class Harekaze {
   timer.Interval=p.Seconds*1000;hud.Opacity=p.Opacity/100d;hud.Compact=p.Compact;hud.Seconds=p.Seconds;
   hud.ClientSize=new Size(Px(320),Px(p.Compact?53:100));
   if(hud.Visible)PositionHud(false);
-  RefreshDisplay();
+  grid.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);map.Invalidate();
+  UpdateStrip();RefreshDisplay();
  }
  void SetupPreferences(){
   if(!testing)SetPreferences(ReadPrefs());
@@ -85,7 +86,7 @@ partial class Harekaze {
    }catch(Exception e){MessageBox.Show(this,e.Message,"Could not save preferences");return;}
    SetPreferences(value);
    if(value.AutoBattery)EnableBattery();
-   else if(deviceTimer.Enabled&&(peripheralWindow==null||peripheralWindow.IsDisposed)){
+   else if(deviceTimer.Enabled&&pins.Count==0&&(peripheralWindow==null||peripheralWindow.IsDisposed)){
     deviceTimer.Stop();devices.Clear();recent.Clear();peripheralMenu.Text="Peripherals…";
    }
    if(book.Enabled!=dialog.track.Checked&&!bookLocked)SetTracking(dialog.track.Checked);

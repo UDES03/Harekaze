@@ -103,7 +103,7 @@ partial class Harekaze : Form {
  }
  class Surface:Panel{public Surface(){DoubleBuffered=true;ResizeRedraw=true;}}
  Surface map=new Surface(), header=new Surface();
- ComboBox baseline=new ComboBox(), filter=new ComboBox();
+ Picker baseline=new Picker(), filter=new Picker();
  Label detail=new Label(),headline=new Label();
  Button folders=new SoftButton();
  List<Snapshot> history=new List<Snapshot>();
@@ -111,7 +111,7 @@ partial class Harekaze : Form {
  Dictionary<Entry,Rectangle> tiles=new Dictionary<Entry,Rectangle>();
  Entry selected;
  Color muted=Color.FromArgb(151,184,207);
- string[] sea={"#107393","#17577E","#136674","#284D78","#214261","#11627F","#20596B"};
+
  static void Place(Control parent,Control c,int x,int y,int w,int h,AnchorStyles anchor=AnchorStyles.Top|AnchorStyles.Left){
   c.SetBounds(Px(x),Px(y),Px(w),Px(h));c.Anchor=anchor;parent.Controls.Add(c);
   if(c is DataGridView)((DataGridView)c).ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;
@@ -122,7 +122,7 @@ partial class Harekaze : Form {
  }
  Harekaze(bool test=false){
   Frame(this);ThemeMenu(trayMenu);ThemeMenu(positions);
-  Text="Harekaze   /   0.9.5";BackColor=bg;ForeColor=Color.White;
+  Text="Harekaze   /   0.9.6";BackColor=bg;ForeColor=Color.White;
   AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1090),Px(640));
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
@@ -137,13 +137,13 @@ partial class Harekaze : Form {
    }
   };
   Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,165,31);
-  Place(this,new Label{Text="晴風    /    SYSTEM    0.9.5",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
+  Place(this,new Label{Text="晴風    /    SYSTEM    0.9.6",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
-  Place(this,scan,987,24,106,38,right);Place(this,folders,870,24,109,38,right);
+  Place(this,scan,995,24,98,38,right);Place(this,folders,891,24,96,38,right);
   Place(this,drives,28,84,1065,36,wide);drives.ForeColor=muted;
   headline.Font=new Font("Segoe UI Semibold",16);Place(this,headline,26,123,505,39);
   foreach(var box in new[]{baseline,filter}){
-   box.DropDownStyle=ComboBoxStyle.DropDownList;box.FlatStyle=FlatStyle.Flat;box.BackColor=panel;box.ForeColor=Color.White;
+   box.BackColor=panel;box.ForeColor=Color.White;
   }
   filter.Items.AddRange(new[]{"All drives","C:","D:"});filter.SelectedIndex=0;
   Place(this,filter,570,130,112,29,right);
@@ -158,7 +158,7 @@ partial class Harekaze : Form {
   Place(this,grid,28,406,1064,216,wide|AnchorStyles.Bottom);
   grid.ReadOnly=true;grid.AllowUserToAddRows=false;grid.AllowUserToDeleteRows=false;grid.RowHeadersVisible=false;
   grid.MultiSelect=false;grid.BackgroundColor=bg;grid.BorderStyle=BorderStyle.None;grid.CellBorderStyle=DataGridViewCellBorderStyle.SingleHorizontal;
-  grid.GridColor=bg;grid.DefaultCellStyle.BackColor=panel;grid.DefaultCellStyle.SelectionBackColor=Color.FromArgb(21,78,102);
+  grid.GridColor=bg;grid.DefaultCellStyle.BackColor=panel;grid.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);
   grid.EnableHeadersVisualStyles=false;grid.ColumnHeadersDefaultCellStyle.BackColor=bg;grid.ColumnHeadersDefaultCellStyle.ForeColor=muted;
   grid.ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;grid.ColumnHeadersHeight=Px(32);grid.RowTemplate.Height=Px(36);
   grid.SelectionMode=DataGridViewSelectionMode.FullRowSelect;
@@ -207,12 +207,12 @@ partial class Harekaze : Form {
   using(var bold=new Font("Segoe UI Semibold",12)){
    foreach(var pair in tiles){
     var r=pair.Value;var e=pair.Key;
-    using(var brush=new SolidBrush(ColorTranslator.FromHtml(sea[index++%sea.Length])))Card(a.Graphics,brush,r,Px(8));
+    using(var brush=new SolidBrush(TileColor(index++)))Card(a.Graphics,brush,r,Px(8));
     if(e==selected)using(var pen=new Pen(mint,2))using(var edge=Curve(r,Px(8)))a.Graphics.DrawPath(pen,edge);
     if(r.Width<58||r.Height<23)continue;
     var flags=TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix;
     TextRenderer.DrawText(a.Graphics,TitleOf(e),r.Height>Px(56)&&r.Width>140?bold:Font,new Rectangle(r.X+6,r.Y+3,r.Width-12,Math.Min(Px(26),r.Height-3)),Color.White,flags);
-    if(r.Height>Px(56)&&r.Width>90)TextRenderer.DrawText(a.Graphics,e.Path.Substring(0,2)+"   "+FormatBytes(e.Bytes),Font,new Rectangle(r.X+6,r.Y+Px(31),r.Width-12,Px(24)),Color.LightCyan,flags);
+    if(r.Height>Px(56)&&r.Width>90)TextRenderer.DrawText(a.Graphics,e.Path.Substring(0,2)+"   "+FormatBytes(e.Bytes),Font,new Rectangle(r.X+6,r.Y+Px(31),r.Width-12,Px(24)),Tint(Color.White,mint,22),flags);
    }
   }
  }
@@ -248,7 +248,7 @@ partial class Harekaze : Form {
   SelectRow();
  }
  void LoadHistory(){
-  history.Clear();baseline.Items.Clear();
+  history.Clear();baseline.Items.Clear();baseline.SelectedIndex=-1;
   foreach(var path in Directory.GetFiles(home,"*.xml").OrderByDescending(x=>x)){
    try{using(var f=File.OpenRead(path))history.Add((Snapshot)xml.Deserialize(f));}
    catch(InvalidOperationException){continue;}catch(IOException){continue;}catch(UnauthorizedAccessException){continue;}
@@ -285,7 +285,7 @@ partial class Harekaze : Form {
     var s=Collect();Save(s);Save(s);Save(s);
     using(var app=new Harekaze(true)){app.ShowInTaskbar=false;app.StartPosition=FormStartPosition.Manual;app.Location=new Point(-30000,-30000);app.Show();
      app.drives.Text=String.Join("              ",DriveInfo.GetDrives().Where(d=>(d.Name=="C:\\"||d.Name=="D:\\")&&d.IsReady).Select(d=>d.Name+"   "+FormatBytes(d.AvailableFreeSpace)+" free   /   "+(1-d.AvailableFreeSpace/(double)d.TotalSize).ToString("P0")+" used"));
-     app.LoadHistory();
+     app.Switch(false,true);app.LoadHistory();
      if(app.history.Count!=3||app.grid.Rows.Count!=s.Items.Count)throw new Exception("History");
      app.baseline.SelectedIndex=1; if(app.baseline.Items.Count!=2)throw new Exception("Compare");
      var e=s.Items.First(x=>x.Skipped==0);var prior=app.history[1];
@@ -299,7 +299,7 @@ partial class Harekaze : Form {
       app.DrawToBitmap(bmp,new Rectangle(0,0,app.Width,app.Height));bmp.Save("test-data/preview.png");
      }
      if(app.tiles.Count==0)throw new Exception("Map");
-     app.TestMonitor();app.TestReliability();
+     app.TestNavigation();app.TestMonitor();app.TestReliability();
      File.WriteAllText("test-report.txt","PASS recovery + second launch + settings + analytics + sessions + peripherals + energy + network + monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
     }
    }catch(Exception ex){File.WriteAllText("test-report.txt",ex.ToString());Environment.ExitCode=1;}

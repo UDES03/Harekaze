@@ -1,0 +1,168 @@
+﻿using System;
+using System.IO;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Linq;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+
+partial class Harekaze {
+ readonly Button gear=new SoftButton();
+ readonly List<string> pins=new List<string>();
+ int trayGap=6;
+ string pinPath{get{return Path.Combine(deviceFolder,"taskbar.txt");}}
+ Strip badges;
+ readonly Timer align=new Timer{Interval=1200};
+ void HidePeripherals(){
+  if(peripheralWindow!=null)peripheralWindow.Hide();
+  StyleButton(gear,"Peripherals",panel);
+ }
+ void SetupPins(){
+  Place(this,gear,528,24,113,38);StyleButton(gear,"Peripherals",panel);
+  gear.Click+=delegate{OpenPeripherals();};
+  if(!testing){
+   LoadPins();
+   Shown+=delegate{if(pins.Count>0){EnableBattery();UpdateStrip();}};
+  }
+  align.Tick+=delegate{if(badges!=null)badges.Align();};
+  Disposed+=delegate{align.Dispose();if(badges!=null)badges.Dispose();};
+ }
+ void LoadPins(){
+  try{
+   if(!File.Exists(pinPath))return;
+   var lines=File.ReadAllLines(pinPath);int gap;
+   if(lines.Length>0&&int.TryParse(lines[0],out gap))trayGap=Math.Min(900,Math.Max(0,gap));
+   pins.Clear();pins.AddRange(lines.Skip(1).Where(k=>k.StartsWith("VID_")&&k.Length<=50).Distinct().Take(6));
+  }catch(IOException){}catch(UnauthorizedAccessException){}
+ }
+ void SavePins(){
+  try{Directory.CreateDirectory(deviceFolder);File.WriteAllLines(pinPath,new[]{trayGap.ToString()}.Concat(pins));}
+  catch(Exception){if(help!=null)help.Text="Unable to save taskbar preferences.";}
+ }
+ void TogglePin(string key){
+  if(!pins.Remove(key)){
+   if(pins.Count>=6){help.Text="Unpin a device before adding another. Up to six fit on the taskbar.";return;}
+   pins.Add(key);
+  }
+  SavePins();RenderDevices(key);
+ }
+ void AddPinControls(Panel f){
+  Place(f,new Label{Text="Tray gap (px)",ForeColor=muted},449,415,115,29);
+  var gap=new NumericUpDown{Minimum=0,Maximum=900,Value=trayGap,BackColor=panel,ForeColor=Color.White};
+  Place(f,gap,566,412,94,34);
+  gap.ValueChanged+=delegate{trayGap=(int)gap.Value;SavePins();UpdateStrip();};
+  var clear=new SoftButton();StyleButton(clear,"Clear pins",panel);Place(f,clear,868,515,138,39);
+  clear.Click+=delegate{pins.Clear();SavePins();RenderDevices(SelectedKey());};
+ }
+ string PinName(string key){
+  Peripheral d;
+  if(names.ContainsKey(key))return names[key];
+  if(key==Beast)return "Beast X";
+  if(key.Contains("1A83"))return "Azoth";
+  if(key.Contains("1AFA"))return "Delta II";
+  if(devices.TryGetValue(key,out d))return d.Name.Replace("Omni mouse","Mouse").Replace("Omni keyboard","Keys").Replace("ROG ","");
+  return key.Substring(Math.Max(0,key.Length-4));
+ }
+ void UpdateStrip(){
+  if(testing||IsDisposed)return;
+  if(pins.Count==0){align.Stop();if(badges!=null)badges.Hide();return;}
+  if(badges==null)badges=new Strip();
+  badges.SetData(pins.Select(PinName).ToArray(),pins.Select(k=>devices.ContainsKey(k)?devices[k].Level:-1).ToArray(),trayGap,threshold);
+  badges.Align();align.Start();
+ }
+ class Strip:Form {
+  [StructLayout(LayoutKind.Sequential)]struct Box{public int Left,Top,Right,Bottom;public Rectangle Rect{get{return Rectangle.FromLTRB(Left,Top,Right,Bottom);}}}
+  [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern IntPtr FindWindow(string cls,string title);
+  [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern IntPtr FindWindowEx(IntPtr h,IntPtr after,string cls,string title);
+  [DllImport("user32.dll")]static extern bool GetWindowRect(IntPtr h,out Box box);
+  [DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetClassName(IntPtr h,StringBuilder text,int cap);
+  [DllImport("user32.dll")]static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int w,int height,uint flags);
+  string[] labels=new string[0];int[] levels;int gap,low;
+  int[] widths;
+  public Strip(){
+   FormBorderStyle=FormBorderStyle.None;TopMost=true;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;
+   AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;Opacity=.97;BackColor=bg;ClipEdges(this,7);
+  }
+  protected override bool ShowWithoutActivation{get{return true;}}
+  protected override CreateParams CreateParams{get{var p=base.CreateParams;p.ExStyle|=HudFlags;return p;}}
+  protected override void WndProc(ref Message m){if(m.Msg==0x84){m.Result=new IntPtr(-1);return;}base.WndProc(ref m);}
+  public void SetData(string[] names,int[] values,int offset,int alert){
+   labels=names;levels=values;low=alert;gap=offset;BackColor=bg;
+   using(var f=new Font("Segoe UI Semibold",9)){
+    widths=labels.Select(x=>Math.Min(Px(150),TextRenderer.MeasureText(x,f).Width+Px(57))).ToArray();
+   }
+   ClientSize=new Size(widths.Sum(),Px(26));Invalidate();
+  }
+  public static Rectangle Position(Rectangle bar,Rectangle tray,Size size,int gap){
+   int left=tray.Left-gap-size.Width;
+   if(left<bar.Left||bar.Width<=bar.Height||tray.Left>=bar.Right||!bar.IntersectsWith(tray)||size.Height>bar.Height)return Rectangle.Empty;
+   return new Rectangle(left,bar.Top+(bar.Height-size.Height)/2,size.Width,size.Height);
+  }
+  public string PlacementTest(){
+   IntPtr bar=FindWindow("Shell_TrayWnd",null),area=FindWindowEx(bar,IntPtr.Zero,"TrayNotifyWnd",null);Box a,b;
+   if(!GetWindowRect(bar,out a)||!GetWindowRect(area,out b))return "No active tray";
+   return "Taskbar "+a.Rect+" tray "+b.Rect+" strip "+Position(a.Rect,b.Rect,Size,gap);
+  }
+  public void Align(){
+   IntPtr bar=FindWindow("Shell_TrayWnd",null),area=FindWindowEx(bar,IntPtr.Zero,"TrayNotifyWnd",null);
+   Box a,b,front;
+   if(!IsWindowVisible(bar)||!GetWindowRect(bar,out a)||!GetWindowRect(area,out b)){Hide();return;}
+   var screen=Screen.FromHandle(bar).Bounds;
+   var active=GetForegroundWindow();
+   var cls=new StringBuilder(128);GetClassName(active,cls,128);
+   if(GetWindowRect(active,out front)&&front.Rect.Contains(screen)&&active!=bar&&cls.ToString()!="Progman"&&cls.ToString()!="WorkerW"){Hide();return;}
+   var target=Position(a.Rect,b.Rect,Size,gap);
+   if(target.IsEmpty||!screen.Contains(target)){Hide();return;}
+   if(Bounds!=target)Bounds=target;
+   if(!Visible)Show();
+   SetWindowPos(Handle,new IntPtr(-1),0,0,0,0,0x0013);
+  }
+  protected override void OnPaint(PaintEventArgs e){
+   var g=e.Graphics;int x=0;
+   using(var f=new Font("Segoe UI Semibold",9))
+   using(var pen=new Pen(Tint(panel,Color.White,18))){
+    var flags=TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
+    for(int i=0;i<labels.Length;i++){
+     if(i>0)g.DrawLine(pen,x,Px(6),x,Height-Px(6));
+     TextRenderer.DrawText(g,labels[i],f,new Rectangle(x+Px(8),0,widths[i]-Px(53),Height),Color.White,flags);
+     TextRenderer.DrawText(g,levels[i]<0?"—":levels[i]+"%",f,new Rectangle(x+widths[i]-Px(48),0,Px(40),Height),levels[i]<0?Color.Gray:levels[i]<=low?amber:mint,flags|TextFormatFlags.Right);
+     x+=widths[i];
+    }
+   }
+  }
+ }
+ void TestNavigation(){
+  Switch(false,true);CheckHeader();
+  var before=TileColor(0);
+  SetPreferences(new Preferences{Accent=1,Black=true});
+  if(before==TileColor(0)||grid.DefaultCellStyle.SelectionBackColor!=Tint(panel,mint,24))throw new Exception("Storage accent");
+  using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/lilac.png");}
+  SetPreferences(new Preferences());
+  using(var popup=new ContextMenuStrip()){
+   ThemeMenu(popup);
+   foreach(ToolStripItem item in trayMenu.Items){
+    if(item is ToolStripSeparator)popup.Items.Add(new ToolStripSeparator());
+    else popup.Items.Add(new ToolStripMenuItem(item.Text){Checked=item==toTray});
+   }
+   popup.CreateControl();popup.PerformLayout();popup.Size=popup.GetPreferredSize(Size.Empty);
+   using(var bmp=new Bitmap(popup.Width,popup.Height)){popup.DrawToBitmap(bmp,popup.ClientRectangle);bmp.Save("test-data/menu.png");}
+  }
+ }
+ void TestPins(){
+  CheckHeader();
+  var key="VID_0B05&PID_0000";TogglePin(key);pins.Clear();LoadPins();
+  if(pins.Count!=1||pins[0]!=key)throw new Exception("Pinned device persistence");
+  if(deviceList.Rows.Cast<DataGridViewRow>().First(x=>(string)x.Tag==key).Cells[5].Value.ToString().IndexOf("Pinned")<0)throw new Exception("Star state");
+  TogglePin(key);if(pins.Count!=0)throw new Exception("Unpin");
+  using(var strip=new Strip()){
+   strip.SetData(new[]{"Azoth","Mouse","Delta II"},new[]{71,62,13},6,15);
+   var target=Strip.Position(new Rectangle(0,1392,2560,48),new Rectangle(2200,1392,360,48),strip.Size,6);
+   File.WriteAllText("test-data/placement.txt",strip.PlacementTest());
+   if(target.Right!=2194||target.Top<1392)throw new Exception("Tray positioning");
+   using(var img=new Bitmap(strip.Width,strip.Height)){strip.DrawToBitmap(img,strip.ClientRectangle);img.Save("test-data/strip.png");}
+  }
+  using(var img=new Bitmap(Width,Height)){DrawToBitmap(img,new Rectangle(0,0,Width,Height));img.Save("test-data/peripherals.png");}
+ }
+}

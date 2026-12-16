@@ -96,14 +96,14 @@ partial class Harekaze {
  void SetupMonitor(bool test){
   diskControls=Controls.Cast<Control>().Where(c=>c.Top>=80||c==scan||c==folders).ToArray();
   try{processor=((string)Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString","Processor")).Trim().Replace(" 8-Core Processor","");}catch(System.Security.SecurityException){}
-  Place(this,live,260,24,108,38);Place(this,storage,371,24,95,38);SetupNetwork();
+  Place(this,live,250,24,95,38);Place(this,storage,348,24,84,38);SetupNetwork();
   var right=AnchorStyles.Right|AnchorStyles.Top;
-  Place(this,pause,987,24,106,38,right);Place(this,reset,870,24,109,38,right);
+  Place(this,pause,995,24,98,38,right);Place(this,reset,891,24,96,38,right);
   Place(this,monitor,28,86,1064,610,right|AnchorStyles.Bottom|AnchorStyles.Left);
   monitor.Paint+=DrawMonitor;
   StyleButton(reset,"Reset chart",panel);
   live.Click+=delegate{if(!monitor.Visible)Switch(true,false);};
-  storage.Click+=delegate{if(monitor.Visible||network.Visible)Switch(false,false);};
+  storage.Click+=delegate{if(!grid.Visible)Switch(false,false);};
   pause.Click+=delegate{Sampling(!running);};
   reset.Click+=delegate{points.Clear();RefreshDisplay();};
   timer.Tick+=delegate{Poll();};
@@ -112,6 +112,7 @@ partial class Harekaze {
   if(!test)Shown+=delegate{Switch(true,false);};
  }
  void Switch(bool show,bool test){
+  HidePeripherals();
   network.Visible=false;StyleButton(netButton,"Network",panel);
   foreach(var c in diskControls)c.Visible=!show;
   monitor.Visible=pause.Visible=reset.Visible=show;
