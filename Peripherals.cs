@@ -157,6 +157,14 @@ partial class Harekaze {
   try{
    var found=new Dictionary<string,Peripheral>();
    var report=await Task.Run(()=>Devices.Scan((k,t,i)=>Observe(found,k,t,i),(id,path,title,info)=>{
+    if(id=="VID_36A7&PID_A887&MI_00&COL05"){
+     string result;
+     int value=Devices.ReadBeast(path,out result);
+     var mouse=found[Beast];
+     mouse.Status=result;
+     if(value>=0)mouse.Level=value;
+     return;
+    }
     var channel=Devices.MatchChannel(id,info);if(channel==null)return;
     string key=id.Substring(0,17),state;
     int pct=Devices.QueryBattery(path,channel,out state);
@@ -200,6 +208,7 @@ partial class Harekaze {
    var last=recent.LastOrDefault(x=>x.Key==d.Key);
    string value=d.Level>=0?d.Level+"%":last==null?"—":last.Level+"% (saved)";
    int i=deviceList.Rows.Add(pretty(d),d.Key.Substring(4,4)+":"+d.Key.Substring(13,4),value,d.Level>=0?(d.Status=="ROG live"?"ROG live":"Live HID"):last==null?(d.Status??(d.Readable?"Not reported":"Access limited")):last.Source+" · saved",d.Level>=0?DateTime.Now.ToString("HH:mm"):last==null?"—":last.When.ToString("dd/MM HH:mm"));
+   if(d.Key==Beast&&d.Status!=null)deviceList.Rows[i].Cells[3].Value=d.Status;
    var star=deviceList.Rows[i].Cells[5];star.Value=pins.Contains(d.Key)?"★  Pinned":"☆  Pin";
    star.Style.ForeColor=star.Style.SelectionForeColor=pins.Contains(d.Key)?mint:muted;
    deviceList.Rows[i].Tag=d.Key;deviceList.Rows[i].Cells[0].ToolTipText=d.Count+" HID interfaces";
@@ -239,6 +248,7 @@ partial class Harekaze {
   finally{if(!owner.IsDisposed)readScreen.Enabled=true;}
  }
  static void TestRog(){
+  Devices.TestBeast();
   foreach(var item in new[]{"1A83&MI_01","1AFA&MI_03&COL04","1ACE&MI_02&COL02","1ACE&MI_02&COL03"}){
    bool mouse=item.EndsWith("COL03");
    var ch=Devices.MatchChannel("VID_0B05&PID_"+item,"usage "+(mouse?"FF01":"FF00")+"/0001  input "+(item.StartsWith("1A83")?"65":"64")+"  feature 0");
@@ -257,6 +267,9 @@ partial class Harekaze {
   Observe(devices,"VID_0B05&PID_0000","ASUS test","usage 0006 Battery 37%");
   Remember(Beast,81,"Manual");recent.Clear();LoadSamples();RenderDevices(Beast);
   if(devices.Count!=2||devices[Beast].Level!=-1||recent.Count!=1||devices["VID_0B05&PID_0000"].Level!=37)throw new Exception("Peripheral sources");
+  devices[Beast].Level=71;devices[Beast].Status="Beast X live";RenderDevices(Beast);
+  var beastRow=deviceList.Rows.Cast<DataGridViewRow>().Single(row=>(string)row.Tag==Beast);
+  if((string)beastRow.Cells[2].Value!="71%"||(string)beastRow.Cells[3].Value!="Beast X live")throw new Exception("Beast X display");
   TestPins();HidePeripherals();devices.Clear();
  }
 }

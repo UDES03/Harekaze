@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v0.9.12
+
+- Read the WLmouse Beast X 4K wireless receiver (36A7:A887) directly, including checksum verification. No WLmouse app or USB capture software required.
+- In Peripherals, refresh and look for Beast X live. Pin it to include the percentage in the existing named battery strip.
+- Charging state remains unknown. Saved display readings are still available as a fallback.
+- Exit earlier versions from the tray before opening the unsigned Windows x64 build.
+
 ## v0.9.11
 
 - Render dark labels on coloured buttons with grayscale anti-aliasing.
