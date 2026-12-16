@@ -91,7 +91,13 @@ partial class Harekaze {
   protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);pressed=e.Button==MouseButtons.Left;Invalidate();}
   protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);pressed=false;Invalidate();}
   protected override void OnPaint(PaintEventArgs e){
-   var g=e.Graphics;g.Clear(Parent==null?bg:Parent.BackColor);
+   var g=e.Graphics;
+   if(glass&&Parent is DialogFrame){
+    var state=g.Save();
+    g.TranslateTransform(-Left,-Top);
+    using(var args=new PaintEventArgs(g,Bounds))InvokePaintBackground(Parent,args);
+    g.Restore(state);
+   }else g.Clear(Parent==null?bg:Parent.BackColor);
    g.SmoothingMode=SmoothingMode.AntiAlias;
    bool tab=Text=="Hardware"||Text=="Storage"||Text=="Network"||Text=="Peripherals";
    bool accent=BackColor==mint;

@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.0.0-rc.1
+
+- Fixed square corners behind rounded controls and removed the blue surround from the Aero preview.
+- Cyan, Lilac, Mint and Coral each have coordinated backgrounds, panels and accents. Classic and OLED keep their original colours.
+- Preview responds to overlay opacity. Test mode checks all four themes and records dashboard redraw times.
+- Portable Windows prerelease. Exit the previous copy from the tray before running Harekaze.exe.
+
 ## v0.9.15
 
 - Added glass panels in Settings, glossy Analytics bars and themed frame charts.

@@ -1,4 +1,4 @@
-﻿# Harekaze 0.9.15 | 晴風
+﻿# Harekaze 1.0 RC1 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
 
 ## Aero Glass preview
@@ -92,4 +92,4 @@ Double-click Publish.cmd from the original repository with Git and GitHub CLI si
 0.9.13 | Optional Aero preview. Test mode checks cache reuse, persistence and switching back to the previous theme.
 0.9.14 | Extend glass styling to Storage, Network and Peripherals. Keep saved readings distinct from live meters.
 0.9.15 | Aero settings panels, secondary windows and charts.
-Next | Review the 1.0 release candidate. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.
+1.0 RC1 | Portable prerelease with four coordinated glass palettes and border fixes. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.

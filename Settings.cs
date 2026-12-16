@@ -30,11 +30,14 @@ partial class Harekaze {
   using(var f=File.Create(ConfigPath+".tmp"))prefsXml.Serialize(f,v);
   if(File.Exists(ConfigPath))File.Replace(ConfigPath+".tmp",ConfigPath,null);else File.Move(ConfigPath+".tmp",ConfigPath);
  }
+ static readonly Color[] glassAccents={Color.FromArgb(114,211,255),Color.FromArgb(199,175,255),Color.FromArgb(112,226,193),Color.FromArgb(255,169,151)};
+ static readonly Color[] glassBases={Color.FromArgb(7,19,33),Color.FromArgb(20,16,36),Color.FromArgb(6,22,24),Color.FromArgb(31,16,23)};
+ static readonly Color[] glassPanels={Color.FromArgb(23,51,76),Color.FromArgb(48,40,74),Color.FromArgb(18,56,56),Color.FromArgb(69,37,47)};
  static void Palette(Preferences p){
   glass=p.Aero;
-  bg=p.Aero?Tint(Color.FromArgb(9,10,19),accents[p.Accent],7):p.Black?Color.Black:Color.FromArgb(12,21,35);
-  panel=p.Aero?Tint(Color.FromArgb(21,23,35),accents[p.Accent],15):p.Black?Color.FromArgb(22,24,29):Color.FromArgb(23,39,60);
-  mint=accents[p.Accent];
+  bg=p.Aero?glassBases[p.Accent]:p.Black?Color.Black:Color.FromArgb(12,21,35);
+  panel=p.Aero?glassPanels[p.Accent]:p.Black?Color.FromArgb(22,24,29):Color.FromArgb(23,39,60);
+  mint=(glass?glassAccents:accents)[p.Accent];
  }
  static Color ReplaceTone(Color c,Color[] old){
   if(c==old[0])return bg;if(c==old[1])return panel;if(c==old[2])return mint;return c;
@@ -121,8 +124,8 @@ partial class Harekaze {
    Place(this,n,x,y,80,31);n.ValueChanged+=delegate{preview.Invalidate();};
   }
   void SelectTone(int i){
-   accent=i;for(int j=0;j<4;j++){
-    tones[j].BackColor=i==j?accents[j]:panel;tones[j].ForeColor=i==j?bg:accents[j];
+   var colors=aero.Checked?glassAccents:accents;accent=i;for(int j=0;j<4;j++){
+    tones[j].BackColor=i==j?colors[j]:panel;tones[j].ForeColor=i==j?bg:colors[j];
    }
    preview.Invalidate();
   }
@@ -143,13 +146,13 @@ partial class Harekaze {
    black.Checked=p.Black&&!p.Aero;
    bool restoreBlack=p.Black;
    black.CheckedChanged+=delegate{if(black.Checked&&aero.Checked)aero.Checked=false;};
-   aero.CheckedChanged+=delegate{if(aero.Checked){restoreBlack=black.Checked;black.Checked=false;SelectTone(1);}else if(restoreBlack)black.Checked=true;preview.Invalidate();};
+   aero.CheckedChanged+=delegate{if(aero.Checked){restoreBlack=black.Checked;black.Checked=false;SelectTone(1);}else {if(restoreBlack)black.Checked=true;SelectTone(accent);}preview.Invalidate();};
    TextAt("Gaming overlay",28,231,330,true);
    Toggle(compact,"Compact layout",28,272,p.Compact);
    TextAt("Overlay opacity (%)",28,320,255);Number(alpha,301,317,40,100,p.Opacity);
    TextAt("Sensor interval (seconds)",28,369,270);Number(speed,301,366,1,3,p.Seconds);
    TextAt("Preview",423,82,340,true);
-   Place(this,preview,423,124,369,153);preview.Paint+=DrawPreview;
+   preview.BackColor=Color.Transparent;Place(this,preview,423,124,369,153);preview.Paint+=DrawPreview;
    TextAt("Background activity",423,296,378,true);
    Toggle(minimise,"Minimise to the system tray",423,338,a.toTray.Checked);
    Toggle(battery,"Start battery monitoring on launch",423,375,p.AutoBattery);
@@ -165,10 +168,10 @@ partial class Harekaze {
   }
   void DrawPreview(object sender,PaintEventArgs e){
    var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-   var tone=accents[accent];var r=app.points.LastOrDefault()??new Reading();
-   using(var fill=new SolidBrush(black.Checked?Color.FromArgb(30,31,38):Color.FromArgb(34,54,78)))Card(g,fill,preview.ClientRectangle,Px(12));
+   var tone=(aero.Checked?glassAccents:accents)[accent];var r=app.points.LastOrDefault()??new Reading();
+   if(!aero.Checked)using(var fill=new SolidBrush(black.Checked?Color.FromArgb(30,31,38):Color.FromArgb(34,54,78)))Card(g,fill,preview.ClientRectangle,Px(12));
    int y=compact.Checked?48:20;
-   if(aero.Checked)using(var baseFill=new SolidBrush(Tint(Color.FromArgb(9,10,19),tone,7)))Card(g,baseFill,new Rectangle(Px(16),Px(y),Px(337),Px(compact.Checked?57:112)),Px(9));
+   if(aero.Checked)using(var baseFill=new SolidBrush(Color.FromArgb((int)(alpha.Value*255/100),glassBases[accent])))Card(g,baseFill,new Rectangle(Px(16),Px(y),Px(337),Px(compact.Checked?57:112)),Px(9));
    else
    using(var fill=new SolidBrush(Color.FromArgb((int)(alpha.Value*255/100),black.Checked?Color.Black:Color.FromArgb(12,21,35))))Card(g,fill,new Rectangle(Px(16),Px(y),Px(337),Px(compact.Checked?57:112)),Px(9));
    using(var f=new Font("Consolas",10,FontStyle.Bold)){

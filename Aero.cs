@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -15,7 +15,7 @@ partial class Harekaze {
  }
  static void GlassFace(Graphics g,Rectangle r,Color tone,bool small,bool bright){
   int radius=small?Px(7):10;
-  Color baseTone=bright?Tint(tone,Color.White,8):Tint(Color.FromArgb(17,20,34),tone,18);
+  Color baseTone=bright?Tint(tone,Color.White,8):Tint(bg,tone,18);
   using(var outline=Curve(r,radius)){
    using(var fill=Vertical(r,new[]{0f,.47f,.49f,.87f,1f},
     Tint(baseTone,Color.White,bright?64:18),Tint(baseTone,Color.White,bright?21:6),
@@ -83,16 +83,35 @@ partial class Harekaze {
   var previous=prefs;
   var appearance=new Preferences{Aero=true,Accent=1};
   WritePrefs(appearance);SetPreferences(ReadPrefs());
-  if(!glass||mint!=accents[1])throw new Exception("Aero preference");
+  if(!glass||mint!=glassAccents[1])throw new Exception("Aero preference");
   CheckHeader();
-  using(var dialog=new OptionsWindow(this)){
-   dialog.Show(this);using(var shot=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(shot,new Rectangle(0,0,shot.Width,shot.Height));shot.Save("test-data/glass-settings.png");}
+
+  for(int i=0;i<4;i++){
+   SetPreferences(new Preferences{Aero=true,Accent=i});
+   if(mint!=glassAccents[i]||bg!=glassBases[i]||panel!=glassPanels[i])throw new Exception("Glass palette");
+   using(var dialog=new OptionsWindow(this)){
+    dialog.Show(this);using(var shot=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(shot,new Rectangle(0,0,shot.Width,shot.Height));shot.Save("test-data/glass-settings-"+i+".png");}
   }
+  }
+  SetPreferences(appearance);
+
   using(var bmp=new Bitmap(Width,Height)){
    DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));var cache=glassLayer;
    DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));
    if(cache==null||cache!=glassLayer)throw new Exception("Glass cache");
    bmp.Save("test-data/aero.png");
+   using(var report=new System.IO.StreamWriter("test-data/theme-timing.txt")){
+    foreach(var mode in new[]{appearance,previous}){
+     SetPreferences(mode);
+     var bounds=new Rectangle(Point.Empty,bmp.Size);
+     DrawToBitmap(bmp,bounds);
+     var watch=System.Diagnostics.Stopwatch.StartNew();
+     for(int i=0;i<40;i++)DrawToBitmap(bmp,bounds);
+     watch.Stop();
+     using(var process=System.Diagnostics.Process.GetCurrentProcess())
+      report.WriteLine("{0} {1:F2} ms/redraw, {2:F1} MiB test working set",glass?"Aero":"Classic",watch.Elapsed.TotalMilliseconds/40,process.WorkingSet64/1048576d);
+    }
+   }
   }
   SetPreferences(previous);WritePrefs(previous);
   if(glass||glassLayer!=null)throw new Exception("Classic restore");
