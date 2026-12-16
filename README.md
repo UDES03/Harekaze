@@ -1,5 +1,12 @@
-﻿# Harekaze 0.7 | 晴風
+﻿# Harekaze 0.8 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
+
+## Analytics
+Open Menu > Analytics. Enable Game sessions tracking to collect new data. Existing v0.7 history loads automatically. Choose a game and the last 7, 30 or 90 calendar days. The chart groups by local session start date and refreshes every 15 seconds. Hover for details. Playtime includes background time. GPU load is averaged across valid samples. Power is weighted by measured seconds. Entire overlapping sessions are omitted from energy and power calculations to avoid double counting. Missing data is shown as a dash.
+
+Enter your usage charge in Australian cents per kWh. For example, 40 represents A$0.40 per kWh. Zero disables the cost estimate. One rate applies across the selected period. It covers measured GPU board energy only, excluding the rest of the computer, power supply losses and daily fees. The rate is stored locally in Sessions/rate.txt.
+
+GPU profiles compares separate manual GPU efficiency runs in the selected period. The game filter applies to the automatic history above. Manual runs are matched by exact scene and GPU. Use Stock as the reference profile. FPS per watt divides estimated frames by joules for runs with an entered FPS. Manual benchmarks do not contribute to automatic session totals.
 
 ## Game sessions
 Choose Menu > Game sessions > Enable tracking once. This preference persists. While Harekaze is running, it checks local process names every five seconds against the game list. Select Game list to review the built-in matches and add or remove custom executable names. Pick the actual game, not a launcher. Only the file name is used. Matching names from other folders will also count.
@@ -55,4 +62,5 @@ Double-click Publish.cmd from the original repository with Git and GitHub CLI si
 0.6.1 | Read battery status from allowlisted ROG vendor interfaces and separate Omni channels. Tests use simulated replies.
 0.6.2 | Rounded controls, named tray readings, device aliases, empty channel filter and adjustable battery warnings.
 0.7 | Sessions.cs adds optional game detection and session history. Tests use the current process for enumeration and simulated game events for lifecycle checks.
-Next | Historical performance analytics. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.
+0.8 | Analytics.cs adds daily trends, energy and cost estimates and matched GPU profile comparisons.
+Next | Interface refinement and customisation. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.

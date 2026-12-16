@@ -33,6 +33,7 @@ partial class Harekaze {
   tray.Text="Harekaze";Icon=Compass();tray.Icon=Icon;
   trayMenu.Items.Add("Restore Harekaze",null,delegate{RestoreWindow();});
   trayMenu.Items.Add("Toggle overlay",null,delegate{ToggleOverlay();});
+  trayMenu.Items.Add("Analytics",null,delegate{RestoreWindow();OpenAnalytics();});
   SetupSessions();SetupPeripherals();
   trayMenu.Items.Add("GPU efficiency…",null,delegate{RestoreWindow();OpenEnergy();});
   trayMenu.Items.Add("Frame test (60 s)…",null,delegate{RestoreWindow();ChooseGame();});

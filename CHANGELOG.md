@@ -1,5 +1,13 @@
 ﻿# Harekaze release notes
 
+## v0.8
+
+- Open Menu > Analytics to explore existing local game sessions by game and by date. Switch between 7, 30 and 90 days.
+- Hover over daily bars for playtime, temperature, GPU load, energy and average board power.
+- Enter Australian cents per kWh for estimated GPU cost. Overlapping sessions are omitted from energy totals.
+- Compare manual GPU efficiency profiles with Stock for the same scene and card. Existing session and benchmark files need no conversion.
+- Extract the Windows x64 ZIP and run Harekaze.exe. This is an unsigned release.
+
 ## v0.7
 
 - Enable local tracking in Menu > Game sessions. Add custom game executables under Game list.

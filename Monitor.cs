@@ -190,7 +190,7 @@ partial class Harekaze {
   TestOverlay();TestTray();TestFrames();
   pause.PerformClick();if(running||timer.Enabled)throw new Exception("Pause");
   reset.PerformClick();if(points.Count!=0)throw new Exception("Reset");
-  TestSessions();TestPeripherals();TestEnergy();TestNetwork();CheckHeader();Switch(false,true);CheckHeader();if(network.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");
+  TestSessions();TestAnalytics();TestPeripherals();TestEnergy();TestNetwork();CheckHeader();Switch(false,true);CheckHeader();if(network.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");
   live.PerformClick();if(!monitor.Visible)throw new Exception("Hardware navigation");
   CheckHeader();var original=Size;Size=MinimumSize;CheckHeader();Size=original;
  }
