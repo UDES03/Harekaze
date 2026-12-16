@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows.Forms;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -14,7 +14,44 @@ partial class Harekaze {
    DwmSetWindowAttribute(f.Handle,35,ref caption,4);
   };
  }
- class DialogFrame:Form{public DialogFrame(){Frame(this);}}
+ class DialogFrame:Form{
+  public DialogFrame(){Frame(this);DoubleBuffered=true;ResizeRedraw=true;}
+  protected override void OnControlAdded(ControlEventArgs e){
+   base.OnControlAdded(e);
+   var box=e.Control as ComboBox;
+   if(box!=null&&box.DropDownStyle==ComboBoxStyle.DropDownList){
+    box.BackColor=panel;box.ForeColor=Color.White;box.FlatStyle=FlatStyle.Flat;
+    box.DrawMode=DrawMode.OwnerDrawFixed;
+    box.ItemHeight=Math.Max(box.Font.Height+Px(4),Px(22));
+    box.DrawItem+=delegate(object sender,DrawItemEventArgs item){
+     bool focus=(item.State&DrawItemState.Selected)!=0;
+     using(var fill=new SolidBrush(focus?Tint(panel,mint,25):panel))item.Graphics.FillRectangle(fill,item.Bounds);
+     if(item.Index>=0&&item.Index<box.Items.Count)
+      TextRenderer.DrawText(item.Graphics,box.GetItemText(box.Items[item.Index]),box.Font,item.Bounds,Color.White,
+       TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+     item.DrawFocusRectangle();
+    };
+   }
+   if((e.Control.GetType()==typeof(Label)||e.Control is CheckBox)&&e.Control.BackColor==BackColor)
+    e.Control.BackColor=Color.Transparent;
+  }
+  protected override void OnPaintBackground(PaintEventArgs e){
+   base.OnPaintBackground(e);
+   if(!glass)return;
+   int w=ClientSize.Width;
+   if(this is OptionsWindow){
+    Pane(e.Graphics,new Rectangle(Px(14),Px(73),Px(387),Px(435)),panel,true);
+    Pane(e.Graphics,new Rectangle(Px(410),Px(73),Px(396),Px(435)),panel,true);
+   }else{
+    int h=Math.Min(Px(72),ClientSize.Height);
+    if(w<2||h<2)return;
+    var r=new Rectangle(0,0,w,h);
+    using(var wash=Vertical(r,new[]{0f,.45f,.48f,1f},Tint(panel,mint,26),Tint(panel,mint,10),panel,bg))
+     e.Graphics.FillRectangle(wash,r);
+    using(var line=new Pen(Color.FromArgb(95,mint)))e.Graphics.DrawLine(line,0,h-1,w,h-1);
+   }
+  }
+ }
  static GraphicsPath Curve(Rectangle r,int radius){
   var p=new GraphicsPath();
   int d=Math.Min(Math.Min(r.Width,r.Height),radius*2);

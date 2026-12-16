@@ -49,6 +49,7 @@ partial class Harekaze {
   insight=new Label{ForeColor=mint,Text="Enter the measured average FPS before stopping to calculate FPS per watt."};
   Place(energy,insight,24,244,888,35);
   sessions=new DataGridView{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};
+  sessions.CellPainting+=PaintGlassTable;
   sessions.ColumnHeadersDefaultCellStyle.BackColor=panel;sessions.ColumnHeadersDefaultCellStyle.ForeColor=muted;
   sessions.DefaultCellStyle.BackColor=panel;sessions.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);
   sessions.ColumnHeadersHeight=Px(32);sessions.RowTemplate.Height=Px(30);

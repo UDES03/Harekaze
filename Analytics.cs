@@ -66,7 +66,7 @@ partial class Harekaze {
    box.SelectedIndexChanged+=delegate{Render();};
   }
   public StatsView(Harekaze app){
-   owner=app;Text="Harekaze   /   Analytics";Font=owner.Font;BackColor=bg;ForeColor=Color.White;
+   owner=app;table.CellPainting+=app.PaintGlassTable;Text="Harekaze   /   Analytics";Font=owner.Font;BackColor=bg;ForeColor=Color.White;
    StartPosition=FormStartPosition.CenterParent;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
    ClientSize=new Size(Px(1040),Px(700));
    Place(this,new Label{Text="Gaming analytics",Font=new Font("Segoe UI Semibold",20)},24,16,355,49);
@@ -205,7 +205,8 @@ partial class Harekaze {
    double ceiling=Math.Max(1,Math.Ceiling(values.Max()));if(m==4)ceiling=100;
    int left=Px(75),bottom=chart.Height-Px(35),height=bottom-Px(19);
    double step=(chart.Width-left-Px(17))/(double)days.Length;
-   using(var brush=new SolidBrush(panel))Card(g,brush,new Rectangle(0,0,chart.Width-1,chart.Height-1),Px(12));
+   if(glass)Pane(g,new Rectangle(1,1,chart.Width-3,chart.Height-3),panel,true);
+   else using(var brush=new SolidBrush(panel))Card(g,brush,new Rectangle(0,0,chart.Width-1,chart.Height-1),Px(12));
    using(var line=new Pen(Color.FromArgb(47,68,89)))for(int j=0;j<3;j++){
     int y=bottom-height*j/2;g.DrawLine(line,left,y,chart.Width-Px(17),y);
     TextRenderer.DrawText(g,(ceiling*j/2).ToString("0.#")+units[m],Font,new Rectangle(0,y-Px(10),left-Px(8),Px(22)),owner.muted,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);
@@ -214,7 +215,9 @@ partial class Harekaze {
     int x=left+(int)((i+.5)*step),width=Math.Max(2,Math.Min(Px(54),(int)(step*.70)));
     if(values[i]>0){
      int h=Math.Max(2,(int)Math.Round(values[i]/ceiling*height));
-     using(var fill=new SolidBrush(i==hover?Color.White:m==3?amber:mint))Card(g,fill,new Rectangle(x-width/2,bottom-h,width,h),Px(5));
+     var tone=i==hover?Color.White:m==3?amber:mint;
+     if(glass)Shine(g,new Rectangle(x-width/2,bottom-h,width,h),tone);
+     else using(var fill=new SolidBrush(tone))Card(g,fill,new Rectangle(x-width/2,bottom-h,width,h),Px(5));
     }
     if(i%(days.Length==7?1:days.Length/6)==0){
      TextRenderer.DrawText(g,days[i].Day.ToString("d MMM"),Font,new Rectangle(x-Px(36),bottom+Px(4),Px(72),Px(24)),owner.muted,TextFormatFlags.HorizontalCenter);
@@ -252,7 +255,16 @@ partial class Harekaze {
    var s=new PowerSession{Game="Demo",Card="Test GPU",Start=DateTime.Now,Profile=name,Fps=120,Seconds=10,Joules=name=="Stock"?2000:1600};
    using(var f=File.Create(Path.Combine(SessionDir,name+".xml")))energyXml.Serialize(f,s);
   }
-  OpenAnalytics();statsWindow.Check();statsWindow.Close();
+  OpenAnalytics();statsWindow.Check();
+  var original=prefs;
+  try{
+   SetPreferences(new Preferences{Accent=1,Aero=true});
+   using(var bmp=new Bitmap(statsWindow.Width,statsWindow.Height)){
+    statsWindow.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size));bmp.Save("test-data/analytics-glass.png");
+   }
+   SetPreferences(new Preferences{Black=true});
+   if(glass||statsWindow.BackColor!=Color.Black)throw new Exception("Analytics OLED restore");
+  }finally{SetPreferences(original);statsWindow.Close();}
   }finally{book=saved;home=savedHome;}
  }
 }

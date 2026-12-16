@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v0.9.15
+
+- Added glass panels in Settings, glossy Analytics bars and themed frame charts.
+- Matched secondary window headers, tables and dropdowns to the active theme.
+- Tested switching Analytics from Aero to OLED while open.
+
 ## v0.9.14
 
 - Optional Aero Glass now covers Storage tiles, Network metrics and latency plot, plus table headers and selections on all three data tabs.
