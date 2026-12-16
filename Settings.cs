@@ -7,7 +7,7 @@ using System.Xml.Serialization;
 
 public class Preferences {
  public int Accent,Seconds=2,Opacity=94;
- public bool Black,Compact,AutoBattery,AutoOverlay,NamedStrip;
+ public bool Black,Compact,AutoBattery,AutoOverlay;
  public void Validate(){
   if(Accent<0||Accent>=4)Accent=0;
   if(Seconds<1||Seconds>3)Seconds=2;
@@ -97,7 +97,7 @@ partial class Harekaze {
   Harekaze app;
   int accent;
   Button[] tones=new Button[4];
-  CheckBox automatic=new CheckBox(),stripMode=new CheckBox();
+  CheckBox automatic=new CheckBox();
   CheckBox black=new CheckBox(),compact=new CheckBox(),battery=new CheckBox();
   public CheckBox minimise=new CheckBox(),track=new CheckBox();
   NumericUpDown speed=new NumericUpDown(),alpha=new NumericUpDown();
@@ -143,7 +143,6 @@ partial class Harekaze {
    Toggle(battery,"Start battery monitoring on launch",423,375,p.AutoBattery);
    Toggle(track,"Track listed games automatically",423,412,a.book.Enabled);track.Enabled=!a.bookLocked;
    Toggle(automatic,"Show overlay when a listed game starts",28,414,p.AutoOverlay);
-   Toggle(stripMode,"Use floating battery strip instead of tray icons",423,451,p.NamedStrip);
    TextAt("Game detection works without session logging.",28,464,393);
    var reset=new SoftButton();app.StyleButton(reset,"Reset appearance",panel);Place(this,reset,28,540,192,42);
    reset.Click+=delegate{SelectTone(0);black.Checked=false;compact.Checked=false;alpha.Value=94;};
@@ -168,7 +167,7 @@ partial class Harekaze {
     }
    }
   }
-  public Preferences Value(){return new Preferences{Accent=accent,Black=black.Checked,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,AutoOverlay=automatic.Checked,NamedStrip=stripMode.Checked};}
+  public Preferences Value(){return new Preferences{Accent=accent,Black=black.Checked,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,AutoOverlay=automatic.Checked};}
  }
  void TestSettings(){
   var saved=prefs;
@@ -176,9 +175,9 @@ partial class Harekaze {
    dialog.Show(this);
    using(var img=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(img,new Rectangle(0,0,img.Width,img.Height));img.Save("test-data/settings.png");}
   }
-  var custom=new Preferences{Black=true,Compact=true,Opacity=70,Seconds=1,Accent=1,AutoOverlay=true,NamedStrip=true};
+  var custom=new Preferences{Black=true,Compact=true,Opacity=70,Seconds=1,Accent=1,AutoOverlay=true};
   WritePrefs(custom);SetPreferences(ReadPrefs());
-  if(!prefs.AutoOverlay||!prefs.NamedStrip||bg!=Color.Black||timer.Interval!=1000||hud.Height!=Px(53)||mint!=accents[1])throw new Exception("Preferences");
+  if(!prefs.AutoOverlay||bg!=Color.Black||timer.Interval!=1000||hud.Height!=Px(53)||mint!=accents[1])throw new Exception("Preferences");
   CheckHeader();
   using(var img=new Bitmap(Width,Height)){DrawToBitmap(img,new Rectangle(0,0,Width,Height));img.Save("test-data/oled.png");}
   WritePrefs(saved);SetPreferences(ReadPrefs());CheckHeader();

@@ -26,7 +26,7 @@ partial class Harekaze {
    Shown+=delegate{if(pins.Count>0){EnableBattery();UpdateStrip();}};
   }
   align.Tick+=delegate{if(badges!=null)badges.Align();};
-  Disposed+=delegate{align.Dispose();foreach(var key in nativePins.Keys.ToArray())DropPin(key);if(badges!=null)badges.Dispose();};
+  Disposed+=delegate{align.Dispose();if(badges!=null)badges.Dispose();};
  }
  void LoadPins(){
   try{
@@ -48,8 +48,8 @@ partial class Harekaze {
   SavePins();RenderDevices(key);
  }
  void AddPinControls(Panel f){
-  Place(f,gapCaption=new Label{Text="Tray gap (px)",ForeColor=muted},449,415,115,29);
-  var gap=gapControl=new NumericUpDown{Minimum=0,Maximum=900,Value=trayGap,BackColor=panel,ForeColor=Color.White};
+  Place(f,new Label{Text="Tray gap (px)",ForeColor=muted},449,415,115,29);
+  var gap=new NumericUpDown{Minimum=0,Maximum=900,Value=trayGap,BackColor=panel,ForeColor=Color.White};
   Place(f,gap,566,412,94,34);
   gap.ValueChanged+=delegate{trayGap=(int)gap.Value;SavePins();UpdateStrip();};
   var clear=new SoftButton();StyleButton(clear,"Clear pins",panel);Place(f,clear,868,515,138,39);
@@ -66,10 +66,8 @@ partial class Harekaze {
   return key.Substring(Math.Max(0,key.Length-4));
  }
  void UpdateStrip(){
-  if(gapControl!=null&&!gapControl.IsDisposed)gapCaption.Visible=gapControl.Visible=prefs.NamedStrip;
   if(testing||IsDisposed)return;
-  UpdateNative();
-  if(!prefs.NamedStrip||pins.Count==0){align.Stop();if(badges!=null)badges.Hide();return;}
+  if(pins.Count==0){align.Stop();if(badges!=null)badges.Hide();return;}
   if(badges==null)badges=new Strip();
   badges.SetData(pins.Select(PinName).ToArray(),pins.Select(k=>devices.ContainsKey(k)?devices[k].Level:-1).ToArray(),trayGap,threshold);
   badges.Align();align.Start();
@@ -120,7 +118,7 @@ partial class Harekaze {
    if(target.IsEmpty||!screen.Contains(target)){Hide();return;}
    if(Bounds!=target)Bounds=target;
    if(!Visible)Show();
-
+   SetWindowPos(Handle,new IntPtr(-1),0,0,0,0,0x0013);
   }
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;int x=0;
@@ -154,7 +152,7 @@ partial class Harekaze {
   }
  }
  void TestPins(){
-  CheckHeader();TestNative();
+  CheckHeader();
   const string mouse="VID_0B05&PID_1ACE/31D20000";
   devices[mouse]=new Peripheral{Key=mouse,Name="Omni mouse 31D2"};
   if(PinName(mouse)!="Harpe Ace"||pretty(devices[mouse])!="ROG Harpe Ace Mini")throw new Exception("Mouse alias");

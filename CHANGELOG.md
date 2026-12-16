@@ -1,5 +1,10 @@
 ﻿# Harekaze release notes
 
+## v0.9.10
+
+- Restored the named taskbar battery strip and gap control from v0.9.8. Existing pins and aliases carry over.
+- Kept automatic gaming overlay launch and manual overrides.
+
 ## v0.9.9
 
 - Pinned readings now default to native Windows notification icons. Hover for the device name or click to open Peripherals. Windows may put icons under the overflow arrow.
