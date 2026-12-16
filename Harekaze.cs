@@ -19,7 +19,7 @@ public class Snapshot {
 class Harekaze : Form {
  static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Harekaze","Storage");
  static XmlSerializer xml=new XmlSerializer(typeof(Snapshot));
- static Color bg=Color.FromArgb(16,23,34), panel=Color.FromArgb(28,40,56), mint=Color.FromArgb(100,231,202);
+ static Color bg=Color.FromArgb(7,18,33), panel=Color.FromArgb(15,35,55), mint=Color.FromArgb(65,222,245);
  Label status=new Label(), drives=new Label();
  Button scan=new Button();
  DataGridView grid=new DataGridView();
@@ -58,6 +58,7 @@ class Harekaze : Form {
      catch(UnauthorizedAccessException){s.Items.Add(new Entry{Path=root,Skipped=1});}
    }
   }
+  foreach(var custom in Extras()) if(!paths.Any(p=>Overlap(custom,p)))paths.Add(custom);
   foreach(var p in paths.Where(Directory.Exists)){
    var e=new Entry{Path=p};Measure(new DirectoryInfo(p),e);s.Items.Add(e);
   }
@@ -68,65 +69,226 @@ class Harekaze : Form {
   if(prev==null||prev.Skipped+e.Skipped>0)return null;
   return e.Bytes-prev.Bytes;
  }
- static Snapshot Save(Snapshot s){
+
+ static string Config {get{return Path.Combine(home,"folders.txt");}}
+ static string[] Extras(){return File.Exists(Config)?File.ReadAllLines(Config):new string[0];}
+ static bool Overlap(string a,string b){
+  a=a.TrimEnd('\\')+"\\";b=b.TrimEnd('\\')+"\\";
+  return a.StartsWith(b,StringComparison.OrdinalIgnoreCase)||b.StartsWith(a,StringComparison.OrdinalIgnoreCase);
+ }
+ static void Save(Snapshot s){
   Directory.CreateDirectory(home);
-  var last=Directory.GetFiles(home,"*.xml").OrderByDescending(x=>x).FirstOrDefault();
-  var old=new Snapshot();
-  if(last!=null)using(var f=File.OpenRead(last))old=(Snapshot)xml.Deserialize(f);
-  string name=Path.Combine(home,DateTime.UtcNow.Ticks+".xml");
+  long stamp=DateTime.UtcNow.Ticks;
+  string name;
+  do {name=Path.Combine(home,(stamp++)+".xml");} while(File.Exists(name)||File.Exists(name+".tmp"));
   using(var f=File.Create(name+".tmp"))xml.Serialize(f,s);
   File.Move(name+".tmp",name);
-  return old;
  }
- Harekaze(){
-  Text="Harekaze   /   Storage"; BackColor=bg; ForeColor=Color.White;
-  Font=new Font("Segoe UI",10); ClientSize=new Size(960,620);MinimumSize=new Size(790,450);
+ static string TitleOf(Entry e){
+  var n=Path.GetFileName(e.Path);
+  if(n.StartsWith("RESIDENT EVIL 4"))return "Resident Evil 4";
+  if(n.StartsWith("Arknights_"))return "Arknights";
+  switch(n){
+   case "StarRail_Data":return "Honkai Star Rail";
+   case "RESIDENT EVIL 4 BIOHAZARD RE4":return "Resident Evil 4";
+   case "DeltaForce(2001918)":return "Delta Force";
+   case "Counter-Strike Global Offensive":return "Counter-Strike 2";
+   case "DXCache":return "NVIDIA DirectX cache";
+   case "GLCache":return "NVIDIA OpenGL cache";
+   case "shadercache":return "Steam shader cache";
+   case "D3DSCache":return "DirectX shader cache";
+   case "Temp":return e.Path.Contains(@"Windows\Temp")?"Windows temp":"User temp";
+  }
+  return n.Length==0?e.Path:n;
+ }
+ class Surface:Panel{public Surface(){DoubleBuffered=true;ResizeRedraw=true;}}
+ Surface map=new Surface(), header=new Surface();
+ ComboBox baseline=new ComboBox(), filter=new ComboBox();
+ Label detail=new Label(),headline=new Label();
+ Button folders=new Button();
+ List<Snapshot> history=new List<Snapshot>();
+ List<Entry> rows=new List<Entry>();
+ Dictionary<Entry,Rectangle> tiles=new Dictionary<Entry,Rectangle>();
+ Entry selected;
+ Color muted=Color.FromArgb(151,184,207);
+ string[] sea={"#107393","#17577E","#136674","#284D78","#214261","#11627F","#20596B"};
+ static void Place(Control parent,Control c,int x,int y,int w,int h,AnchorStyles anchor=AnchorStyles.Top|AnchorStyles.Left){
+  c.SetBounds(x,y,w,h);c.Anchor=anchor;parent.Controls.Add(c);
+ }
+ void StyleButton(Button b,string t,Color fill){
+  b.Text=t;b.BackColor=fill;b.ForeColor=fill==mint?bg:mint;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;
+ }
+ Harekaze(bool test=false){
+  Text="Harekaze   /   Storage     0.2";BackColor=bg;ForeColor=Color.White;
+  Font=new Font("Segoe UI",10);ClientSize=new Size(1120,720);MinimumSize=new Size(980,640);
   StartPosition=FormStartPosition.CenterScreen;
-  var title=new Label{Text="HAREKAZE     /     STORAGE",ForeColor=mint,Font=new Font("Segoe UI",14,FontStyle.Bold)};
-  title.SetBounds(24,20,470,36);
-  drives.SetBounds(24,67,730,34);
-  scan.SetBounds(768,19,166,40);scan.Anchor=AnchorStyles.Top|AnchorStyles.Right;
-  scan.Text="Scan again";scan.FlatStyle=FlatStyle.Flat;scan.BackColor=mint;scan.ForeColor=bg;
-  grid.SetBounds(24,110,910,454);grid.Anchor=AnchorStyles.Top|AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right;
+  var right=AnchorStyles.Top|AnchorStyles.Right;
+  var wide=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right;
+  var bottom=AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right;
+  Place(this,header,23,15,50,50);
+  header.Paint+=(o,a)=>{
+   var g=a.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+   using(var p=new Pen(mint,2)){
+    g.DrawArc(p,4,4,40,40,-65,310);
+    g.DrawLines(p,new[]{new Point(10,31),new Point(35,12),new Point(24,37),new Point(21,26),new Point(10,31)});
+   }
+  };
+  Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,238,31);
+  Place(this,new Label{Text="晴風    /    STORAGE    0.2",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,240,22);
+  StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
+  Place(this,scan,953,24,140,38,right);Place(this,folders,821,24,120,38,right);
+  Place(this,drives,28,84,1065,36,wide);drives.ForeColor=muted;
+  headline.Font=new Font("Segoe UI Semibold",16);Place(this,headline,26,123,505,39);
+  foreach(var box in new[]{baseline,filter}){
+   box.DropDownStyle=ComboBoxStyle.DropDownList;box.FlatStyle=FlatStyle.Flat;box.BackColor=panel;box.ForeColor=Color.White;
+  }
+  filter.Items.AddRange(new[]{"All drives","C:","D:"});filter.SelectedIndex=0;
+  Place(this,filter,570,130,112,29,right);
+  Place(this,new Label{Text="Compare with",ForeColor=muted},702,132,111,28,right);
+  Place(this,baseline,814,130,279,29,right);
+  Place(this,map,26,176,1068,214,wide);map.Cursor=Cursors.Hand;
+  map.Paint+=PaintMap;
+  map.MouseClick+=(o,a)=>{
+   var hit=tiles.FirstOrDefault(t=>t.Value.Contains(a.Location)).Key;
+   if(hit!=null)grid.CurrentCell=grid.Rows[rows.IndexOf(hit)].Cells[0];
+  };
+  Place(this,grid,28,406,1064,216,wide|AnchorStyles.Bottom);
   grid.ReadOnly=true;grid.AllowUserToAddRows=false;grid.AllowUserToDeleteRows=false;grid.RowHeadersVisible=false;
-  grid.BackgroundColor=bg;grid.BorderStyle=BorderStyle.None;grid.CellBorderStyle=DataGridViewCellBorderStyle.SingleHorizontal;
-  grid.GridColor=bg;grid.DefaultCellStyle.BackColor=panel;grid.DefaultCellStyle.SelectionBackColor=Color.DarkSlateGray;
-  grid.EnableHeadersVisualStyles=false;grid.ColumnHeadersDefaultCellStyle.BackColor=bg;grid.ColumnHeadersDefaultCellStyle.ForeColor=mint;
-  grid.ColumnHeadersHeight=38;grid.RowTemplate.Height=34;grid.SelectionMode=DataGridViewSelectionMode.FullRowSelect;
-  grid.Columns.Add("folder","Tracked folder");grid.Columns[0].AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;
-  grid.Columns.Add("size","Size");grid.Columns.Add("delta","Change");grid.Columns.Add("skip","Skipped");
-  foreach(DataGridViewColumn c in grid.Columns)c.SortMode=DataGridViewColumnSortMode.NotSortable;
-  grid.Columns[1].Width=125;grid.Columns[2].Width=135;grid.Columns[3].Width=86;
-  status.SetBounds(24,578,910,34);status.Anchor=AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right;
-  Controls.AddRange(new Control[]{title,drives,scan,grid,status});
-  scan.Click+=delegate{Run();};Shown+=delegate{Run();};
+  grid.MultiSelect=false;grid.BackgroundColor=bg;grid.BorderStyle=BorderStyle.None;grid.CellBorderStyle=DataGridViewCellBorderStyle.SingleHorizontal;
+  grid.GridColor=bg;grid.DefaultCellStyle.BackColor=panel;grid.DefaultCellStyle.SelectionBackColor=Color.FromArgb(21,78,102);
+  grid.EnableHeadersVisualStyles=false;grid.ColumnHeadersDefaultCellStyle.BackColor=bg;grid.ColumnHeadersDefaultCellStyle.ForeColor=muted;
+  grid.ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;grid.ColumnHeadersHeight=32;grid.RowTemplate.Height=36;
+  grid.SelectionMode=DataGridViewSelectionMode.FullRowSelect;
+  foreach(var n in new[]{"Game or folder","Drive","Size","Change","Coverage"})grid.Columns.Add(n,n);
+  grid.Columns[0].AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;
+  int[] widths={0,80,145,155,140};
+  foreach(DataGridViewColumn c in grid.Columns){if(c.Index>0)c.Width=widths[c.Index];c.SortMode=DataGridViewColumnSortMode.NotSortable;}
+  Place(this,detail,28,638,1064,28,bottom);detail.ForeColor=mint;detail.AutoEllipsis=true;
+  Place(this,status,28,674,1064,31,bottom);status.ForeColor=muted;
+  grid.SelectionChanged+=delegate{SelectRow();};
+  filter.SelectedIndexChanged+=delegate{Render();};baseline.SelectedIndexChanged+=delegate{Render();};
+  scan.Click+=delegate{Run();};folders.Click+=delegate{Manage();};if(!test)Shown+=delegate{Run();};
+ }
+ void Manage(){
+  using(var dialog=new FolderBrowserDialog{Description="Add a local folder, or select an existing custom folder to stop tracking it.",ShowNewFolderButton=false}){
+   if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+   var p=dialog.SelectedPath;
+   var list=Extras().ToList();
+   int i=list.FindIndex(x=>String.Equals(x,p,StringComparison.OrdinalIgnoreCase));
+   if(i>=0){
+    if(MessageBox.Show("Stop tracking "+p+"?","Folders",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+    list.RemoveAt(i);
+   }else{
+    if(p.StartsWith(@"\\")||p.Length<=3||Overlap(p,home)||list.Any(x=>Overlap(x,p))||history.Take(1).SelectMany(s=>s.Items).Any(e=>Overlap(e.Path,p))){
+     MessageBox.Show("Choose a separate local folder outside tracked locations and scan history.");return;
+    }
+    list.Add(p);
+   }
+   Directory.CreateDirectory(home);File.WriteAllLines(Config,list);Run();
+  }
+ }
+ void LayoutTiles(List<Entry> data,Rectangle r){
+  if(data.Count==0||r.Width<4||r.Height<4)return;
+  if(data.Count==1){tiles[data[0]]=Rectangle.Inflate(r,-2,-2);return;}
+  double total=data.Sum(e=>(double)e.Bytes),sum=data[0].Bytes;int i=1;
+  while(i<data.Count-1&&sum+data[i].Bytes*.5<total*.5)sum+=data[i++].Bytes;
+  var left=r;var rest=r;
+  if(r.Width>=r.Height){left.Width=(int)(r.Width*sum/total);rest.X+=left.Width;rest.Width-=left.Width;}
+  else{left.Height=(int)(r.Height*sum/total);rest.Y+=left.Height;rest.Height-=left.Height;}
+  LayoutTiles(data.Take(i).ToList(),left);LayoutTiles(data.Skip(i).ToList(),rest);
+ }
+ void PaintMap(object sender,PaintEventArgs a){
+  tiles.Clear();LayoutTiles(rows.Where(e=>e.Bytes>0).OrderByDescending(e=>e.Bytes).Take(12).ToList(),map.ClientRectangle);
+  int index=0;
+  using(var bold=new Font("Segoe UI Semibold",12)){
+   foreach(var pair in tiles){
+    var r=pair.Value;var e=pair.Key;
+    using(var brush=new SolidBrush(ColorTranslator.FromHtml(sea[index++%sea.Length])))a.Graphics.FillRectangle(brush,r);
+    if(e==selected)using(var pen=new Pen(mint,2))a.Graphics.DrawRectangle(pen,r);
+    if(r.Width<58||r.Height<23)continue;
+    var flags=TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix;
+    TextRenderer.DrawText(a.Graphics,TitleOf(e),r.Height>56&&r.Width>140?bold:Font,new Rectangle(r.X+6,r.Y+3,r.Width-12,Math.Min(26,r.Height-3)),Color.White,flags);
+    if(r.Height>56&&r.Width>90)TextRenderer.DrawText(a.Graphics,e.Path.Substring(0,2)+"   "+FormatBytes(e.Bytes),Font,new Rectangle(r.X+6,r.Y+31,r.Width-12,24),Color.LightCyan,flags);
+   }
+  }
+ }
+ void SelectRow(){
+  selected=grid.CurrentRow==null?null:grid.CurrentRow.Tag as Entry;
+  map.Invalidate();detail.Text="";
+  if(selected==null)return;
+  detail.Text=selected.Path;
+  if(selected.Skipped==0&&selected.Bytes>1073741824L&&selected.Path.StartsWith("C:")&&
+   (selected.Path.Contains(@"\WeGameApps\")||selected.Path.Contains(@"\steamapps\common\"))&&Directory.Exists(@"D:\")){
+   var d=new DriveInfo("D");
+   if(d.IsReady&&d.AvailableFreeSpace>=selected.Bytes)
+    detail.Text+="    /    Moving via launcher could free ~"+FormatBytes(selected.Bytes)+" on C:    ·    D: would have ~"+FormatBytes(d.AvailableFreeSpace-selected.Bytes)+" free";
+  }
+ }
+ void Render(){
+  if(history.Count==0||baseline.SelectedIndex<0)return;
+  var old=history.Count>1?history[baseline.SelectedIndex+1]:new Snapshot();
+  rows=history[0].Items.Where(e=>filter.SelectedIndex==0||e.Path.StartsWith(filter.Text,StringComparison.OrdinalIgnoreCase))
+    .OrderByDescending(e=>Delta(e,old)??0).ThenByDescending(e=>e.Bytes).ToList();
+  grid.Rows.Clear();int alerts=0;
+  foreach(var e in rows){
+   var diff=Delta(e,old);
+   if(diff>=1073741824L)alerts++;
+   var i=grid.Rows.Add(TitleOf(e),e.Path.Substring(0,2),FormatBytes(e.Bytes),diff.HasValue?(diff>0?"+":"")+FormatBytes(diff.Value):"—",e.Skipped==0?"Complete":e.Skipped+" skipped");
+   grid.Rows[i].Tag=e;grid.Rows[i].Cells[0].ToolTipText=e.Path;
+   if(diff!=null&&diff!=0)grid.Rows[i].Cells[3].Style.ForeColor=diff>0?Color.SandyBrown:mint;
+  }
+  headline.Text="Largest folders   /   Top "+Math.Min(12,rows.Count(e=>e.Bytes>0));
+  status.ForeColor=alerts>0?Color.SandyBrown:muted;
+  status.Text=history[0].Time.ToString("HH:mm:ss")+"    /    "+rows.Count+" tracked    ·    "+FormatBytes(rows.Sum(e=>e.Bytes))+" measured    /    "+
+    (history.Count<2?"Baseline saved":alerts+" grew by at least 1 GiB")+"    /    "+rows.Count(e=>e.Skipped>0)+" partial";
+  SelectRow();
+ }
+ void LoadHistory(){
+  history.Clear();baseline.Items.Clear();
+  foreach(var path in Directory.GetFiles(home,"*.xml").OrderByDescending(x=>x)){
+   try{using(var f=File.OpenRead(path))history.Add((Snapshot)xml.Deserialize(f));}
+   catch(InvalidOperationException){continue;}
+  }
+  foreach(var s in history.Skip(1))baseline.Items.Add(s.Time.ToString("dd MMM yyyy   HH:mm:ss"));
+  if(history.Count<2)baseline.Items.Add("First scan");
+  baseline.Enabled=history.Count>1;baseline.SelectedIndex=0;
  }
  async void Run(){
-  scan.Enabled=false;status.Text="Measuring game libraries and caches...";
+  scan.Enabled=folders.Enabled=false;status.Text="Scanning game libraries and caches...";
   try{
-   drives.Text=String.Join("          ",DriveInfo.GetDrives().Where(d=>(d.Name=="C:\\"||d.Name=="D:\\")&&d.IsReady).Select(d=>d.Name+"   "+FormatBytes(d.AvailableFreeSpace)+" free   /   "+(1-d.AvailableFreeSpace/(double)d.TotalSize).ToString("P0")+" used"));
+   drives.Text=String.Join("              ",DriveInfo.GetDrives().Where(d=>(d.Name=="C:\\"||d.Name=="D:\\")&&d.IsReady).Select(d=>d.Name+"   "+FormatBytes(d.AvailableFreeSpace)+" free   /   "+(1-d.AvailableFreeSpace/(double)d.TotalSize).ToString("P0")+" used"));
    var s=await Task.Run(()=>Collect());if(IsDisposed)return;
-   var old=Save(s);grid.Rows.Clear();
-   foreach(var e in s.Items.OrderByDescending(x=>Delta(x,old)??0).ThenByDescending(x=>x.Bytes)){
-    var diff=Delta(e,old);
-    var i=grid.Rows.Add(e.Path,FormatBytes(e.Bytes),diff.HasValue?(diff>0?"+":"")+FormatBytes(diff.Value):"—",e.Skipped);
-    if(diff!=null&&diff!=0)grid.Rows[i].Cells[2].Style.ForeColor=diff>0?Color.SandyBrown:mint;
-   }
-   status.Text=s.Items.Count+" folders   /   "+(old.Time==default(DateTime)?"Baseline saved": "Compared with "+old.Time.ToString("g"))+"   /   Skipped items indicate partial totals.";
+   Save(s);LoadHistory();
   }catch(Exception ex){status.Text=ex.Message;}
-  finally{if(!IsDisposed)scan.Enabled=true;}
+  finally{if(!IsDisposed)scan.Enabled=folders.Enabled=true;}
  }
  [STAThread] static void Main(string[] args){
+  Application.EnableVisualStyles();
   if(args.Contains("--test")){
-   var a=new Entry{Path="test",Bytes=45};var b=new Snapshot();b.Items.Add(new Entry{Path="test",Bytes=30});
-   if(Delta(a,b)!=15)throw new Exception();a.Skipped=1;if(Delta(a,b)!=null)throw new Exception();
-   home=Path.Combine(Environment.CurrentDirectory,"test-data",Guid.NewGuid().ToString());
-   var s=Collect();Save(s);if(Save(s).Items.Count!=s.Items.Count)throw new Exception();
-   using(var app=new Harekaze()){app.CreateControl();}
-   File.WriteAllLines("test-report.txt",new[]{"Folders: "+s.Items.Count}.Concat(s.Items.Where(x=>x.Path.StartsWith("C:")).OrderByDescending(x=>x.Bytes).Take(6).Select(x=>x.Path+" "+FormatBytes(x.Bytes)+" skipped "+x.Skipped)));
+   try{
+    home=Path.Combine(Environment.CurrentDirectory,"test-data",Guid.NewGuid().ToString());
+    var s=Collect();Save(s);Save(s);Save(s);
+    using(var app=new Harekaze(true)){app.ShowInTaskbar=false;app.StartPosition=FormStartPosition.Manual;app.Location=new Point(-30000,-30000);app.Show();
+     app.drives.Text=String.Join("              ",DriveInfo.GetDrives().Where(d=>(d.Name=="C:\\"||d.Name=="D:\\")&&d.IsReady).Select(d=>d.Name+"   "+FormatBytes(d.AvailableFreeSpace)+" free   /   "+(1-d.AvailableFreeSpace/(double)d.TotalSize).ToString("P0")+" used"));
+     app.LoadHistory();
+     if(app.history.Count!=3||app.grid.Rows.Count!=s.Items.Count)throw new Exception("History");
+     app.baseline.SelectedIndex=1; if(app.baseline.Items.Count!=2)throw new Exception("Compare");
+     var e=s.Items.First(x=>x.Skipped==0);var prior=app.history[1];
+     e.Bytes+=2000000000;
+     if(e.Skipped==0&&Delta(e,prior)!=2000000000)throw new Exception("Delta");
+     e.Skipped=1;if(Delta(e,prior)!=null)throw new Exception("Partial");
+     app.filter.SelectedIndex=1;
+     if(app.rows.Any(x=>!x.Path.StartsWith("C:")))throw new Exception("Drive");
+     app.filter.SelectedIndex=0;
+     using(var bmp=new Bitmap(app.Width,app.Height)){
+      app.DrawToBitmap(bmp,new Rectangle(0,0,app.Width,app.Height));bmp.Save("test-data/preview.png");
+     }
+     if(app.tiles.Count==0)throw new Exception("Map");
+     File.WriteAllText("test-report.txt","PASS "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
+    }
+   }catch(Exception ex){File.WriteAllText("test-report.txt",ex.ToString());Environment.ExitCode=1;}
    return;
   }
-  Application.EnableVisualStyles();Application.Run(new Harekaze());
+  Application.Run(new Harekaze());
  }
 }
-
