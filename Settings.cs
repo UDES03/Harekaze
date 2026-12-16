@@ -7,7 +7,7 @@ using System.Xml.Serialization;
 
 public class Preferences {
  public int Accent,Seconds=2,Opacity=94;
- public bool Black,Compact,AutoBattery,AutoOverlay;
+ public bool Aero,Black,Compact,AutoBattery,AutoOverlay;
  public void Validate(){
   if(Accent<0||Accent>=4)Accent=0;
   if(Seconds<1||Seconds>3)Seconds=2;
@@ -31,8 +31,9 @@ partial class Harekaze {
   if(File.Exists(ConfigPath))File.Replace(ConfigPath+".tmp",ConfigPath,null);else File.Move(ConfigPath+".tmp",ConfigPath);
  }
  static void Palette(Preferences p){
-  bg=p.Black?Color.Black:Color.FromArgb(12,21,35);
-  panel=p.Black?Color.FromArgb(22,24,29):Color.FromArgb(23,39,60);
+  glass=p.Aero;
+  bg=p.Aero?Tint(Color.FromArgb(9,10,19),accents[p.Accent],7):p.Black?Color.Black:Color.FromArgb(12,21,35);
+  panel=p.Aero?Tint(Color.FromArgb(21,23,35),accents[p.Accent],15):p.Black?Color.FromArgb(22,24,29):Color.FromArgb(23,39,60);
   mint=accents[p.Accent];
  }
  static Color ReplaceTone(Color c,Color[] old){
@@ -60,6 +61,7 @@ partial class Harekaze {
  void SetPreferences(Preferences p){
   p.Validate();prefs=p;
   Color[] old={bg,panel,mint};Palette(p);
+  if(!glass)FreeGlass();
   RepaintTheme(this,old);RepaintTheme(hud,old);
   foreach(var f in OwnedForms)if(!(f is OptionsWindow))RepaintTheme(f,old);
   trayMenu.BackColor=positions.BackColor=panel;
@@ -101,6 +103,7 @@ partial class Harekaze {
   Harekaze app;
   int accent;
   Button[] tones=new Button[4];
+  CheckBox aero=new CheckBox();
   CheckBox automatic=new CheckBox();
   CheckBox black=new CheckBox(),compact=new CheckBox(),battery=new CheckBox();
   public CheckBox minimise=new CheckBox(),track=new CheckBox();
@@ -135,7 +138,12 @@ partial class Harekaze {
     app.StyleButton(b,new[]{"Cyan","Lilac","Mint","Coral"}[j],panel);
     Place(this,b,28+j*91,124,84,38);b.Click+=delegate{SelectTone(i);};
    }
-   Toggle(black,"OLED black background",28,175,p.Black);
+   Toggle(black,"OLED black background",28,167,p.Black);
+   Toggle(aero,"Aero Glass  ·  Preview",28,197,p.Aero);
+   black.Checked=p.Black&&!p.Aero;
+   bool restoreBlack=p.Black;
+   black.CheckedChanged+=delegate{if(black.Checked&&aero.Checked)aero.Checked=false;};
+   aero.CheckedChanged+=delegate{if(aero.Checked){restoreBlack=black.Checked;black.Checked=false;SelectTone(1);}else if(restoreBlack)black.Checked=true;preview.Invalidate();};
    TextAt("Gaming overlay",28,231,330,true);
    Toggle(compact,"Compact layout",28,272,p.Compact);
    TextAt("Overlay opacity (%)",28,320,255);Number(alpha,301,317,40,100,p.Opacity);
@@ -149,7 +157,7 @@ partial class Harekaze {
    Toggle(automatic,"Show overlay when a listed game starts",28,414,p.AutoOverlay);
    TextAt("Game detection works without session logging.",28,464,393);
    var reset=new SoftButton();app.StyleButton(reset,"Reset appearance",panel);Place(this,reset,28,540,192,42);
-   reset.Click+=delegate{SelectTone(0);black.Checked=false;compact.Checked=false;alpha.Value=94;};
+   reset.Click+=delegate{aero.Checked=false;SelectTone(0);black.Checked=false;compact.Checked=false;alpha.Value=94;};
    var cancel=new SoftButton{DialogResult=DialogResult.Cancel};app.StyleButton(cancel,"Cancel",panel);Place(this,cancel,512,540,118,42);
    var save=new SoftButton{DialogResult=DialogResult.OK};app.StyleButton(save,"Save settings",mint);Place(this,save,642,540,150,42);
    AcceptButton=save;CancelButton=cancel;SelectTone(p.Accent);
@@ -160,6 +168,8 @@ partial class Harekaze {
    var tone=accents[accent];var r=app.points.LastOrDefault()??new Reading();
    using(var fill=new SolidBrush(black.Checked?Color.FromArgb(30,31,38):Color.FromArgb(34,54,78)))Card(g,fill,preview.ClientRectangle,Px(12));
    int y=compact.Checked?48:20;
+   if(aero.Checked)using(var baseFill=new SolidBrush(Tint(Color.FromArgb(9,10,19),tone,7)))Card(g,baseFill,new Rectangle(Px(16),Px(y),Px(337),Px(compact.Checked?57:112)),Px(9));
+   else
    using(var fill=new SolidBrush(Color.FromArgb((int)(alpha.Value*255/100),black.Checked?Color.Black:Color.FromArgb(12,21,35))))Card(g,fill,new Rectangle(Px(16),Px(y),Px(337),Px(compact.Checked?57:112)),Px(9));
    using(var f=new Font("Consolas",10,FontStyle.Bold)){
     Action<string,int,Color> row=(s,dy,c)=>TextRenderer.DrawText(g,s,f,new Point(Px(30),Px(y+dy)),c,TextFormatFlags.NoPadding);
@@ -171,7 +181,7 @@ partial class Harekaze {
     }
    }
   }
-  public Preferences Value(){return new Preferences{Accent=accent,Black=black.Checked,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,AutoOverlay=automatic.Checked};}
+  public Preferences Value(){return new Preferences{Aero=aero.Checked,Accent=accent,Black=black.Checked,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,AutoOverlay=automatic.Checked};}
  }
  void TestSettings(){
   var saved=prefs;

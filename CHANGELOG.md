@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v0.9.13
+
+- Opt in to Aero Glass under Menu > Settings. Try lilac or choose another accent.
+- Hardware dashboard reflections, glossy meters, a softly lit graph and shared button styling. Cached effects simulate glass without live background blur.
+- Existing preferences carry over. Close older versions from the tray before starting the unsigned Windows x64 build.
+
 ## v0.9.12
 
 - Read the WLmouse Beast X 4K wireless receiver (36A7:A887) directly, including checksum verification. No WLmouse app or USB capture software required.

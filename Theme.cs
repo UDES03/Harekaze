@@ -59,12 +59,14 @@ partial class Harekaze {
    bool accent=BackColor==mint;
    var face=tab?(accent?Color.FromArgb((panel.R*4+mint.R)/5,(panel.G*4+mint.G)/5,(panel.B*4+mint.B)/5):bg):BackColor;
    var ink=tab?(accent?mint:Color.FromArgb(182,201,221)):ForeColor;
+   if(glass&&tab&&accent)ink=Tint(mint,Color.White,67);
    if(!Enabled){face=panel;ink=Color.SlateGray;}
    else if(pressed)face=ControlPaint.Dark(face,.12f);
    else if(hover)face=tab&&!accent?panel:ControlPaint.Light(face,.12f);
    using(var path=Curve(new Rectangle(1,1,Width-2,Height-2),Px(8)))
    using(var fill=new SolidBrush(face)){
-    g.FillPath(fill,path);
+    if(glass&&Enabled&&(!tab||accent||hover))GlassFace(g,new Rectangle(1,1,Width-3,Height-3),accent?mint:ForeColor==bg?BackColor:Tint(face,mint,33),true,(accent||ForeColor==bg)&&!tab);
+    else g.FillPath(fill,path);
     if(Focused&&ShowFocusCues)using(var pen=new Pen(Color.White,Px(2)))g.DrawPath(pen,path);
    }
    if(Enabled&&!tab&&ink.GetBrightness()<.3f&&face.GetBrightness()>.45f){

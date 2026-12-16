@@ -2,5 +2,5 @@
 $rt=(Get-Item "$env:windir\Microsoft.NET\assembly\GAC_MSIL\System.Runtime\*\System.Runtime.dll" | Select-Object -First 1).FullName
 $refs=@($rt,"$fx\System.Runtime.WindowsRuntime.dll","$fx\System.Runtime.InteropServices.WindowsRuntime.dll")
 foreach($name in 'Foundation','Media','Graphics','Storage','Globalization'){ $refs+="$env:windir\System32\WinMetadata\Windows.$name.winmd" }
-& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /main:Harekaze /define:HAREKAZE ("/reference:"+($refs -join ",")) /platform:x64 /win32manifest:app.manifest /out:Harekaze.exe Harekaze.cs Monitor.cs Overlay.cs Desktop.cs Frames.cs Network.cs Energy.cs Reliability.cs Settings.cs Analytics.cs Sessions.cs Pickers.cs AutoOverlay.cs BatteryStrip.cs Theme.cs Rog.cs Peripherals.cs BatteryCheck\BatteryCheck.cs BatteryCheck\Devices.cs
+& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /main:Harekaze /define:HAREKAZE ("/reference:"+($refs -join ",")) /platform:x64 /win32manifest:app.manifest /out:Harekaze.exe Harekaze.cs Monitor.cs Overlay.cs Desktop.cs Frames.cs Network.cs Energy.cs Reliability.cs Settings.cs Analytics.cs Sessions.cs Pickers.cs AutoOverlay.cs BatteryStrip.cs Aero.cs Theme.cs Rog.cs Peripherals.cs BatteryCheck\BatteryCheck.cs BatteryCheck\Devices.cs
 if($LASTEXITCODE){throw "Build failed"}
