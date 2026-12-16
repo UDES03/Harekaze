@@ -1,0 +1,186 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+[assembly:DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+partial class Harekaze {
+ class Reading {
+  public string Card="NVIDIA GPU unavailable";
+  public double Cpu=-1,Ram=-1,Total=-1,Gpu=-1,Temp=-1,Watts=-1,Limit=-1,Clock=-1,Fan=-1,Vram=-1,Capacity=-1;
+  public DateTime Time=DateTime.Now;
+ }
+ static class Sensors {
+  [StructLayout(LayoutKind.Sequential)] struct Memory {
+   public uint size,load;
+   public ulong total,free,page,pageFree,virt,virtFree,extended;
+  }
+  struct Usage { public uint gpu,memory; }
+  struct Video { public ulong total,free,used; }
+  [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out ulong idle,out ulong kernel,out ulong user);
+  [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref Memory m);
+  const string lib="nvml.dll";
+  [DllImport(lib)] static extern int nvmlInit_v2();
+  [DllImport(lib)] static extern int nvmlShutdown();
+  [DllImport(lib)] static extern int nvmlDeviceGetHandleByIndex_v2(uint index,out IntPtr d);
+  [DllImport(lib)] static extern int nvmlDeviceGetName(IntPtr d,StringBuilder name,uint length);
+  [DllImport(lib)] static extern int nvmlDeviceGetUtilizationRates(IntPtr d,out Usage u);
+  [DllImport(lib)] static extern int nvmlDeviceGetMemoryInfo(IntPtr d,out Video m);
+  [DllImport(lib)] static extern int nvmlDeviceGetPowerUsage(IntPtr d,out uint value);
+  [DllImport(lib)] static extern int nvmlDeviceGetPowerManagementLimit(IntPtr d,out uint value);
+  [DllImport(lib)] static extern int nvmlDeviceGetFanSpeed(IntPtr d,out uint value);
+  [DllImport(lib)] static extern int nvmlDeviceGetTemperature(IntPtr d,uint sensor,out uint value);
+  [DllImport(lib)] static extern int nvmlDeviceGetClockInfo(IntPtr d,uint type,out uint value);
+  static ulong lastIdle,lastTotal;
+  public static void Reset(){lastTotal=0;}
+  public static Reading Read(){
+   var r=new Reading();
+   ulong i,k,u;
+   if(GetSystemTimes(out i,out k,out u)){
+    ulong t=k+u;
+    if(lastTotal>0&&t>lastTotal&&i>=lastIdle)r.Cpu=Math.Max(0,100-100d*(i-lastIdle)/(t-lastTotal));
+    lastIdle=i;lastTotal=t;
+   }
+   Memory m=new Memory{size=(uint)Marshal.SizeOf(typeof(Memory))};
+   if(GlobalMemoryStatusEx(ref m)){r.Total=m.total/1073741824d;r.Ram=(m.total-m.free)/1073741824d;}
+   try{
+    if(nvmlInit_v2()!=0)return r;
+    try{
+     IntPtr d;
+     if(nvmlDeviceGetHandleByIndex_v2(0,out d)!=0)return r;
+     var name=new StringBuilder(128);
+     if(nvmlDeviceGetName(d,name,128)==0)r.Card=name.ToString();
+     Usage usage;Video v;uint n;
+     if(nvmlDeviceGetUtilizationRates(d,out usage)==0)r.Gpu=usage.gpu;
+     if(nvmlDeviceGetTemperature(d,0,out n)==0)r.Temp=n;
+     if(nvmlDeviceGetMemoryInfo(d,out v)==0){r.Vram=v.used/1073741824d;r.Capacity=v.total/1073741824d;}
+     if(nvmlDeviceGetPowerUsage(d,out n)==0)r.Watts=n/1000d;
+     if(nvmlDeviceGetPowerManagementLimit(d,out n)==0)r.Limit=n/1000d;
+     if(nvmlDeviceGetClockInfo(d,0,out n)==0)r.Clock=n;
+     if(nvmlDeviceGetFanSpeed(d,out n)==0)r.Fan=n;
+    }finally{nvmlShutdown();}
+   }catch(DllNotFoundException){}catch(EntryPointNotFoundException){}catch(BadImageFormatException){}
+   return r;
+  }
+ }
+ Surface monitor=new Surface();
+ Button live=new Button(),storage=new Button(),pause=new Button(),reset=new Button();
+ Timer timer=new Timer{Interval=2000};
+ List<Reading> points=new List<Reading>();
+ Control[] diskControls;
+ bool running,busy,started;
+ int generation;
+ string processor="Processor";
+ void SetupMonitor(bool test){
+  diskControls=Controls.Cast<Control>().Where(c=>c.Top>=80||c==scan||c==folders).ToArray();
+  try{processor=((string)Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString","Processor")).Trim().Replace(" 8-Core Processor","");}catch(System.Security.SecurityException){}
+  Place(this,live,335,24,115,38);Place(this,storage,454,24,115,38);
+  var right=AnchorStyles.Right|AnchorStyles.Top;
+  Place(this,pause,953,24,140,38,right);Place(this,reset,821,24,120,38,right);
+  Place(this,monitor,28,86,1064,610,right|AnchorStyles.Bottom|AnchorStyles.Left);
+  monitor.Paint+=DrawMonitor;
+  StyleButton(reset,"Reset chart",panel);
+  live.Click+=delegate{if(!monitor.Visible)Switch(true,false);};
+  storage.Click+=delegate{if(monitor.Visible)Switch(false,false);};
+  pause.Click+=delegate{Sampling(!running);};
+  reset.Click+=delegate{points.Clear();monitor.Invalidate();};
+  timer.Tick+=delegate{Poll();};
+  Disposed+=delegate{running=false;timer.Dispose();};
+  if(!test)Shown+=delegate{Switch(true,false);};
+ }
+ void Switch(bool show,bool test){
+  foreach(var c in diskControls)c.Visible=!show;
+  monitor.Visible=pause.Visible=reset.Visible=show;
+  StyleButton(live,"Hardware",show?mint:panel);StyleButton(storage,"Storage",show?panel:mint);
+  Sampling(show&&!test);
+  if(!show&&!test&&!started){started=true;Run();}
+ }
+ void Sampling(bool on){
+  generation++;running=on;timer.Enabled=on;StyleButton(pause,on?"Pause":"Resume",mint);
+  if(on&&!busy){Sensors.Reset();Poll();}
+  monitor.Invalidate();
+ }
+ async void Poll(){
+  if(busy||!running)return;
+  busy=true;int id=generation;
+  try{
+   var r=await Task.Run(()=>Sensors.Read());
+   if(!IsDisposed&&id==generation){points.Add(r);if(points.Count>60)points.RemoveAt(0);monitor.Invalidate();}
+  }finally{busy=false;}
+ }
+ static string Value(double x,string unit){return x<0?"—":x.ToString(unit==" GiB"?"0.0":"0")+unit;}
+ void DrawMonitor(object sender,PaintEventArgs a){
+  var g=a.Graphics;
+  g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+  int w=monitor.Width,h=monitor.Height,cell=(w-36)/4;
+  var r=points.LastOrDefault()??new Reading{Card="Waiting for sample"};
+  Color gold=Color.FromArgb(255,184,103);
+  using(var large=new Font("Segoe UI Semibold",21))
+  using(var med=new Font("Segoe UI Semibold",13))
+  using(var small=new Font("Segoe UI",10))
+  using(var navy=new SolidBrush(panel))
+  using(var line=new Pen(Color.FromArgb(35,60,82))){
+   Action<string,int,int,Font,Color> label=(t,x,y,f,c)=>TextRenderer.DrawText(g,t,f,new Point(x,y),c,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
+   label(processor,0,0,med,Color.White);label(r.Card,w/2,0,med,Color.White);
+   string[] titles={"CPU LOAD","SYSTEM RAM","GPU LOAD","GPU TEMP"};
+   string[] values={Value(r.Cpu,"%"),Value(r.Ram," GiB"),Value(r.Gpu,"%"),Value(r.Temp," °C")};
+   double[] ratios={r.Cpu/100,r.Total>0?r.Ram/r.Total:0,r.Gpu/100,r.Temp/100};
+   string[] foot={Environment.ProcessorCount+" logical processors","of "+Value(r.Total," GiB"),"Graphics engine","Scale  0–100 °C"};
+   for(int j=0;j<4;j++){
+    int x=j*(cell+12);
+    g.FillRectangle(navy,x,44,cell,134);
+    label(titles[j],x+16,57,small,muted);label(values[j],x+15,81,large,Color.White);label(foot[j],x+16,130,small,muted);
+    using(var brush=new SolidBrush(j<2?mint:gold))g.FillRectangle(brush,x,174,(int)(cell*Math.Min(1,Math.Max(0,ratios[j]))),4);
+   }
+   int top=244,low=h-152;
+   double span=points.Count==0?10:Math.Min(120,Math.Max(10,Math.Ceiling((r.Time-points[0].Time).TotalSeconds/10)*10));
+   label("Utilisation",0,198,med,Color.White);label("●  CPU",w-198,201,small,mint);label("●  GPU",w-94,201,small,gold);
+   for(int j=0;j<=4;j++){
+    int y=top+(low-top)*j/4;g.DrawLine(line,52,y,w-3,y);label((100-25*j)+"%",0,y-10,small,muted);
+   }
+   for(int j=0;j<2;j++){
+    using(var pen=new Pen(j==0?mint:gold,2)){
+     PointF? prior=null;
+     foreach(var sample in points){
+      double v=j==0?sample.Cpu:sample.Gpu;
+      if(v<0){prior=null;continue;}
+      float x=w-5-(float)(r.Time-sample.Time).TotalSeconds*(w-57)/(float)span;
+      if(x<52)continue;
+      var p=new PointF(x,low-(float)v*(low-top)/100);
+      if(prior.HasValue&&x-prior.Value.X<(w-57)*6/span)g.DrawLine(pen,prior.Value,p);
+      else g.DrawEllipse(pen,p.X-2,p.Y-2,4,4);
+      prior=p;
+     }
+    }
+   }
+   label("−"+span+" s",52,low+8,small,muted);label("−"+span/2+" s",w/2,low+8,small,muted);
+   label(points.Count==0?"Starting":r.Time.ToString("HH:mm:ss"),w-70,low+8,small,muted);
+   string[] labels={"BOARD POWER","VIDEO MEMORY","GRAPHICS CLOCK","GPU FAN"};
+   string[] metrics={Value(r.Watts," W")+" / "+Value(r.Limit," W"),Value(r.Vram," GiB")+" / "+Value(r.Capacity," GiB"),Value(r.Clock," MHz"),Value(r.Fan,"%")};
+   for(int j=0;j<4;j++){
+    int x=j*(cell+12);g.FillRectangle(navy,x,h-103,cell,72);
+    label(labels[j],x+13,h-94,small,muted);label(metrics[j],x+13,h-71,med,Color.White);
+   }
+   label((running?"LIVE    /    2 s interval":"PAUSED")+"      ·      Up to 2 minutes     /     Memory only",0,h-21,small,muted);
+  }
+ }
+ void TestMonitor(){
+  Switch(true,true);
+  Sensors.Reset();
+  Sampling(true);
+  var watch=System.Diagnostics.Stopwatch.StartNew();
+  while(points.Count<6 && watch.Elapsed.TotalSeconds<18){Application.DoEvents();System.Threading.Thread.Sleep(20);}
+  if(points.Count<6)throw new Exception("Sampling timer");
+  var r=points.Last();
+  System.IO.File.WriteAllText("test-data/sensors.txt",processor+" "+r.Card+" "+r.Cpu+" "+r.Total+" "+r.Gpu+" "+r.Temp+" "+r.Watts+" "+r.Limit+" "+r.Fan);
+  if(r.Cpu<0||r.Cpu>100||r.Total<=0)throw new Exception("Windows sensors");
+  using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/hardware.png");}
+  pause.PerformClick();if(running||timer.Enabled)throw new Exception("Pause");
+  reset.PerformClick();if(points.Count!=0)throw new Exception("Reset");
+  Switch(false,true);if(!grid.Visible||monitor.Visible)throw new Exception("Navigation");
+ }
+}

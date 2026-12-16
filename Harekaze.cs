@@ -16,7 +16,7 @@ public class Snapshot {
  public DateTime Time;
  public List<Entry> Items = new List<Entry>();
 }
-class Harekaze : Form {
+partial class Harekaze : Form {
  static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Harekaze","Storage");
  static XmlSerializer xml=new XmlSerializer(typeof(Snapshot));
  static Color bg=Color.FromArgb(7,18,33), panel=Color.FromArgb(15,35,55), mint=Color.FromArgb(65,222,245);
@@ -119,7 +119,7 @@ class Harekaze : Form {
   b.Text=t;b.BackColor=fill;b.ForeColor=fill==mint?bg:mint;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;
  }
  Harekaze(bool test=false){
-  Text="Harekaze   /   Storage     0.2";BackColor=bg;ForeColor=Color.White;
+  Text="Harekaze   /   0.3";BackColor=bg;ForeColor=Color.White;
   Font=new Font("Segoe UI",10);ClientSize=new Size(1120,720);MinimumSize=new Size(980,640);
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
@@ -134,7 +134,7 @@ class Harekaze : Form {
    }
   };
   Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,238,31);
-  Place(this,new Label{Text="晴風    /    STORAGE    0.2",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,240,22);
+  Place(this,new Label{Text="晴風    /    SYSTEM    0.3",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,240,22);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
   Place(this,scan,953,24,140,38,right);Place(this,folders,821,24,120,38,right);
   Place(this,drives,28,84,1065,36,wide);drives.ForeColor=muted;
@@ -167,7 +167,7 @@ class Harekaze : Form {
   Place(this,status,28,674,1064,31,bottom);status.ForeColor=muted;
   grid.SelectionChanged+=delegate{SelectRow();};
   filter.SelectedIndexChanged+=delegate{Render();};baseline.SelectedIndexChanged+=delegate{Render();};
-  scan.Click+=delegate{Run();};folders.Click+=delegate{Manage();};if(!test)Shown+=delegate{Run();};
+  scan.Click+=delegate{Run();};folders.Click+=delegate{Manage();};SetupMonitor(test);
  }
  void Manage(){
   using(var dialog=new FolderBrowserDialog{Description="Add a local folder, or select an existing custom folder to stop tracking it.",ShowNewFolderButton=false}){
@@ -284,7 +284,8 @@ class Harekaze : Form {
       app.DrawToBitmap(bmp,new Rectangle(0,0,app.Width,app.Height));bmp.Save("test-data/preview.png");
      }
      if(app.tiles.Count==0)throw new Exception("Map");
-     File.WriteAllText("test-report.txt","PASS "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
+     app.TestMonitor();
+     File.WriteAllText("test-report.txt","PASS monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
     }
    }catch(Exception ex){File.WriteAllText("test-report.txt",ex.ToString());Environment.ExitCode=1;}
    return;
