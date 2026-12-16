@@ -80,7 +80,7 @@ partial class Harekaze {
   try{processor=((string)Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString","Processor")).Trim().Replace(" 8-Core Processor","");}catch(System.Security.SecurityException){}
   Place(this,live,260,24,108,38);Place(this,storage,371,24,95,38);SetupNetwork();
   var right=AnchorStyles.Right|AnchorStyles.Top;
-  Place(this,pause,953,24,140,38,right);Place(this,reset,821,24,120,38,right);
+  Place(this,pause,987,24,106,38,right);Place(this,reset,870,24,109,38,right);
   Place(this,monitor,28,86,1064,610,right|AnchorStyles.Bottom|AnchorStyles.Left);
   monitor.Paint+=DrawMonitor;
   StyleButton(reset,"Reset chart",panel);
@@ -187,6 +187,8 @@ partial class Harekaze {
   TestOverlay();TestTray();TestFrames();
   pause.PerformClick();if(running||timer.Enabled)throw new Exception("Pause");
   reset.PerformClick();if(points.Count!=0)throw new Exception("Reset");
-  TestEnergy();TestNetwork();Switch(false,true);if(network.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");
+  TestEnergy();TestNetwork();CheckHeader();Switch(false,true);CheckHeader();if(network.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");
+  live.PerformClick();if(!monitor.Visible)throw new Exception("Hardware navigation");
+  CheckHeader();var original=Size;Size=MinimumSize;CheckHeader();Size=original;
  }
 }

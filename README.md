@@ -1,4 +1,4 @@
-﻿# Harekaze 0.5 | 晴風
+﻿# Harekaze 0.5.1 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
 
 ## Display and tray
@@ -38,4 +38,5 @@ Energy is estimated from two-second GPU board power samples using trapezoidal in
 0.3.2 | System DPI manifest, scaled layout, optional tray controls and experimental PresentMon benchmark. Tests cover hide and restore without creating an actual tray icon.
 0.4 | Network.cs adds manual and automated route comparisons. Tests use synthetic results and an isolated loopback probe. Live network access is unverified.
 0.5 | Energy.cs adds GPU session measurements and optional FPS per watt. GPU history is excluded from distribution.
+0.5.1 | Constrain title labels to the branding area. Regression tests check every visible header button for overlapping controls.
 Next | Peripheral integration. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.

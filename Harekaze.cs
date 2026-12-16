@@ -119,8 +119,8 @@ partial class Harekaze : Form {
   b.Text=t;b.BackColor=fill;b.ForeColor=fill==mint?bg:mint;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;
  }
  Harekaze(bool test=false){
-  Text="Harekaze   /   0.5";BackColor=bg;ForeColor=Color.White;
-  AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1070),Px(640));
+  Text="Harekaze   /   0.5.1";BackColor=bg;ForeColor=Color.White;
+  AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1090),Px(640));
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
   var wide=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right;
@@ -133,10 +133,10 @@ partial class Harekaze : Form {
     g.DrawLines(p,new[]{new Point(10,31),new Point(35,12),new Point(24,37),new Point(21,26),new Point(10,31)});
    }
   };
-  Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,238,31);
-  Place(this,new Label{Text="晴風    /    SYSTEM    0.5",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,240,22);
+  Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,165,31);
+  Place(this,new Label{Text="晴風    /    SYSTEM    0.5.1",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
-  Place(this,scan,953,24,140,38,right);Place(this,folders,821,24,120,38,right);
+  Place(this,scan,987,24,106,38,right);Place(this,folders,870,24,109,38,right);
   Place(this,drives,28,84,1065,36,wide);drives.ForeColor=muted;
   headline.Font=new Font("Segoe UI Semibold",16);Place(this,headline,26,123,505,39);
   foreach(var box in new[]{baseline,filter}){
@@ -261,6 +261,15 @@ partial class Harekaze : Form {
    Save(s);LoadHistory();
   }catch(Exception ex){status.Text=ex.Message;}
   finally{if(!IsDisposed)scan.Enabled=folders.Enabled=true;}
+ }
+ void CheckHeader(){
+  foreach(var button in Controls.OfType<Button>().Where(b=>b.Visible&&b.Top<Px(70))){
+   if(!button.Enabled)throw new Exception("Disabled header button "+button.Text);
+   for(int x=button.Left;x<button.Right;x++)
+    for(int y=button.Top;y<button.Bottom;y++)
+     if(GetChildAtPoint(new Point(x,y),GetChildAtPointSkip.Invisible)!=button)
+      throw new Exception("Blocked control: "+button.Text+" at "+x+","+y+" client "+ClientSize+" "+String.Join(" ",Controls.Cast<Control>().Where(k=>k.Visible&&k.Bounds.Contains(x,y)).Select(k=>k.Text+" "+k.Bounds)));
+  }
  }
  [STAThread] static void Main(string[] args){
   Application.EnableVisualStyles();
