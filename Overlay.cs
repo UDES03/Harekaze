@@ -17,7 +17,7 @@ partial class Harekaze {
   public Hud(){
    FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
    StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;
-   ClientSize=new Size(320,100);DoubleBuffered=true;BackColor=bg;Opacity=.86;
+   ClientSize=new Size(Px(320),Px(100));DoubleBuffered=true;BackColor=bg;Opacity=.94;
   }
   protected override bool ShowWithoutActivation {get{return true;}}
   protected override CreateParams CreateParams {
@@ -31,14 +31,14 @@ partial class Harekaze {
    var g=a.Graphics;
    var r=Sample??new Reading();
    Color amber=Color.FromArgb(255,190,105);
-   using(var f=new Font("Consolas",14,FontStyle.Bold,GraphicsUnit.Pixel))
-   using(var small=new Font("Segoe UI",11,FontStyle.Bold,GraphicsUnit.Pixel))
+   using(var f=new Font("Consolas",Px(14),FontStyle.Bold,GraphicsUnit.Pixel))
+   using(var small=new Font("Segoe UI",Px(11),FontStyle.Bold,GraphicsUnit.Pixel))
    using(var brush=new SolidBrush(mint)){
-    Action<string,int,int,Color> text=(t,x,y,c)=>TextRenderer.DrawText(g,t,f,new Point(x,y),c,TextFormatFlags.NoPadding);
-    g.FillRectangle(brush,0,0,3,Height);
-    TextRenderer.DrawText(g,"H A R E K A Z E",small,new Point(11,5),mint);
+    Action<string,int,int,Color> text=(t,x,y,c)=>TextRenderer.DrawText(g,t,f,new Point(Px(x),Px(y)),c,TextFormatFlags.NoPadding);
+    g.FillRectangle(brush,0,0,Px(3),Height);
+    TextRenderer.DrawText(g,"H A R E K A Z E",small,new Point(Px(11),Px(5)),mint);
     string state=!ActiveSample?"PAUSED":Sample==null?"WAITING":"LIVE   /   2 s";
-    TextRenderer.DrawText(g,state,small,new Rectangle(180,5,128,16),ActiveSample?mint:amber,TextFormatFlags.Right);
+    TextRenderer.DrawText(g,state,small,new Rectangle(Px(180),Px(5),Px(128),Px(16)),ActiveSample?mint:amber,TextFormatFlags.Right);
     text("GPU",14,27,amber);text(Value(r.Gpu,"%"),64,27,Color.White);
     text(Value(r.Temp," °C"),128,27,Color.White);text(Value(r.Watts," W"),226,27,Color.White);
     text("CPU",14,50,mint);text(Value(r.Cpu,"%"),64,50,Color.White);

@@ -118,7 +118,8 @@ partial class Harekaze {
  void DrawMonitor(object sender,PaintEventArgs a){
   var g=a.Graphics;
   g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-  int w=monitor.Width,h=monitor.Height,cell=(w-36)/4;
+  g.ScaleTransform(scale,scale);
+  int w=(int)(monitor.Width/scale),h=(int)(monitor.Height/scale),cell=(w-36)/4;
   var r=points.LastOrDefault()??new Reading{Card="Waiting for sample"};
   Color gold=Color.FromArgb(255,184,103);
   using(var large=new Font("Segoe UI Semibold",21))
@@ -126,7 +127,7 @@ partial class Harekaze {
   using(var small=new Font("Segoe UI",10))
   using(var navy=new SolidBrush(panel))
   using(var line=new Pen(Color.FromArgb(35,60,82))){
-   Action<string,int,int,Font,Color> label=(t,x,y,f,c)=>TextRenderer.DrawText(g,t,f,new Point(x,y),c,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
+   Action<string,int,int,Font,Color> label=(t,x,y,f,c)=>TextRenderer.DrawText(g,t,f,new Point(Px(x),Px(y)),c,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
    label(processor,0,0,med,Color.White);label(r.Card,w/2,0,med,Color.White);
    string[] titles={"CPU LOAD","SYSTEM RAM","GPU LOAD","GPU TEMP"};
    string[] values={Value(r.Cpu,"%"),Value(r.Ram," GiB"),Value(r.Gpu,"%"),Value(r.Temp," °C")};
@@ -181,7 +182,7 @@ partial class Harekaze {
   System.IO.File.WriteAllText("test-data/sensors.txt",processor+" "+r.Card+" "+r.Cpu+" "+r.Total+" "+r.Gpu+" "+r.Temp+" "+r.Watts+" "+r.Limit+" "+r.Fan);
   if(r.Cpu<0||r.Cpu>100||r.Total<=0)throw new Exception("Windows sensors");
   using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/hardware.png");}
-  TestOverlay();
+  TestOverlay();TestTray();TestFrames();
   pause.PerformClick();if(running||timer.Enabled)throw new Exception("Pause");
   reset.PerformClick();if(points.Count!=0)throw new Exception("Reset");
   Switch(false,true);if(!grid.Visible||monitor.Visible)throw new Exception("Navigation");

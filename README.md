@@ -1,5 +1,12 @@
-﻿# Harekaze 0.3.1 | 晴風
+﻿# Harekaze 0.3.2 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
+
+## Display and tray
+The app renders at system DPI. Restart it after changing Windows scaling. A second monitor at a different scale can still look soft.
+Enable Menu > Minimise to tray, then minimise normally. Double-click the compass to restore or right-click for controls. Closing exits. The preference is stored in the local settings folder. The overlay stays open while minimised.
+
+## Optional frame test
+Menu > Frame test lets you select a running window for up to 60 seconds of PresentMon sampling. Switch back to the game immediately. This requires the NVIDIA FrameView SDK bundled PresentMon and Windows trace access. No automatic elevation. The test reports application presents from the busiest swap chain, including time spent switching windows. Average FPS is 1000 divided by mean frame interval in milliseconds. The 1% low uses the mean of the slowest 1% of intervals. The chart shows peak milliseconds per column. These are post-test results, not live overlay FPS. Live game capture is unverified. Test mode checks maths using synthetic intervals.
 
 ## Gaming overlay
 Start Harekaze, click Overlay and minimise the dashboard. Use the arrow beside Overlay to select a monitor and corner. Position is saved locally in overlay.txt alongside storage history. The overlay starts off each launch. It ignores mouse clicks and stays separate from the game. Use windowed or borderless fullscreen. Exclusive fullscreen and games that block overlays may hide it. No hooks or injection into game processes.
@@ -20,4 +27,5 @@ History and custom paths stay in %LOCALAPPDATA%\Harekaze\Storage. No network cal
 0.2 | Interactive map, folder picker, drive filter, baseline selection and growth summary. Build with build.ps1 from this directory. Harekaze.exe --test performs a local scan and writes isolated snapshots and a preview under test-data plus test-report.txt. Never distribute these.
 0.3 | Monitor.cs adds live hardware charts. Test mode exercises the timer, pause, reset and navigation and saves local sensor readings under test-data.
 0.3.1 | Overlay.cs adds a separate Windows HUD. Test mode also validates window styles, minimisation and visibility, and records shortcut registration results locally.
+0.3.2 | System DPI manifest, scaled layout, optional tray controls and experimental PresentMon benchmark. Tests cover hide and restore without creating an actual tray icon.
 Next | Gaming connection comparisons. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.

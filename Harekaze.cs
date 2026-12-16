@@ -113,28 +113,28 @@ partial class Harekaze : Form {
  Color muted=Color.FromArgb(151,184,207);
  string[] sea={"#107393","#17577E","#136674","#284D78","#214261","#11627F","#20596B"};
  static void Place(Control parent,Control c,int x,int y,int w,int h,AnchorStyles anchor=AnchorStyles.Top|AnchorStyles.Left){
-  c.SetBounds(x,y,w,h);c.Anchor=anchor;parent.Controls.Add(c);
+  c.SetBounds(Px(x),Px(y),Px(w),Px(h));c.Anchor=anchor;parent.Controls.Add(c);
  }
  void StyleButton(Button b,string t,Color fill){
   b.Text=t;b.BackColor=fill;b.ForeColor=fill==mint?bg:mint;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;
  }
  Harekaze(bool test=false){
-  Text="Harekaze   /   0.3.1";BackColor=bg;ForeColor=Color.White;
-  Font=new Font("Segoe UI",10);ClientSize=new Size(1120,720);MinimumSize=new Size(1070,640);
+  Text="Harekaze   /   0.3.2";BackColor=bg;ForeColor=Color.White;
+  AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1070),Px(640));
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
   var wide=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right;
   var bottom=AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right;
   Place(this,header,23,15,50,50);
   header.Paint+=(o,a)=>{
-   var g=a.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+   var g=a.Graphics;g.ScaleTransform(scale,scale);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
    using(var p=new Pen(mint,2)){
     g.DrawArc(p,4,4,40,40,-65,310);
     g.DrawLines(p,new[]{new Point(10,31),new Point(35,12),new Point(24,37),new Point(21,26),new Point(10,31)});
    }
   };
   Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,238,31);
-  Place(this,new Label{Text="晴風    /    SYSTEM    0.3.1",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,240,22);
+  Place(this,new Label{Text="晴風    /    SYSTEM    0.3.2",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,240,22);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
   Place(this,scan,953,24,140,38,right);Place(this,folders,821,24,120,38,right);
   Place(this,drives,28,84,1065,36,wide);drives.ForeColor=muted;
@@ -157,17 +157,17 @@ partial class Harekaze : Form {
   grid.MultiSelect=false;grid.BackgroundColor=bg;grid.BorderStyle=BorderStyle.None;grid.CellBorderStyle=DataGridViewCellBorderStyle.SingleHorizontal;
   grid.GridColor=bg;grid.DefaultCellStyle.BackColor=panel;grid.DefaultCellStyle.SelectionBackColor=Color.FromArgb(21,78,102);
   grid.EnableHeadersVisualStyles=false;grid.ColumnHeadersDefaultCellStyle.BackColor=bg;grid.ColumnHeadersDefaultCellStyle.ForeColor=muted;
-  grid.ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;grid.ColumnHeadersHeight=32;grid.RowTemplate.Height=36;
+  grid.ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;grid.ColumnHeadersHeight=Px(32);grid.RowTemplate.Height=Px(36);
   grid.SelectionMode=DataGridViewSelectionMode.FullRowSelect;
   foreach(var n in new[]{"Game or folder","Drive","Size","Change","Coverage"})grid.Columns.Add(n,n);
   grid.Columns[0].AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;
   int[] widths={0,80,145,155,140};
-  foreach(DataGridViewColumn c in grid.Columns){if(c.Index>0)c.Width=widths[c.Index];c.SortMode=DataGridViewColumnSortMode.NotSortable;}
+  foreach(DataGridViewColumn c in grid.Columns){if(c.Index>0)c.Width=Px(widths[c.Index]);c.SortMode=DataGridViewColumnSortMode.NotSortable;}
   Place(this,detail,28,638,1064,28,bottom);detail.ForeColor=mint;detail.AutoEllipsis=true;
   Place(this,status,28,674,1064,31,bottom);status.ForeColor=muted;
   grid.SelectionChanged+=delegate{SelectRow();};
   filter.SelectedIndexChanged+=delegate{Render();};baseline.SelectedIndexChanged+=delegate{Render();};
-  scan.Click+=delegate{Run();};folders.Click+=delegate{Manage();};SetupMonitor(test);
+  scan.Click+=delegate{Run();};folders.Click+=delegate{Manage();};SetupMonitor(test);SetupDesktop();
  }
  void Manage(){
   using(var dialog=new FolderBrowserDialog{Description="Add a local folder, or select an existing custom folder to stop tracking it.",ShowNewFolderButton=false}){
@@ -207,8 +207,8 @@ partial class Harekaze : Form {
     if(e==selected)using(var pen=new Pen(mint,2))a.Graphics.DrawRectangle(pen,r);
     if(r.Width<58||r.Height<23)continue;
     var flags=TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix;
-    TextRenderer.DrawText(a.Graphics,TitleOf(e),r.Height>56&&r.Width>140?bold:Font,new Rectangle(r.X+6,r.Y+3,r.Width-12,Math.Min(26,r.Height-3)),Color.White,flags);
-    if(r.Height>56&&r.Width>90)TextRenderer.DrawText(a.Graphics,e.Path.Substring(0,2)+"   "+FormatBytes(e.Bytes),Font,new Rectangle(r.X+6,r.Y+31,r.Width-12,24),Color.LightCyan,flags);
+    TextRenderer.DrawText(a.Graphics,TitleOf(e),r.Height>Px(56)&&r.Width>140?bold:Font,new Rectangle(r.X+6,r.Y+3,r.Width-12,Math.Min(Px(26),r.Height-3)),Color.White,flags);
+    if(r.Height>Px(56)&&r.Width>90)TextRenderer.DrawText(a.Graphics,e.Path.Substring(0,2)+"   "+FormatBytes(e.Bytes),Font,new Rectangle(r.X+6,r.Y+Px(31),r.Width-12,Px(24)),Color.LightCyan,flags);
    }
   }
  }
