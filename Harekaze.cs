@@ -122,7 +122,7 @@ partial class Harekaze : Form {
  }
  Harekaze(bool test=false){
   Frame(this);ThemeMenu(trayMenu);ThemeMenu(positions);
-  Text="Harekaze   /   0.9.13";BackColor=bg;ForeColor=Color.White;
+  Text="Harekaze   /   0.9.14";BackColor=bg;ForeColor=Color.White;
   AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1090),Px(640));
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
@@ -137,7 +137,7 @@ partial class Harekaze : Form {
    }
   };
   Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,165,31);
-  Place(this,new Label{Text="晴風    /    SYSTEM    0.9.13",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
+  Place(this,new Label{Text="晴風    /    SYSTEM    0.9.14",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
   Place(this,scan,995,24,98,38,right);Place(this,folders,891,24,96,38,right);
   Place(this,drives,28,84,1065,36,wide);drives.ForeColor=muted;
@@ -150,7 +150,7 @@ partial class Harekaze : Form {
   Place(this,new Label{Text="Compare with",ForeColor=muted},702,132,111,28,right);
   Place(this,baseline,814,130,279,29,right);
   Place(this,map,26,176,1068,214,wide);map.Cursor=Cursors.Hand;
-  map.Paint+=PaintMap;
+  map.Paint+=PaintMap;grid.CellPainting+=PaintGlassTable;
   map.MouseClick+=(o,a)=>{
    var hit=tiles.FirstOrDefault(t=>t.Value.Contains(a.Location)).Key;
    if(hit!=null)grid.CurrentCell=grid.Rows[rows.IndexOf(hit)].Cells[0];
@@ -207,7 +207,9 @@ partial class Harekaze : Form {
   using(var bold=new Font("Segoe UI Semibold",12)){
    foreach(var pair in tiles){
     var r=pair.Value;var e=pair.Key;
-    using(var brush=new SolidBrush(TileColor(index++)))Card(a.Graphics,brush,r,Px(8));
+    var tile=TileColor(index++);
+    if(glass)Pane(a.Graphics,r,tile);
+    else using(var brush=new SolidBrush(tile))Card(a.Graphics,brush,r,Px(8));
     if(e==selected)using(var pen=new Pen(mint,2))using(var edge=Curve(r,Px(8)))a.Graphics.DrawPath(pen,edge);
     if(r.Width<58||r.Height<23)continue;
     var flags=TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix;
@@ -299,7 +301,7 @@ partial class Harekaze : Form {
       app.DrawToBitmap(bmp,new Rectangle(0,0,app.Width,app.Height));bmp.Save("test-data/preview.png");
      }
      if(app.tiles.Count==0)throw new Exception("Map");
-     app.TestNavigation();app.TestMonitor();app.TestReliability();
+     app.GlassShot("storage-glass");app.TestNavigation();app.TestMonitor();app.TestReliability();
      File.WriteAllText("test-report.txt","PASS recovery + second launch + settings + analytics + sessions + peripherals + energy + network + monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
     }
    }catch(Exception ex){File.WriteAllText("test-report.txt",ex.ToString());Environment.ExitCode=1;}

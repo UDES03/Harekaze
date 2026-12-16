@@ -106,6 +106,7 @@ partial class Harekaze {
   deviceList.KeyDown+=(sender,e)=>{if(e.KeyCode==Keys.Space&&SelectedKey()!=null){e.SuppressKeyPress=true;TogglePin(SelectedKey());}};
   deviceList.CellMouseEnter+=(sender,e)=>{deviceList.Cursor=e.ColumnIndex==5&&e.RowIndex>=0?Cursors.Hand:Cursors.Default;};
   batteryLog=new Label{ForeColor=mint,AutoEllipsis=true};Place(f,batteryLog,24,368,875,30);
+  deviceList.CellPainting+=PaintGlassTable;
   deviceList.SelectionChanged+=delegate{UpdateLog();};
   manual=new NumericUpDown{Minimum=0,Maximum=100,Value=50,BackColor=panel,ForeColor=Color.White};
   Place(f,manual,24,412,84,33);
@@ -118,7 +119,7 @@ partial class Harekaze {
   Place(f,help,24,462,878,45);
   Place(f,new Label{Text="Tray alert at",ForeColor=muted},24,524,110,30);
   var limit=new NumericUpDown{Minimum=0,Maximum=100,Value=threshold,BackColor=panel,ForeColor=Color.White};
-  Place(f,limit,140,522,80,34);limit.ValueChanged+=delegate{threshold=(int)limit.Value;warned.Clear();SavePreferences();};
+  Place(f,limit,140,522,80,34);limit.ValueChanged+=delegate{threshold=(int)limit.Value;warned.Clear();SavePreferences();deviceList.Invalidate();UpdateStrip();};
   Place(f,new Label{Text="%    /    0 disables alerts. Live readings refresh every minute.",ForeColor=muted},231,524,610,32);
   AddPinControls(f);
   if(!testing){if(!deviceTimer.Enabled)EnableBattery();else ScanDevices();RenderDevices(null);}

@@ -1,8 +1,8 @@
-﻿# Harekaze 0.9.13 | 晴風
+﻿# Harekaze 0.9.14 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
 
 ## Aero Glass preview
-Open Menu > Settings, tick Aero Glass, choose an accent and save. Lilac is selected when enabling Aero. Untick Aero for the classic appearance or select OLED black. The preview styles hardware cards, chart and shared buttons. Glass reflections are drawn locally with a cached bitmap, not a live view of the desktop. The gaming overlay and battery strip stay flat. No additional animation timers or software are required.
+Open Menu > Settings, tick Aero Glass, choose an accent and save. Lilac is selected when enabling Aero. Untick Aero for the classic appearance or select OLED black. The preview styles all four main tabs and shared buttons. Battery meters use live readings only. Glass reflections are drawn locally with a cached bitmap, not a live view of the desktop. The gaming overlay and battery strip stay flat. No additional animation timers or software are required.
 
 ## Reliability
 Close older releases before starting this build. Launching a second copy of 0.9.5 in the same Windows session signals the existing window to return. Exit from the tray before changing builds. The isolated --test command can still run when the main app is open.
@@ -90,4 +90,5 @@ Double-click Publish.cmd from the original repository with Git and GitHub CLI si
 0.9.11 | Accent-aware tables, improved dark button text and menu layout, and full Clear pins hit testing.
 0.9.12 | Direct Beast X 4K battery status. Protocol notes in BatteryCheck/BeastX-4K.md.
 0.9.13 | Optional Aero preview. Test mode checks cache reuse, persistence and switching back to the previous theme.
-Next | Review the prototype before expanding the theme. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.
+0.9.14 | Extend glass styling to Storage, Network and Peripherals. Keep saved readings distinct from live meters.
+Next | Secondary windows. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.

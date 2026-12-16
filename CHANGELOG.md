@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v0.9.14
+
+- Optional Aero Glass now covers Storage tiles, Network metrics and latency plot, plus table headers and selections on all three data tabs.
+- Live peripheral percentages gain battery meters, with amber for low readings. Saved readings stay labelled.
+- Enable Menu > Settings > Aero Glass and save. No changes to the overlay or taskbar rendering.
+
 ## v0.9.13
 
 - Opt in to Aero Glass under Menu > Settings. Try lilac or choose another accent.

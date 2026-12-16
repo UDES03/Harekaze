@@ -169,6 +169,7 @@ partial class Harekaze {
   for(int y=clear.Top;y<clear.Bottom;y++)for(int x=clear.Left;x<clear.Right;x++)
    if(peripheralWindow.GetChildAtPoint(new Point(x,y),GetChildAtPointSkip.Invisible)!=clear)throw new Exception("Blocked Clear pins");
   using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/fixed.png");}
+  GlassShot("peripherals-glass");
   clear.PerformClick();LoadPins();if(pins.Count!=0)throw new Exception("Clear pins");
   SetPreferences(new Preferences());
   using(var strip=new Strip()){

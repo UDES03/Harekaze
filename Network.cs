@@ -82,6 +82,7 @@ partial class Harekaze {
   foreach(string col in new[]{"Test time","Game / region","Source","Route","Median","P95","Jitter","No reply"}){
    var c=runs.Columns[runs.Columns.Add(col,col)];c.FillWeight=weights[c.Index];c.SortMode=DataGridViewColumnSortMode.NotSortable;
   }
+  runs.CellPainting+=PaintGlassTable;
   runs.SelectionChanged+=delegate{if(!updating&&!probing&&runs.CurrentRow!=null)DisplayRun(runs.CurrentRow.Tag as RouteRun);};
   DisplayRun(null);
  }
@@ -153,12 +154,13 @@ partial class Harekaze {
  void DrawPings(object sender,PaintEventArgs e){
   var g=e.Graphics;
   g.Clear(bg);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-  using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(0,0,plot.Width-1,plot.Height-1),Px(10));
+  if(glass)Pane(g,new Rectangle(1,1,plot.Width-3,plot.Height-3),panel,true);
+  else using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(0,0,plot.Width-1,plot.Height-1),Px(10));
   if(shownRun==null){TextRenderer.DrawText(g,"Start a test or select a saved run",Font,plot.ClientRectangle,muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return;}
   int top=Math.Max(10,shownRun.Remote.Concat(shownRun.Local).DefaultIfEmpty(0).Max());
   int left=Px(88),w=plot.Width-left-Px(10),height=plot.Height-Px(24);
   TextRenderer.DrawText(g,top+" ms",Font,new Point(4,2),muted);TextRenderer.DrawText(g,"0 ms",Font,new Point(4,height),muted);
-  using(var pen=new Pen(Color.FromArgb(40,67,89)))for(int j=0;j<=4;j++)g.DrawLine(pen,left,Px(12)+j*height/4,left+w,Px(12)+j*height/4);
+  using(var pen=new Pen(glass?Color.FromArgb(48,mint):Color.FromArgb(40,67,89)))for(int j=0;j<=4;j++)g.DrawLine(pen,left,Px(12)+j*height/4,left+w,Px(12)+j*height/4);
   foreach(var data in new[]{shownRun.Local,shownRun.Remote}){
    bool remote=data==shownRun.Remote;Point? prev=null;
    using(var pen=new Pen(remote?mint:amber,Px(2))){
@@ -249,6 +251,7 @@ partial class Harekaze {
   LoadRuns();DisplayRun(logs.First(x=>x.Route=="Mudfish"));
   if(!comparison.Text.Contains("20 ms lower")||runs.Rows.Count!=2)throw new Exception("Route comparison");
   using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/network.png");}
+  GlassShot("network-glass");
   shownRun.Address="192.0.2.2";DisplayRun(shownRun);
   if(comparison.Text.Contains("lower"))throw new Exception("Cross-target comparison");
   destination.SelectedIndex=0;
