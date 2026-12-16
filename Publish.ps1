@@ -18,7 +18,7 @@ if($tags.Count -ne 1){throw 'Expected one version tag at HEAD.'}
 $tag=$tags[0]
 $version=$tag.Substring(1)
 $zip="Harekaze-$version.zip"
-$stage=Join-Path ([IO.Path]::GetTempPath()) ("Harekaze-"+[guid]::NewGuid().ToString('N'))
+$stage=Join-Path $PSScriptRoot (".release\"+[guid]::NewGuid().ToString('N').Substring(0,10))
 $null=New-Item -ItemType Directory -Path $stage
 Write-Host "Preparing $tag from $head"
 $src=Join-Path $stage 'source.zip'
@@ -52,7 +52,7 @@ try {
     if($test.ExitCode -ne 0 -or $report -notmatch '^PASS'){throw "Tests failed. $report"}
     Write-Host $report
     $expected=[IO.Path]::GetFullPath((Join-Path $stage "verify"))
-    if((Resolve-Path -LiteralPath $verify).Path -eq $expected -and $expected.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()),[StringComparison]::OrdinalIgnoreCase)){
+    if((Resolve-Path -LiteralPath $verify).Path -eq $expected -and $expected.StartsWith([IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".release\")),[StringComparison]::OrdinalIgnoreCase)){
         Remove-Item -LiteralPath $expected -Recurse -Force
     }
 } finally {Pop-Location}
