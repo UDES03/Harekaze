@@ -122,7 +122,7 @@ partial class Harekaze : Form {
  }
  Harekaze(bool test=false){
   Frame(this);ThemeMenu(trayMenu);ThemeMenu(positions);
-  Text="Harekaze   /   0.9";BackColor=bg;ForeColor=Color.White;
+  Text="Harekaze   /   0.9.5";BackColor=bg;ForeColor=Color.White;
   AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1090),Px(640));
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
@@ -137,7 +137,7 @@ partial class Harekaze : Form {
    }
   };
   Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,165,31);
-  Place(this,new Label{Text="晴風    /    SYSTEM    0.9",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
+  Place(this,new Label{Text="晴風    /    SYSTEM    0.9.5",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
   Place(this,scan,987,24,106,38,right);Place(this,folders,870,24,109,38,right);
   Place(this,drives,28,84,1065,36,wide);drives.ForeColor=muted;
@@ -251,7 +251,7 @@ partial class Harekaze : Form {
   history.Clear();baseline.Items.Clear();
   foreach(var path in Directory.GetFiles(home,"*.xml").OrderByDescending(x=>x)){
    try{using(var f=File.OpenRead(path))history.Add((Snapshot)xml.Deserialize(f));}
-   catch(InvalidOperationException){continue;}
+   catch(InvalidOperationException){continue;}catch(IOException){continue;}catch(UnauthorizedAccessException){continue;}
   }
   foreach(var s in history.Skip(1))baseline.Items.Add(s.Time.ToString("dd MMM yyyy   HH:mm:ss"));
   if(history.Count<2)baseline.Items.Add("First scan");
@@ -277,6 +277,8 @@ partial class Harekaze : Form {
  }
  [STAThread] static void Main(string[] args){
   Application.EnableVisualStyles();
+  Guid signalId;
+  if(args.Length==2&&args[0]=="--signal-test"&&Guid.TryParseExact(args[1],"N",out signalId)){SignalTest(signalId.ToString("N"));return;}
   if(args.Contains("--test")){
    try{
     home=Path.Combine(Environment.CurrentDirectory,"test-data",Guid.NewGuid().ToString());
@@ -297,12 +299,12 @@ partial class Harekaze : Form {
       app.DrawToBitmap(bmp,new Rectangle(0,0,app.Width,app.Height));bmp.Save("test-data/preview.png");
      }
      if(app.tiles.Count==0)throw new Exception("Map");
-     app.TestMonitor();
-     File.WriteAllText("test-report.txt","PASS settings + analytics + sessions + peripherals + energy + network + monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
+     app.TestMonitor();app.TestReliability();
+     File.WriteAllText("test-report.txt","PASS recovery + second launch + settings + analytics + sessions + peripherals + energy + network + monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
     }
    }catch(Exception ex){File.WriteAllText("test-report.txt",ex.ToString());Environment.ExitCode=1;}
    return;
   }
-  Application.Run(new Harekaze());
+  Launch();
  }
 }

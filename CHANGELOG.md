@@ -1,5 +1,13 @@
 ﻿# Harekaze release notes
 
+## v0.9.5
+
+- Reuse the NVIDIA sensor connection between samples and retry after disconnects.
+- Reduce idle redraws and unnecessary benchmark history reads.
+- A second launch signals the running copy to restore its window.
+- Keep one previous game history checkpoint and recover it with tracking paused when needed.
+- Exit older versions from the tray before running the extracted, unsigned Windows x64 build.
+
 ## v0.9
 
 - Open Menu > Settings to choose a navy or OLED-black background and four accent colours.

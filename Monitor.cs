@@ -36,8 +36,20 @@ partial class Harekaze {
   [DllImport(lib)] static extern int nvmlDeviceGetTemperature(IntPtr d,uint sensor,out uint value);
   [DllImport(lib)] static extern int nvmlDeviceGetClockInfo(IntPtr d,uint type,out uint value);
   static ulong lastIdle,lastTotal;
+  static readonly object gate=new object();
+  static bool connected;
+  static IntPtr device;
+  static string model;
+  static DateTime retry;
+  public static void Disconnect(){
+   lock(gate){
+    if(connected)try{nvmlShutdown();}catch(EntryPointNotFoundException){}
+    connected=false;device=IntPtr.Zero;model=null;retry=DateTime.UtcNow.AddSeconds(5);
+   }
+  }
   public static void Reset(){lastTotal=0;}
-  public static Reading Read(){
+  public static Reading Read(){lock(gate){return ReadLocked();}}
+  static Reading ReadLocked(){
    var r=new Reading();
    ulong i,k,u;
    if(GetSystemTimes(out i,out k,out u)){
@@ -48,22 +60,28 @@ partial class Harekaze {
    Memory m=new Memory{size=(uint)Marshal.SizeOf(typeof(Memory))};
    if(GlobalMemoryStatusEx(ref m)){r.Total=m.total/1073741824d;r.Ram=(m.total-m.free)/1073741824d;}
    try{
-    if(nvmlInit_v2()!=0)return r;
-    try{
-     IntPtr d;
-     if(nvmlDeviceGetHandleByIndex_v2(0,out d)!=0)return r;
+    if(!connected){
+     if(DateTime.UtcNow<retry)return r;
+     if(nvmlInit_v2()!=0){retry=DateTime.UtcNow.AddSeconds(10);return r;}
+     connected=true;
+     if(nvmlDeviceGetHandleByIndex_v2(0,out device)!=0){Disconnect();return r;}
      var name=new StringBuilder(128);
-     if(nvmlDeviceGetName(d,name,128)==0)r.Card=name.ToString();
-     Usage usage;Video v;uint n;
-     if(nvmlDeviceGetUtilizationRates(d,out usage)==0)r.Gpu=usage.gpu;
-     if(nvmlDeviceGetTemperature(d,0,out n)==0)r.Temp=n;
-     if(nvmlDeviceGetMemoryInfo(d,out v)==0){r.Vram=v.used/1073741824d;r.Capacity=v.total/1073741824d;}
-     if(nvmlDeviceGetPowerUsage(d,out n)==0)r.Watts=n/1000d;
-     if(nvmlDeviceGetPowerManagementLimit(d,out n)==0)r.Limit=n/1000d;
-     if(nvmlDeviceGetClockInfo(d,0,out n)==0)r.Clock=n;
-     if(nvmlDeviceGetFanSpeed(d,out n)==0)r.Fan=n;
-    }finally{nvmlShutdown();}
-   }catch(DllNotFoundException){}catch(EntryPointNotFoundException){}catch(BadImageFormatException){}
+     if(nvmlDeviceGetName(device,name,128)==0)model=name.ToString();
+    }
+    if(model!=null)r.Card=model;
+    var d=device;Usage usage;Video v;uint n;
+    int util=nvmlDeviceGetUtilizationRates(d,out usage);
+    if(util==0)r.Gpu=usage.gpu;
+    int temp=nvmlDeviceGetTemperature(d,0,out n);
+    if(temp==0)r.Temp=n;
+    int memory=nvmlDeviceGetMemoryInfo(d,out v);
+    if(memory==0){r.Vram=v.used/1073741824d;r.Capacity=v.total/1073741824d;}
+    if(nvmlDeviceGetPowerUsage(d,out n)==0)r.Watts=n/1000d;
+    if(nvmlDeviceGetPowerManagementLimit(d,out n)==0)r.Limit=n/1000d;
+    if(nvmlDeviceGetClockInfo(d,0,out n)==0)r.Clock=n;
+    if(nvmlDeviceGetFanSpeed(d,out n)==0)r.Fan=n;
+    if(util!=0&&temp!=0&&memory!=0)Disconnect();
+   }catch(DllNotFoundException){Disconnect();}catch(EntryPointNotFoundException){Disconnect();}catch(BadImageFormatException){Disconnect();}
    return r;
   }
  }

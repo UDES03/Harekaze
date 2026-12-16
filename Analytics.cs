@@ -108,13 +108,19 @@ partial class Harekaze {
    table.EnableHeadersVisualStyles=false;table.ColumnHeadersDefaultCellStyle.BackColor=bg;table.ColumnHeadersDefaultCellStyle.ForeColor=owner.muted;
    table.ColumnHeadersHeight=Px(30);table.RowTemplate.Height=Px(32);table.AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill;
    Place(this,table,24,481,991,146);notice.ForeColor=owner.muted;Place(this,notice,26,643,986,54);
-   refresh.Tick+=delegate{if(!games.DroppedDown&&!range.DroppedDown&&!metric.DroppedDown)Reload();};
+   refresh.Tick+=delegate{if(Visible&&WindowState!=FormWindowState.Minimized&&owner.WindowState!=FormWindowState.Minimized&&!games.DroppedDown&&!range.DroppedDown&&!metric.DroppedDown)Reload();};
+   Activated+=delegate{if(!owner.testing)Reload();};
    Disposed+=delegate{refresh.Dispose();};
    if(app.testing){StartPosition=FormStartPosition.Manual;Location=new Point(-25000,-25000);ShowInTaskbar=false;}
    else refresh.Start();
    Reload();
   }
+  DateTime lastWrite=DateTime.MinValue;
   public void Reload(){
+   DateTime stamp=DateTime.MinValue;
+   try{stamp=Directory.GetLastWriteTimeUtc(owner.SessionDir);}catch(IOException){}catch(UnauthorizedAccessException){}
+   if(stamp==lastWrite&&skipped==0&&message==""){RefreshGames();return;}
+   lastWrite=stamp;
    benchmarks.Clear();skipped=0;
    try{
     if(Directory.Exists(owner.SessionDir))foreach(var path in Directory.GetFiles(owner.SessionDir,"*.xml")){
@@ -124,6 +130,9 @@ partial class Harekaze {
      }}catch(InvalidOperationException){skipped++;}catch(IOException){skipped++;}
     }
    }catch(UnauthorizedAccessException){message="Benchmark folder unavailable.";}catch(IOException){message="Benchmark folder unavailable.";}
+   RefreshGames();
+  }
+  void RefreshGames(){
    loading=true;var selected=games.Text;
    games.Items.Clear();games.Items.Add("All games");
    foreach(var name in owner.book.History.Select(x=>x.Title).Where(x=>!String.IsNullOrEmpty(x)).Distinct().OrderBy(x=>x))games.Items.Add(name);

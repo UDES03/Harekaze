@@ -69,18 +69,33 @@ partial class Harekaze {
    if(name!=null)yield return name;
   }
  }
+ bool fromBackup;
+ SessionBook ReadBook(string path){
+  using(var f=File.OpenRead(path)){
+   var data=(SessionBook)bookXml.Deserialize(f);
+   if(data==null||data.History==null||data.Extras==null||data.History.Any(x=>x==null||x.Duration<0||double.IsNaN(x.Duration)||double.IsInfinity(x.Duration)||x.Duration>=(DateTime.MaxValue-x.Started).TotalSeconds))throw new InvalidDataException();
+   foreach(var entry in data.History.Where(x=>x.State=="Playing"))entry.State="Interrupted";
+   return data;
+  }
+ }
  void LoadBook(){
-  try{
-   if(File.Exists(bookPath))using(var f=File.OpenRead(bookPath))book=(SessionBook)bookXml.Deserialize(f);
-   foreach(var entry in book.History.Where(x=>x.State=="Playing"))entry.State="Interrupted";
-  }catch(Exception){bookLocked=true;book=new SessionBook();sessionNotice="Could not read games.xml. Tracking disabled to preserve history.";}
+  bookLocked=false;fromBackup=false;
+  if(!File.Exists(bookPath)&&!File.Exists(bookPath+".bak"))return;
+  try{book=ReadBook(bookPath);}
+  catch(Exception){
+   try{
+    book=ReadBook(bookPath+".bak");fromBackup=true;
+    book.Enabled=false;sessionNotice="Previous checkpoint recovered. Review history and enable tracking when ready.";
+   }catch(Exception){bookLocked=true;book=new SessionBook();sessionNotice="Could not read game history or backup. Tracking disabled to preserve both files.";}
+  }
  }
  void SaveBook(){
   if(bookLocked)return;
   try{
    Directory.CreateDirectory(Path.GetDirectoryName(bookPath));
    using(var f=File.Create(bookPath+".tmp"))bookXml.Serialize(f,book);
-   if(File.Exists(bookPath))File.Replace(bookPath+".tmp",bookPath,null);else File.Move(bookPath+".tmp",bookPath);
+   if(File.Exists(bookPath))File.Replace(bookPath+".tmp",bookPath,fromBackup?bookPath+".damaged-"+DateTime.UtcNow.Ticks:bookPath+".bak");else File.Move(bookPath+".tmp",bookPath);
+   fromBackup=false;
    lastSaved=gameClock.ElapsedMilliseconds;sessionNotice="";
   }catch(Exception){sessionNotice="Could not save session history. Changes are in memory only.";}
  }
@@ -91,7 +106,7 @@ partial class Harekaze {
   if(!testing){
    LoadBook();
    Shown+=delegate{if(book.Enabled){sessionTimer.Start();DetectGames();}};
-   FormClosed+=delegate{closingSession=true;sessionTimer.Stop();if(book.Enabled){AdvanceGames(new HashSet<string>(),gameClock.ElapsedMilliseconds,"App closed");SaveBook();}};
+   FormClosed+=delegate{closingSession=true;sessionTimer.Stop();if(book.Enabled)AdvanceGames(new HashSet<string>(),gameClock.ElapsedMilliseconds,"App closed");};
   }
   Disposed+=delegate{sessionTimer.Dispose();};
  }
@@ -127,7 +142,7 @@ partial class Harekaze {
   if(closingSession)return;
   timer.Enabled=running||playing.Count>0;
   sessionMenu.Text=playing.Count==0?"Game sessions":"Playing   /   "+String.Join(", ",playing.Keys).Replace("&","&&");
-  if(journal!=null&&!journal.IsDisposed)RenderJournal();
+  if(journal!=null&&!journal.IsDisposed&&journal.Visible&&journal.WindowState!=FormWindowState.Minimized&&(changed||playing.Count>0||sessionNotice!=""))RenderJournal();
  }
  static string PlayTime(double secs){
   var t=TimeSpan.FromSeconds(Math.Max(0,secs));
@@ -166,7 +181,7 @@ partial class Harekaze {
   manage.Click+=delegate{ManageTitles();};
   watch.Click+=delegate{SetTracking(!book.Enabled);};
   if(testing){f.ShowInTaskbar=false;f.StartPosition=FormStartPosition.Manual;f.Location=new Point(-25000,-25000);}
-  f.Show(this);RenderJournal();
+  f.Activated+=delegate{RenderJournal();};f.Show(this);RenderJournal();
  }
  void RenderJournal(){
   StyleButton(watch,book.Enabled?"Stop tracking":"Enable tracking",book.Enabled?panel:mint);

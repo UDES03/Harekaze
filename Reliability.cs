@@ -1,0 +1,56 @@
+﻿using System;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+using System.Windows.Forms;
+using System.Security.Principal;
+
+partial class Harekaze {
+ static string InstanceName(string suffix){
+  using(var identity=WindowsIdentity.GetCurrent())return @"Local\Harekaze_"+identity.User.Value+"_"+suffix;
+ }
+ static void Launch(){
+  bool first;
+  using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,InstanceName("activate"),out first)){
+   if(!first){signal.Set();return;}
+   using(var app=new Harekaze()){
+    var context=new WindowsFormsSynchronizationContext();
+    var waiter=ThreadPool.RegisterWaitForSingleObject(signal,delegate(object state,bool timeout){
+     try{context.Post(delegate{
+      if(app.IsDisposed||app.Disposing)return;
+      if(!app.Visible||app.WindowState==FormWindowState.Minimized)app.RestoreWindow();
+      else app.Activate();
+      foreach(Form f in app.OwnedForms)if(f.Modal){f.Activate();break;}
+     },null);}catch(InvalidOperationException){}
+    },null,Timeout.Infinite,false);
+    try{Application.Run(app);}
+    finally{waiter.Unregister(null);Sensors.Disconnect();}
+   }
+  }
+ }
+ static void SignalTest(string suffix){
+  bool first;
+  using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,InstanceName(suffix),out first)){
+   if(first)Environment.ExitCode=1;else signal.Set();
+  }
+ }
+ void TestReliability(){
+  string id=Guid.NewGuid().ToString("N");
+  using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,InstanceName(id)))
+  using(var child=Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--signal-test "+id){UseShellExecute=false,CreateNoWindow=true})){
+   if(!signal.WaitOne(8000)||!child.WaitForExit(8000)||child.ExitCode!=0)throw new Exception("Second launch signal");
+  }
+  string previous=home;
+  var saved=book;
+  try{
+   home=Path.Combine(previous,"Recovery");book=new SessionBook();
+   book.Extras.Add("first");SaveBook();book.Extras.Add("second");SaveBook();
+   File.WriteAllText(bookPath,"<bad");LoadBook();
+   if(bookLocked||book.Extras.Count!=1||book.Extras[0]!="first")throw new Exception("Session backup");
+   SaveBook();LoadBook();
+   if(bookLocked||book.Extras.Count!=1||!File.Exists(bookPath+".bak"))throw new Exception("Recovered save");
+   File.WriteAllText(bookPath,"<bad");File.WriteAllText(bookPath+".bak","<bad");LoadBook();SaveBook();
+   if(!bookLocked||File.ReadAllText(bookPath)!="<bad")throw new Exception("Preserve damaged history");
+  }finally{home=previous;book=saved;bookLocked=false;fromBackup=false;sessionNotice="";}
+ }
+}
