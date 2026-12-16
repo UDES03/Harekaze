@@ -57,7 +57,7 @@ partial class Harekaze {
    g.SmoothingMode=SmoothingMode.AntiAlias;
    bool tab=Text=="Hardware"||Text=="Storage"||Text=="Network";
    bool accent=BackColor==mint;
-   var face=tab?(accent?Color.FromArgb(22,62,78):bg):BackColor;
+   var face=tab?(accent?Color.FromArgb((panel.R*4+mint.R)/5,(panel.G*4+mint.G)/5,(panel.B*4+mint.B)/5):bg):BackColor;
    var ink=tab?(accent?mint:Color.FromArgb(182,201,221)):ForeColor;
    if(!Enabled){face=panel;ink=Color.SlateGray;}
    else if(pressed)face=ControlPaint.Dark(face,.12f);

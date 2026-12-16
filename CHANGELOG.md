@@ -1,5 +1,13 @@
 ﻿# Harekaze release notes
 
+## v0.9
+
+- Open Menu > Settings to choose a navy or OLED-black background and four accent colours.
+- Preview the standard or compact gaming overlay and adjust its opacity from 40% to 100%.
+- Choose a 1, 2 or 3 second hardware sampling interval.
+- Manage tray minimisation, automatic game tracking and battery monitoring on launch in one window. Existing tracking and tray preferences carry over.
+- Extract the Windows x64 ZIP and run Harekaze.exe. This is an unsigned release.
+
 ## v0.8
 
 - Open Menu > Analytics to explore existing local game sessions by game and by date. Switch between 7, 30 and 90 days.

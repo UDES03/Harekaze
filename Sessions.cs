@@ -133,6 +133,12 @@ partial class Harekaze {
   var t=TimeSpan.FromSeconds(Math.Max(0,secs));
   return t.TotalHours>=1?((int)t.TotalHours)+"h "+t.Minutes+"m":t.Minutes+"m "+t.Seconds+"s";
  }
+ void SetTracking(bool enabled){
+  book.Enabled=enabled;watchGeneration++;
+  if(book.Enabled){lastSeen=-1;sessionTimer.Start();DetectGames();}
+  else{sessionTimer.Stop();AdvanceGames(new HashSet<string>(),gameClock.ElapsedMilliseconds,"Stopped");}
+  SaveBook();if(journal!=null&&!journal.IsDisposed)RenderJournal();
+ }
  void OpenJournal(){
   if(journal!=null&&!journal.IsDisposed){journal.WindowState=FormWindowState.Normal;journal.Activate();return;}
   var f=journal=new DialogFrame{Text="Harekaze   /   Game sessions",ClientSize=new Size(Px(1000),Px(600)),Font=Font,ForeColor=Color.White,BackColor=bg,FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,StartPosition=FormStartPosition.CenterParent};
@@ -158,12 +164,7 @@ partial class Harekaze {
   sessionHint=new Label{ForeColor=muted};Place(f,sessionHint,26,523,946,64);
   period.SelectedIndexChanged+=delegate{RenderJournal();};
   manage.Click+=delegate{ManageTitles();};
-  watch.Click+=delegate{
-   book.Enabled=!book.Enabled;watchGeneration++;
-   if(book.Enabled){lastSeen=-1;sessionTimer.Start();DetectGames();}
-   else{sessionTimer.Stop();AdvanceGames(new HashSet<string>(),gameClock.ElapsedMilliseconds,"Stopped");}
-   SaveBook();RenderJournal();
-  };
+  watch.Click+=delegate{SetTracking(!book.Enabled);};
   if(testing){f.ShowInTaskbar=false;f.StartPosition=FormStartPosition.Manual;f.Location=new Point(-25000,-25000);}
   f.Show(this);RenderJournal();
  }

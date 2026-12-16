@@ -114,7 +114,7 @@ partial class Harekaze {
   try{
    var r=await Task.Run(()=>Sensors.Read());
    if(!IsDisposed)foreach(var session in playing.Values)session.Sample(r.Gpu,r.Temp,r.Watts,gameClock.ElapsedMilliseconds);
-   if(!IsDisposed&&running&&id==generation){if(recording)AddEnergy(r);points.Add(r);if(points.Count>60)points.RemoveAt(0);RefreshDisplay();}
+   if(!IsDisposed&&running&&id==generation){if(recording)AddEnergy(r);points.Add(r);while(points.Count>1&&(r.Time-points[0].Time).TotalSeconds>120)points.RemoveAt(0);RefreshDisplay();}
   }finally{busy=false;}
  }
  static string Value(double x,string unit){return x<0?"—":x.ToString(unit==" GiB"?"0.0":"0")+unit;}
@@ -144,7 +144,7 @@ partial class Harekaze {
     using(var brush=new SolidBrush(j<2?mint:gold))Card(g,brush,new Rectangle(x+16,161,(int)((cell-32)*Math.Min(1,Math.Max(0,ratios[j]))),5),3);
    }
    int top=244,low=h-152;
-   using(var chartFill=new SolidBrush(Color.FromArgb(16,30,48)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
+   using(var chartFill=new SolidBrush(prefs.Black?Color.FromArgb(12,13,16):Color.FromArgb(16,30,48)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
    double span=points.Count==0?10:Math.Min(120,Math.Max(10,Math.Ceiling((r.Time-points[0].Time).TotalSeconds/10)*10));
    label("Utilisation",16,198,med,Color.White);label("●  CPU",w-198,201,small,mint);label("●  GPU",w-94,201,small,gold);
    for(int j=0;j<=4;j++){
@@ -173,7 +173,7 @@ partial class Harekaze {
     int x=j*(cell+12);Card(g,navy,new Rectangle(x,h-103,cell,72),12);
     label(labels[j],x+13,h-94,small,muted);label(metrics[j],x+13,h-71,med,Color.White);
    }
-   label((running?"LIVE    /    2 s interval":"PAUSED")+"      ·      Up to 2 minutes     /     Memory only",0,h-21,small,muted);
+   label((running?"LIVE    /    "+prefs.Seconds+" s interval":"PAUSED")+"      ·      Up to 2 minutes     /     Memory only",0,h-21,small,muted);
   }
  }
  void TestMonitor(){
@@ -187,7 +187,7 @@ partial class Harekaze {
   System.IO.File.WriteAllText("test-data/sensors.txt",processor+" "+r.Card+" "+r.Cpu+" "+r.Total+" "+r.Gpu+" "+r.Temp+" "+r.Watts+" "+r.Limit+" "+r.Fan);
   if(r.Cpu<0||r.Cpu>100||r.Total<=0)throw new Exception("Windows sensors");
   using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/hardware.png");}
-  TestOverlay();TestTray();TestFrames();
+  TestSettings();TestOverlay();TestTray();TestFrames();
   pause.PerformClick();if(running||timer.Enabled)throw new Exception("Pause");
   reset.PerformClick();if(points.Count!=0)throw new Exception("Reset");
   TestSessions();TestAnalytics();TestPeripherals();TestEnergy();TestNetwork();CheckHeader();Switch(false,true);CheckHeader();if(network.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");

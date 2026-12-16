@@ -13,7 +13,7 @@ partial class Harekaze {
  const int HudFlags=0x80000|0x20|0x8000000|0x80; // layered, click-through, no activate, tool window
  sealed class Hud:Form {
   public Reading Sample;
-  public bool ActiveSample;
+  public bool ActiveSample,Compact;public int Seconds=2;
   public Hud(){
    FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
    StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;
@@ -37,10 +37,11 @@ partial class Harekaze {
     Action<string,int,int,Color> text=(t,x,y,c)=>TextRenderer.DrawText(g,t,f,new Point(Px(x),Px(y)),c,TextFormatFlags.NoPadding);
     g.FillRectangle(brush,0,0,Px(3),Height);
     TextRenderer.DrawText(g,"H A R E K A Z E",small,new Point(Px(11),Px(5)),mint);
-    string state=!ActiveSample?"PAUSED":Sample==null?"WAITING":"LIVE   /   2 s";
+    string state=!ActiveSample?"PAUSED":Sample==null?"WAITING":"LIVE   /   "+Seconds+" s";
     TextRenderer.DrawText(g,state,small,new Rectangle(Px(180),Px(5),Px(128),Px(16)),ActiveSample?mint:amber,TextFormatFlags.Right);
     text("GPU",14,27,amber);text(Value(r.Gpu,"%"),64,27,Color.White);
     text(Value(r.Temp," °C"),128,27,Color.White);text(Value(r.Watts," W"),226,27,Color.White);
+    if(Compact)return;
     text("CPU",14,50,mint);text(Value(r.Cpu,"%"),64,50,Color.White);
     text("RAM",128,50,mint);text(Value(r.Ram," GiB"),184,50,Color.White);
     text("VRAM",14,73,amber);text(Value(r.Vram," GiB"),64,73,Color.White);

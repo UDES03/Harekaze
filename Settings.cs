@@ -1,0 +1,182 @@
+﻿using System;
+using System.IO;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+using System.Xml.Serialization;
+
+public class Preferences {
+ public int Accent,Seconds=2,Opacity=94;
+ public bool Black,Compact,AutoBattery;
+ public void Validate(){
+  if(Accent<0||Accent>=4)Accent=0;
+  if(Seconds<1||Seconds>3)Seconds=2;
+  Opacity=Math.Max(40,Math.Min(100,Opacity));
+ }
+}
+partial class Harekaze {
+ static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(172,151,255),Color.FromArgb(93,233,182),Color.FromArgb(255,157,127)};
+ static readonly XmlSerializer prefsXml=new XmlSerializer(typeof(Preferences));
+ static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
+ Preferences prefs=new Preferences();
+ static Preferences ReadPrefs(){
+  try{if(File.Exists(ConfigPath))using(var file=File.OpenRead(ConfigPath)){
+   var value=(Preferences)prefsXml.Deserialize(file);value.Validate();return value;
+  }}catch(InvalidOperationException){}catch(IOException){}catch(UnauthorizedAccessException){}
+  return new Preferences();
+ }
+ static void WritePrefs(Preferences v){
+  v.Validate();Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath));
+  using(var f=File.Create(ConfigPath+".tmp"))prefsXml.Serialize(f,v);
+  if(File.Exists(ConfigPath))File.Replace(ConfigPath+".tmp",ConfigPath,null);else File.Move(ConfigPath+".tmp",ConfigPath);
+ }
+ static void Palette(Preferences p){
+  bg=p.Black?Color.Black:Color.FromArgb(12,21,35);
+  panel=p.Black?Color.FromArgb(22,24,29):Color.FromArgb(23,39,60);
+  mint=accents[p.Accent];
+ }
+ static Color ReplaceTone(Color c,Color[] old){
+  if(c==old[0])return bg;if(c==old[1])return panel;if(c==old[2])return mint;return c;
+ }
+ static void RepaintTheme(Control c,Color[] old){
+  if(c.IsDisposed)return;
+  c.BackColor=ReplaceTone(c.BackColor,old);c.ForeColor=ReplaceTone(c.ForeColor,old);
+  var gridView=c as DataGridView;
+  if(gridView!=null){
+   gridView.GridColor=gridView.BackgroundColor=bg;
+   gridView.DefaultCellStyle.BackColor=panel;
+   gridView.ColumnHeadersDefaultCellStyle.BackColor=ReplaceTone(gridView.ColumnHeadersDefaultCellStyle.BackColor,old);
+   gridView.ColumnHeadersDefaultCellStyle.ForeColor=ReplaceTone(gridView.ColumnHeadersDefaultCellStyle.ForeColor,old);
+  }
+  foreach(Control child in c.Controls)RepaintTheme(child,old);
+  if(c is Form&&c.IsHandleCreated){int color=ColorTranslator.ToWin32(bg);DwmSetWindowAttribute(c.Handle,35,ref color,4);}
+  c.Invalidate();
+ }
+ void EnableBattery(){
+  if(deviceTimer.Enabled||testing)return;
+  LoadSamples();deviceTimer.Start();ScanDevices();
+ }
+ void SetPreferences(Preferences p){
+  p.Validate();prefs=p;
+  Color[] old={bg,panel,mint};Palette(p);
+  RepaintTheme(this,old);RepaintTheme(hud,old);
+  foreach(var f in OwnedForms)if(!(f is OptionsWindow))RepaintTheme(f,old);
+  trayMenu.BackColor=positions.BackColor=panel;
+  timer.Interval=p.Seconds*1000;hud.Opacity=p.Opacity/100d;hud.Compact=p.Compact;hud.Seconds=p.Seconds;
+  hud.ClientSize=new Size(Px(320),Px(p.Compact?53:100));
+  if(hud.Visible)PositionHud(false);
+  RefreshDisplay();
+ }
+ void SetupPreferences(){
+  if(!testing)SetPreferences(ReadPrefs());
+  trayMenu.Items.Add("Settings",null,delegate{RestoreWindow();ShowOptions();});
+  if(!testing)Shown+=delegate{if(prefs.AutoBattery)EnableBattery();};
+ }
+ void ShowOptions(){
+  using(var dialog=new OptionsWindow(this)){
+   if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+   var value=dialog.Value();
+   try{
+    WritePrefs(value);
+    if(dialog.minimise.Checked!=toTray.Checked){
+     if(dialog.minimise.Checked)File.WriteAllText(pref,"enabled");else File.Delete(pref);
+     toTray.Checked=dialog.minimise.Checked;
+    }
+   }catch(Exception e){MessageBox.Show(this,e.Message,"Could not save preferences");return;}
+   SetPreferences(value);
+   if(value.AutoBattery)EnableBattery();
+   else if(deviceTimer.Enabled&&(peripheralWindow==null||peripheralWindow.IsDisposed)){
+    deviceTimer.Stop();devices.Clear();recent.Clear();peripheralMenu.Text="Peripherals…";
+   }
+   if(book.Enabled!=dialog.track.Checked&&!bookLocked)SetTracking(dialog.track.Checked);
+  }
+ }
+ class OptionsWindow:DialogFrame {
+  Harekaze app;
+  int accent;
+  Button[] tones=new Button[4];
+  CheckBox black=new CheckBox(),compact=new CheckBox(),battery=new CheckBox();
+  public CheckBox minimise=new CheckBox(),track=new CheckBox();
+  NumericUpDown speed=new NumericUpDown(),alpha=new NumericUpDown();
+  Surface preview=new Surface();
+  void TextAt(string text,int x,int y,int w,bool title=false){
+   Place(this,new Label{Text=text,ForeColor=title?Color.White:app.muted,Font=title?new Font("Segoe UI Semibold",13):Font},x,y,w,34);
+  }
+  void Toggle(CheckBox c,string name,int x,int y,bool initial){
+   c.Text=name;c.Checked=initial;c.AutoSize=false;c.Cursor=Cursors.Hand;
+   Place(this,c,x,y,376,32);c.CheckedChanged+=delegate{preview.Invalidate();};
+  }
+  void Number(NumericUpDown n,int x,int y,int min,int max,int initial){
+   n.Minimum=min;n.Maximum=max;n.Value=initial;n.BackColor=panel;n.ForeColor=Color.White;
+   Place(this,n,x,y,80,31);n.ValueChanged+=delegate{preview.Invalidate();};
+  }
+  void SelectTone(int i){
+   accent=i;for(int j=0;j<4;j++){
+    tones[j].BackColor=i==j?accents[j]:panel;tones[j].ForeColor=i==j?bg:accents[j];
+   }
+   preview.Invalidate();
+  }
+  public OptionsWindow(Harekaze a){
+   app=a;var p=a.prefs;
+   Text="Harekaze   /   Settings";BackColor=bg;ForeColor=Color.White;Font=a.Font;
+   StartPosition=FormStartPosition.CenterParent;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=MinimizeBox=false;
+   ClientSize=new Size(Px(820),Px(552));
+   Place(this,new Label{Text="Settings",Font=new Font("Segoe UI Semibold",21)},26,16,378,50);
+   TextAt("Appearance",28,82,320,true);
+   for(int j=0;j<4;j++){
+    int i=j;var b=tones[j]=new SoftButton();
+    app.StyleButton(b,new[]{"Cyan","Lilac","Mint","Coral"}[j],panel);
+    Place(this,b,28+j*91,124,84,38);b.Click+=delegate{SelectTone(i);};
+   }
+   Toggle(black,"OLED black background",28,175,p.Black);
+   TextAt("Gaming overlay",28,231,330,true);
+   Toggle(compact,"Compact layout",28,272,p.Compact);
+   TextAt("Overlay opacity (%)",28,320,255);Number(alpha,301,317,40,100,p.Opacity);
+   TextAt("Sensor interval (seconds)",28,369,270);Number(speed,301,366,1,3,p.Seconds);
+   TextAt("Preview",423,82,340,true);
+   Place(this,preview,423,124,369,153);preview.Paint+=DrawPreview;
+   TextAt("Background activity",423,296,378,true);
+   Toggle(minimise,"Minimise to the system tray",423,338,a.toTray.Checked);
+   Toggle(battery,"Start battery monitoring on launch",423,375,p.AutoBattery);
+   Toggle(track,"Track listed games automatically",423,412,a.book.Enabled);track.Enabled=!a.bookLocked;
+   TextAt("Changes apply when you save.",28,427,380);
+   var reset=new SoftButton();app.StyleButton(reset,"Reset appearance",panel);Place(this,reset,28,484,192,42);
+   reset.Click+=delegate{SelectTone(0);black.Checked=false;compact.Checked=false;alpha.Value=94;};
+   var cancel=new SoftButton{DialogResult=DialogResult.Cancel};app.StyleButton(cancel,"Cancel",panel);Place(this,cancel,512,484,118,42);
+   var save=new SoftButton{DialogResult=DialogResult.OK};app.StyleButton(save,"Save settings",mint);Place(this,save,642,484,150,42);
+   AcceptButton=save;CancelButton=cancel;SelectTone(p.Accent);
+   if(a.testing){StartPosition=FormStartPosition.Manual;Location=new Point(-26000,-26000);ShowInTaskbar=false;}
+  }
+  void DrawPreview(object sender,PaintEventArgs e){
+   var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+   var tone=accents[accent];var r=app.points.LastOrDefault()??new Reading();
+   using(var fill=new SolidBrush(black.Checked?Color.FromArgb(30,31,38):Color.FromArgb(34,54,78)))Card(g,fill,preview.ClientRectangle,Px(12));
+   int y=compact.Checked?48:20;
+   using(var fill=new SolidBrush(Color.FromArgb((int)(alpha.Value*255/100),black.Checked?Color.Black:Color.FromArgb(12,21,35))))Card(g,fill,new Rectangle(Px(16),Px(y),Px(337),Px(compact.Checked?57:112)),Px(9));
+   using(var f=new Font("Consolas",10,FontStyle.Bold)){
+    Action<string,int,Color> row=(s,dy,c)=>TextRenderer.DrawText(g,s,f,new Point(Px(30),Px(y+dy)),c,TextFormatFlags.NoPadding);
+    row("H A R E K A Z E            "+speed.Value+" s",8,tone);
+    row("GPU   "+Harekaze.Value(r.Gpu,"%")+"    "+Harekaze.Value(r.Temp," °C")+"    "+Harekaze.Value(r.Watts," W"),31,Color.White);
+    if(!compact.Checked){
+     row("CPU   "+Harekaze.Value(r.Cpu,"%")+"    RAM   "+Harekaze.Value(r.Ram," GiB"),57,Color.White);
+     row("VRAM  "+Harekaze.Value(r.Vram," GiB")+"    "+Harekaze.Value(r.Clock," MHz"),83,Color.White);
+    }
+   }
+  }
+  public Preferences Value(){return new Preferences{Accent=accent,Black=black.Checked,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked};}
+ }
+ void TestSettings(){
+  var saved=prefs;
+  using(var dialog=new OptionsWindow(this)){
+   dialog.Show(this);
+   using(var img=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(img,new Rectangle(0,0,img.Width,img.Height));img.Save("test-data/settings.png");}
+  }
+  var custom=new Preferences{Black=true,Compact=true,Opacity=70,Seconds=1,Accent=1};
+  WritePrefs(custom);SetPreferences(ReadPrefs());
+  if(bg!=Color.Black||timer.Interval!=1000||hud.Height!=Px(53)||mint!=accents[1])throw new Exception("Preferences");
+  CheckHeader();
+  using(var img=new Bitmap(Width,Height)){DrawToBitmap(img,new Rectangle(0,0,Width,Height));img.Save("test-data/oled.png");}
+  WritePrefs(saved);SetPreferences(ReadPrefs());CheckHeader();
+  if(timer.Interval!=2000||hud.Height!=Px(100)||mint!=accents[0])throw new Exception("Preference restore");
+ }
+}

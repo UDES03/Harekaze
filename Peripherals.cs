@@ -47,7 +47,7 @@ partial class Harekaze {
   try{
    Directory.CreateDirectory(deviceFolder);
    File.WriteAllLines(prefsFile,new[]{threshold.ToString(),hideEmpty.ToString()}.Concat(names.Select(n=>n.Key+"="+n.Value)));
-  }catch(Exception){help.Text="Could not save preferences.";}
+  }catch(Exception){if(help!=null&&!help.IsDisposed)help.Text="Could not save preferences.";}
  }
  void RenameDevice(){
   var key=SelectedKey();if(key==null||!devices.ContainsKey(key))return;
@@ -120,12 +120,12 @@ partial class Harekaze {
   Place(f,new Label{Text="%    /    0 disables alerts. Live readings refresh every minute.",ForeColor=muted},231,524,660,32);
   if(testing){f.StartPosition=FormStartPosition.Manual;f.Location=new Point(-25000,-25000);f.ShowInTaskbar=false;}
   f.Show(this);
-  if(!testing){if(!deviceTimer.Enabled){LoadSamples();deviceTimer.Start();}ScanDevices();RenderDevices(null);}
+  if(!testing){if(!deviceTimer.Enabled)EnableBattery();else ScanDevices();RenderDevices(null);}
  }
  void LoadSamples(){
   if(!File.Exists(samplesFile))return;
   try{using(var file=File.OpenRead(samplesFile))recent.AddRange((List<BatterySample>)batteryXml.Deserialize(file));}
-  catch(Exception){help.Text="Could not read local battery history.";}
+  catch(Exception){if(help!=null&&!help.IsDisposed)help.Text="Could not read local battery history.";}
  }
  void Remember(string key,int level,string source){
   if(level<0||level>100)return;
@@ -137,7 +137,7 @@ partial class Harekaze {
    Directory.CreateDirectory(deviceFolder);
    using(var file=File.Create(samplesFile+".tmp"))batteryXml.Serialize(file,recent);
    if(File.Exists(samplesFile))File.Replace(samplesFile+".tmp",samplesFile,null);else File.Move(samplesFile+".tmp",samplesFile);
-  }catch(Exception){if(!help.IsDisposed)help.Text="Could not save local history.";}
+  }catch(Exception){if(help!=null&&!help.IsDisposed)help.Text="Could not save local history.";}
  }
  static void Observe(Dictionary<string,Peripheral> found,string key,string title,string info){
   Peripheral d;
@@ -180,7 +180,7 @@ partial class Harekaze {
     if(threshold>0&&d.Level<=threshold&&tray.Visible&&warned.Add(d.Key))tray.ShowBalloonTip(5000,"Low battery",pretty(d)+"   "+d.Level+"%",ToolTipIcon.Warning);
    }
    RenderDevices(SelectedKey());
-  }catch(Exception){if(!IsDisposed){devices.Clear();RenderDevices(null);if(!help.IsDisposed)help.Text="Device check unavailable. Click Refresh to retry.";}}
+  }catch(Exception){if(!IsDisposed){devices.Clear();RenderDevices(null);if(help!=null&&!help.IsDisposed)help.Text="Device check unavailable. Click Refresh to retry.";}}
   finally{scanning=false;}
  }
  string SelectedKey(){return deviceList==null||deviceList.IsDisposed||deviceList.CurrentRow==null?null:deviceList.CurrentRow.Tag as string;}

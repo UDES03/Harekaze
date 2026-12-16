@@ -44,7 +44,7 @@ partial class Harekaze {
   fps=new NumericUpDown{Maximum=3000,DecimalPlaces=1,BackColor=panel,ForeColor=Color.White};
   Place(energy,workload,24,130,245,30);Place(energy,profile,288,130,195,30);Place(energy,fps,504,130,176,30);
   record=new SoftButton();StyleButton(record,"Start session",mint);Place(energy,record,713,116,199,44);
-  totals=new Label{Text="Ready    /    Board power sampled every two seconds",BackColor=panel,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(Px(12),0,0,0)};
+  totals=new Label{Text="Ready    /    Board power uses your sensor interval",BackColor=panel,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(Px(12),0,0,0)};
   Place(energy,totals,24,183,888,48);
   insight=new Label{ForeColor=mint,Text="Enter the measured average FPS before stopping to calculate FPS per watt."};
   Place(energy,insight,24,244,888,35);
