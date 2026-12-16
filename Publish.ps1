@@ -33,7 +33,11 @@ $notesPath=Join-Path $stage 'notes.md'
 [IO.File]::WriteAllText($notesPath,$body,[Text.UTF8Encoding]::new($false))
 Push-Location $folder
 try {
-    & .\build.ps1
+    $builder=Join-Path $PSScriptRoot "build.ps1"
+    if((Get-FileHash $builder).Hash -ne (Get-FileHash .\build.ps1).Hash){
+        if((Get-Content $builder -Raw).Replace([string][char]13,"") -cne (Get-Content .\build.ps1 -Raw).Replace([string][char]13,"")){throw "Build script differs from tagged source."}
+    }
+    & $builder
     if(!(Test-Path Harekaze.exe)){throw 'Build did not create Harekaze.exe.'}
     $artifact=Join-Path $stage $zip
     $files=@('Harekaze.exe','README.md','CHANGELOG.md','build.ps1','app.manifest','BatteryCheck')
