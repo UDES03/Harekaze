@@ -104,16 +104,17 @@ partial class Harekaze {
  }
  void Sampling(bool on){
   if(!on&&recording)return;
-  generation++;running=on;timer.Enabled=on;StyleButton(pause,on?"Pause":"Resume",mint);
+  generation++;running=on;timer.Enabled=on||playing.Count>0;StyleButton(pause,on?"Pause":"Resume",mint);
   if(on&&!busy){Sensors.Reset();Poll();}
   RefreshDisplay();
  }
  async void Poll(){
-  if(busy||!running)return;
+  if(busy||(!running&&playing.Count==0))return;
   busy=true;int id=generation;
   try{
    var r=await Task.Run(()=>Sensors.Read());
-   if(!IsDisposed&&id==generation){if(recording)AddEnergy(r);points.Add(r);if(points.Count>60)points.RemoveAt(0);RefreshDisplay();}
+   if(!IsDisposed)foreach(var session in playing.Values)session.Sample(r.Gpu,r.Temp,r.Watts,gameClock.ElapsedMilliseconds);
+   if(!IsDisposed&&running&&id==generation){if(recording)AddEnergy(r);points.Add(r);if(points.Count>60)points.RemoveAt(0);RefreshDisplay();}
   }finally{busy=false;}
  }
  static string Value(double x,string unit){return x<0?"—":x.ToString(unit==" GiB"?"0.0":"0")+unit;}
@@ -189,7 +190,7 @@ partial class Harekaze {
   TestOverlay();TestTray();TestFrames();
   pause.PerformClick();if(running||timer.Enabled)throw new Exception("Pause");
   reset.PerformClick();if(points.Count!=0)throw new Exception("Reset");
-  TestPeripherals();TestEnergy();TestNetwork();CheckHeader();Switch(false,true);CheckHeader();if(network.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");
+  TestSessions();TestPeripherals();TestEnergy();TestNetwork();CheckHeader();Switch(false,true);CheckHeader();if(network.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");
   live.PerformClick();if(!monitor.Visible)throw new Exception("Hardware navigation");
   CheckHeader();var original=Size;Size=MinimumSize;CheckHeader();Size=original;
  }

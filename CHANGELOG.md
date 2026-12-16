@@ -1,5 +1,13 @@
 ﻿# Harekaze release notes
 
+## v0.7
+
+- Enable local tracking in Menu > Game sessions. Add custom game executables under Game list.
+- View playtime, session count, GPU load, peak temperature, average board power and estimated energy for seven days, thirty days or all time.
+- Track sessions while minimised and reopen history from the tray. Interrupted sessions retain their last checkpoint.
+- Measurements are board-wide. Playtime includes background and menu time. No FPS capture, injection or game modification is needed.
+- Extract the Windows x64 ZIP and run Harekaze.exe. This is an unsigned build.
+
 ## v0.6.2
 
 - Gently rounded controls, metric cards, storage tiles, chart panels and gaming overlay. Dark menus and native window styling where supported.

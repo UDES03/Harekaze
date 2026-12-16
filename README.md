@@ -1,5 +1,12 @@
-﻿# Harekaze 0.6.2 | 晴風
+﻿# Harekaze 0.7 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
+
+## Game sessions
+Choose Menu > Game sessions > Enable tracking once. This preference persists. While Harekaze is running, it checks local process names every five seconds against the game list. Select Game list to review the built-in matches and add or remove custom executable names. Pick the actual game, not a launcher. Only the file name is used. Matching names from other folders will also count.
+
+Playtime starts at detection, includes time in menus and in the background, and ends when the game closes, tracking stops or Harekaze exits. Gaps longer than 15 seconds split sessions. Date filters include sessions started in the selected calendar days plus current sessions. Overlapping titles count separately. GPU samples cover the entire board, so overlapping energy estimates should not be added together. Power integration skips missing samples and intervals over six seconds. Pausing the dashboard does not stop active game tracking. Use Stop tracking in the session window to end it.
+
+History and preferences stay in %LOCALAPPDATA%\Harekaze\Storage\Sessions\games.xml. Active sessions are saved roughly every 30 seconds. Unfinished entries are marked interrupted on reload. No raw process list, window titles or paths are saved.
 
 ## Display and tray
 The app renders at system DPI. Restart it after changing Windows scaling. A second monitor at a different scale can still look soft.
@@ -47,4 +54,5 @@ Double-click Publish.cmd from the original repository with Git and GitHub CLI si
 0.6 | Peripherals.cs, optional display recognition, local history, release packaging and publishing.
 0.6.1 | Read battery status from allowlisted ROG vendor interfaces and separate Omni channels. Tests use simulated replies.
 0.6.2 | Rounded controls, named tray readings, device aliases, empty channel filter and adjustable battery warnings.
-Next | Game session detection. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.
+0.7 | Sessions.cs adds optional game detection and session history. Tests use the current process for enumeration and simulated game events for lifecycle checks.
+Next | Historical performance analytics. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.
