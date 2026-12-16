@@ -90,7 +90,7 @@ partial class Harekaze {
   refresh.Click+=delegate{ScanDevices();};
   var hide=new CheckBox{Text="Hide empty Omni channels",Checked=hideEmpty};Place(f,hide,593,20,270,38);
   hide.CheckedChanged+=delegate{hideEmpty=hide.Checked;SavePreferences();RenderDevices(SelectedKey());};
-  Place(f,new Label{Text="Click the star in the Taskbar column to pin a live battery reading next to the tray arrow.",ForeColor=muted},24,67,880,30);
+  Place(f,new Label{Text="Star a device to pin its battery. Hover over a tray icon for the name. Windows may place icons under ^.",ForeColor=muted},24,67,880,30);
   deviceList=new DataGridView{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false};
   deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Color.FromArgb(21,78,102);
   deviceList.ColumnHeadersDefaultCellStyle.BackColor=panel;deviceList.ColumnHeadersDefaultCellStyle.ForeColor=mint;

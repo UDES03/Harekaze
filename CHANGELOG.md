@@ -1,5 +1,13 @@
 ﻿# Harekaze release notes
 
+## v0.9.9
+
+- Pinned readings now default to native Windows notification icons. Hover for the device name or click to open Peripherals. Windows may put icons under the overflow arrow.
+- The optional named strip no longer forces itself to the front on every position check.
+- Enable automatic overlay launch under Menu > Settings. Works independently of game session logging. Manual visibility overrides are respected.
+- For predictable visibility, use windowed or borderless fullscreen. Exclusive fullscreen may hide desktop overlays.
+- Exit prior versions from the tray before running the unsigned Windows x64 build.
+
 ## v0.9.8
 
 - Label mouse 31D2 as ROG Harpe Ace Mini in Peripherals and Harpe Ace on the taskbar. Existing pins and custom names are preserved.

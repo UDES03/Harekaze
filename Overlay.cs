@@ -113,6 +113,7 @@ partial class Harekaze {
   }catch(IOException){}catch(UnauthorizedAccessException){}
  }
  void ToggleOverlay(){
+  autoOpened=false;
   if(hud.Visible){
    hud.Hide();if(!hardwareActive)Sampling(false);
   }else{
@@ -141,6 +142,7 @@ partial class Harekaze {
   base.WndProc(ref m);
  }
  void TestOverlay(){
+  TestAutoOverlay();
   ToggleOverlay();
   if(!hud.Visible||!hud.TopMost||(WindowStyle(hud.Handle,-20)&HudFlags)!=HudFlags)throw new Exception("Overlay styles");
   using(var bmp=new Bitmap(hud.Width,hud.Height)){hud.DrawToBitmap(bmp,hud.ClientRectangle);bmp.Save("test-data/overlay.png");}

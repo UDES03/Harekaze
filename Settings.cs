@@ -7,7 +7,7 @@ using System.Xml.Serialization;
 
 public class Preferences {
  public int Accent,Seconds=2,Opacity=94;
- public bool Black,Compact,AutoBattery;
+ public bool Black,Compact,AutoBattery,AutoOverlay,NamedStrip;
  public void Validate(){
   if(Accent<0||Accent>=4)Accent=0;
   if(Seconds<1||Seconds>3)Seconds=2;
@@ -90,12 +90,14 @@ partial class Harekaze {
     deviceTimer.Stop();devices.Clear();recent.Clear();peripheralMenu.Text="Peripherals…";
    }
    if(book.Enabled!=dialog.track.Checked&&!bookLocked)SetTracking(dialog.track.Checked);
+   UpdateGameWatch();
   }
  }
  class OptionsWindow:DialogFrame {
   Harekaze app;
   int accent;
   Button[] tones=new Button[4];
+  CheckBox automatic=new CheckBox(),stripMode=new CheckBox();
   CheckBox black=new CheckBox(),compact=new CheckBox(),battery=new CheckBox();
   public CheckBox minimise=new CheckBox(),track=new CheckBox();
   NumericUpDown speed=new NumericUpDown(),alpha=new NumericUpDown();
@@ -121,7 +123,7 @@ partial class Harekaze {
    app=a;var p=a.prefs;
    Text="Harekaze   /   Settings";BackColor=bg;ForeColor=Color.White;Font=a.Font;
    StartPosition=FormStartPosition.CenterParent;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=MinimizeBox=false;
-   ClientSize=new Size(Px(820),Px(552));
+   ClientSize=new Size(Px(820),Px(608));
    Place(this,new Label{Text="Settings",Font=new Font("Segoe UI Semibold",21)},26,16,378,50);
    TextAt("Appearance",28,82,320,true);
    for(int j=0;j<4;j++){
@@ -140,11 +142,13 @@ partial class Harekaze {
    Toggle(minimise,"Minimise to the system tray",423,338,a.toTray.Checked);
    Toggle(battery,"Start battery monitoring on launch",423,375,p.AutoBattery);
    Toggle(track,"Track listed games automatically",423,412,a.book.Enabled);track.Enabled=!a.bookLocked;
-   TextAt("Changes apply when you save.",28,427,380);
-   var reset=new SoftButton();app.StyleButton(reset,"Reset appearance",panel);Place(this,reset,28,484,192,42);
+   Toggle(automatic,"Show overlay when a listed game starts",28,414,p.AutoOverlay);
+   Toggle(stripMode,"Use floating battery strip instead of tray icons",423,451,p.NamedStrip);
+   TextAt("Game detection works without session logging.",28,464,393);
+   var reset=new SoftButton();app.StyleButton(reset,"Reset appearance",panel);Place(this,reset,28,540,192,42);
    reset.Click+=delegate{SelectTone(0);black.Checked=false;compact.Checked=false;alpha.Value=94;};
-   var cancel=new SoftButton{DialogResult=DialogResult.Cancel};app.StyleButton(cancel,"Cancel",panel);Place(this,cancel,512,484,118,42);
-   var save=new SoftButton{DialogResult=DialogResult.OK};app.StyleButton(save,"Save settings",mint);Place(this,save,642,484,150,42);
+   var cancel=new SoftButton{DialogResult=DialogResult.Cancel};app.StyleButton(cancel,"Cancel",panel);Place(this,cancel,512,540,118,42);
+   var save=new SoftButton{DialogResult=DialogResult.OK};app.StyleButton(save,"Save settings",mint);Place(this,save,642,540,150,42);
    AcceptButton=save;CancelButton=cancel;SelectTone(p.Accent);
    if(a.testing){StartPosition=FormStartPosition.Manual;Location=new Point(-26000,-26000);ShowInTaskbar=false;}
   }
@@ -164,7 +168,7 @@ partial class Harekaze {
     }
    }
   }
-  public Preferences Value(){return new Preferences{Accent=accent,Black=black.Checked,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked};}
+  public Preferences Value(){return new Preferences{Accent=accent,Black=black.Checked,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,AutoOverlay=automatic.Checked,NamedStrip=stripMode.Checked};}
  }
  void TestSettings(){
   var saved=prefs;
@@ -172,9 +176,9 @@ partial class Harekaze {
    dialog.Show(this);
    using(var img=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(img,new Rectangle(0,0,img.Width,img.Height));img.Save("test-data/settings.png");}
   }
-  var custom=new Preferences{Black=true,Compact=true,Opacity=70,Seconds=1,Accent=1};
+  var custom=new Preferences{Black=true,Compact=true,Opacity=70,Seconds=1,Accent=1,AutoOverlay=true,NamedStrip=true};
   WritePrefs(custom);SetPreferences(ReadPrefs());
-  if(bg!=Color.Black||timer.Interval!=1000||hud.Height!=Px(53)||mint!=accents[1])throw new Exception("Preferences");
+  if(!prefs.AutoOverlay||!prefs.NamedStrip||bg!=Color.Black||timer.Interval!=1000||hud.Height!=Px(53)||mint!=accents[1])throw new Exception("Preferences");
   CheckHeader();
   using(var img=new Bitmap(Width,Height)){DrawToBitmap(img,new Rectangle(0,0,Width,Height));img.Save("test-data/oled.png");}
   WritePrefs(saved);SetPreferences(ReadPrefs());CheckHeader();
