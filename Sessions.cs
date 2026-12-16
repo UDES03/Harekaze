@@ -170,7 +170,7 @@ partial class Harekaze {
    Place(f,cards[i],24+i*322,150,308,60);
   }
   gameRows=new DataGridView{BackgroundColor=bg,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,ColumnHeadersHeight=Px(36),RowHeadersVisible=false,MultiSelect=false,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};
-  gameRows.DefaultCellStyle.BackColor=panel;gameRows.DefaultCellStyle.SelectionBackColor=Color.FromArgb(22,68,87);
+  gameRows.DefaultCellStyle.BackColor=panel;gameRows.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);
   gameRows.ColumnHeadersDefaultCellStyle.BackColor=bg;gameRows.ColumnHeadersDefaultCellStyle.ForeColor=muted;gameRows.RowTemplate.Height=Px(36);
   int[] widths={190,135,100,97,96,86,82,118};
   foreach(var n in new[]{"Game","Started","Duration","GPU load","Peak °C","Avg W","Wh","Status"}){

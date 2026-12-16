@@ -28,13 +28,14 @@ partial class Harekaze {
   protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e){
    var item=e.Item as ToolStripMenuItem;
    e.TextColor=!e.Item.Enabled?Color.FromArgb(150,168,187):e.Item.Selected||item!=null&&item.Checked?mint:Color.White;
-   base.OnRenderItemText(e);
+   var area=new Rectangle(Px(30),0,Math.Max(1,e.Item.Width-Px(37)),e.Item.Height);
+   TextRenderer.DrawText(e.Graphics,e.Text,e.TextFont,area,e.TextColor,TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
   }
   protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e){
    using(var p=new Pen(Tint(panel,Color.White,13)))e.Graphics.DrawLine(p,Px(10),e.Item.Height/2,e.Item.Width-Px(10),e.Item.Height/2);
   }
   protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e){
-   var r=e.ImageRectangle;e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+   var r=new Rectangle(Px(6),(e.Item.Height-Px(16))/2,Px(16),Px(16));e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
    using(var p=new Pen(mint,Px(2)))e.Graphics.DrawLines(p,new[]{new Point(r.Left+2,r.Top+r.Height/2),new Point(r.Left+r.Width/3,r.Bottom-4),new Point(r.Right-1,r.Top+3)});
   }
  }

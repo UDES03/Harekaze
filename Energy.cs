@@ -50,7 +50,7 @@ partial class Harekaze {
   Place(energy,insight,24,244,888,35);
   sessions=new DataGridView{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};
   sessions.ColumnHeadersDefaultCellStyle.BackColor=panel;sessions.ColumnHeadersDefaultCellStyle.ForeColor=muted;
-  sessions.DefaultCellStyle.BackColor=panel;sessions.DefaultCellStyle.SelectionBackColor=Color.FromArgb(21,78,102);
+  sessions.DefaultCellStyle.BackColor=panel;sessions.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);
   sessions.ColumnHeadersHeight=Px(32);sessions.RowTemplate.Height=Px(30);
   int[] sizes={125,140,110,75,80,80,80,85,65,80};
   foreach(var name in new[]{"Started","Scene","Profile","Time","Avg W","Peak W","Max °C","Wh","FPS","FPS/W"}){

@@ -92,7 +92,7 @@ partial class Harekaze {
   hide.CheckedChanged+=delegate{hideEmpty=hide.Checked;SavePreferences();RenderDevices(SelectedKey());};
   Place(f,new Label{Text="Click the star in the Taskbar column to pin a live battery reading next to the tray arrow.",ForeColor=muted},24,67,880,30);
   deviceList=new DataGridView{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false};
-  deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Color.FromArgb(21,78,102);
+  deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);
   deviceList.ColumnHeadersDefaultCellStyle.BackColor=panel;deviceList.ColumnHeadersDefaultCellStyle.ForeColor=mint;
   deviceList.ColumnHeadersHeight=Px(31);deviceList.RowTemplate.Height=Px(34);
   int[] widths={275,125,135,165,120,116};
@@ -115,11 +115,11 @@ partial class Harekaze {
   readScreen=new SoftButton();StyleButton(readScreen,"Read WLmouse display",mint);Place(f,readScreen,729,405,277,40);
   readScreen.Click+=async delegate{await ReadDisplay();};
   help=new Label{ForeColor=muted,Text="Manual readings are saved locally. Display capture checks only the visible WLmouse percentage area after a 5-second delay."};
-  Place(f,help,24,462,878,56);
+  Place(f,help,24,462,878,45);
   Place(f,new Label{Text="Tray alert at",ForeColor=muted},24,524,110,30);
   var limit=new NumericUpDown{Minimum=0,Maximum=100,Value=threshold,BackColor=panel,ForeColor=Color.White};
   Place(f,limit,140,522,80,34);limit.ValueChanged+=delegate{threshold=(int)limit.Value;warned.Clear();SavePreferences();};
-  Place(f,new Label{Text="%    /    0 disables alerts. Live readings refresh every minute.",ForeColor=muted},231,524,660,32);
+  Place(f,new Label{Text="%    /    0 disables alerts. Live readings refresh every minute.",ForeColor=muted},231,524,610,32);
   AddPinControls(f);
   if(!testing){if(!deviceTimer.Enabled)EnableBattery();else ScanDevices();RenderDevices(null);}
  }

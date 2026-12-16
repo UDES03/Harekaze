@@ -1,4 +1,4 @@
-﻿# Harekaze 0.9.10 | 晴風
+﻿# Harekaze 0.9.11 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
 
 ## Reliability
@@ -84,4 +84,5 @@ Double-click Publish.cmd from the original repository with Git and GitHub CLI si
 0.9.7 | Personal receiver alias for Omni mouse 31D2. Rename overrides it.
 0.9.9 | Native battery tray icons and optional automatic overlay with independent game detection.
 0.9.10 | Restored the v0.9.8 named strip while retaining automatic gaming overlay launch.
+0.9.11 | Accent-aware tables, improved dark button text and menu layout, and full Clear pins hit testing.
 Next | Release packaging. Keep the app vendor independent. Consider history retention, finer drill-down and UI transitions.

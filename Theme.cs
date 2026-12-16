@@ -67,6 +67,13 @@ partial class Harekaze {
     g.FillPath(fill,path);
     if(Focused&&ShowFocusCues)using(var pen=new Pen(Color.White,Px(2)))g.DrawPath(pen,path);
    }
+   if(Enabled&&!tab&&ink.GetBrightness()<.3f&&face.GetBrightness()>.45f){
+    g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+    using(var textBrush=new SolidBrush(ink))
+    using(var format=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap,Trimming=StringTrimming.EllipsisCharacter})
+     g.DrawString(Text,Font,textBrush,ClientRectangle,format);
+    return;
+   }
    TextRenderer.DrawText(g,Text,Font,ClientRectangle,ink,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
   }
  }

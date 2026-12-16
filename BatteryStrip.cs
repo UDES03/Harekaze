@@ -140,18 +140,22 @@ partial class Harekaze {
   SetPreferences(new Preferences{Accent=1,Black=true});
   if(before==TileColor(0)||grid.DefaultCellStyle.SelectionBackColor!=Tint(panel,mint,24))throw new Exception("Storage accent");
   using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/lilac.png");}
-  SetPreferences(new Preferences());
   using(var popup=new ContextMenuStrip()){
    ThemeMenu(popup);
    foreach(ToolStripItem item in trayMenu.Items){
+    if(item.Text=="Restore Harekaze")continue;
     if(item is ToolStripSeparator)popup.Items.Add(new ToolStripSeparator());
     else popup.Items.Add(new ToolStripMenuItem(item.Text){Checked=item==toTray});
    }
    popup.CreateControl();popup.PerformLayout();popup.Size=popup.GetPreferredSize(Size.Empty);
    using(var bmp=new Bitmap(popup.Width,popup.Height)){popup.DrawToBitmap(bmp,popup.ClientRectangle);bmp.Save("test-data/menu.png");}
   }
+  SetPreferences(new Preferences());
  }
  void TestPins(){
+
+  SetPreferences(new Preferences{Accent=1,Black=true});
+  if(deviceList.DefaultCellStyle.SelectionBackColor!=Tint(panel,mint,24))throw new Exception("Device selection theme");
   CheckHeader();
   const string mouse="VID_0B05&PID_1ACE/31D20000";
   devices[mouse]=new Peripheral{Key=mouse,Name="Omni mouse 31D2"};
@@ -161,7 +165,12 @@ partial class Harekaze {
   var key="VID_0B05&PID_0000";TogglePin(key);pins.Clear();LoadPins();
   if(pins.Count!=1||pins[0]!=key)throw new Exception("Pinned device persistence");
   if(deviceList.Rows.Cast<DataGridViewRow>().First(x=>(string)x.Tag==key).Cells[5].Value.ToString().IndexOf("Pinned")<0)throw new Exception("Star state");
-  TogglePin(key);if(pins.Count!=0)throw new Exception("Unpin");
+  var clear=peripheralWindow.Controls.OfType<Button>().Single(x=>x.Text=="Clear pins");
+  for(int y=clear.Top;y<clear.Bottom;y++)for(int x=clear.Left;x<clear.Right;x++)
+   if(peripheralWindow.GetChildAtPoint(new Point(x,y),GetChildAtPointSkip.Invisible)!=clear)throw new Exception("Blocked Clear pins");
+  using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/fixed.png");}
+  clear.PerformClick();LoadPins();if(pins.Count!=0)throw new Exception("Clear pins");
+  SetPreferences(new Preferences());
   using(var strip=new Strip()){
    strip.SetData(new[]{HarpeShort,"Azoth","Delta II"},new[]{14,100,63},6,15);
    var target=Strip.Position(new Rectangle(0,1392,2560,48),new Rectangle(2200,1392,360,48),strip.Size,6);

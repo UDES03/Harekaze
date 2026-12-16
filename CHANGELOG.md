@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v0.9.11
+
+- Render dark labels on coloured buttons with grayscale anti-aliasing.
+- Align menu text and check marks vertically and anchor the main menu to the right edge of its button.
+- Apply the active accent to table selections and refresh pinned stars after theme changes.
+- Remove both label overlaps on Clear pins. Test its entire hit area and verify clearing persists.
+
 ## v0.9.10
 
 - Restored the named taskbar battery strip and gap control from v0.9.8. Existing pins and aliases carry over.

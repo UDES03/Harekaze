@@ -45,6 +45,7 @@ partial class Harekaze {
   if(gridView!=null){
    gridView.GridColor=gridView.BackgroundColor=bg;
    gridView.DefaultCellStyle.BackColor=panel;
+   gridView.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);
    gridView.ColumnHeadersDefaultCellStyle.BackColor=ReplaceTone(gridView.ColumnHeadersDefaultCellStyle.BackColor,old);
    gridView.ColumnHeadersDefaultCellStyle.ForeColor=ReplaceTone(gridView.ColumnHeadersDefaultCellStyle.ForeColor,old);
   }
@@ -65,7 +66,10 @@ partial class Harekaze {
   timer.Interval=p.Seconds*1000;hud.Opacity=p.Opacity/100d;hud.Compact=p.Compact;hud.Seconds=p.Seconds;
   hud.ClientSize=new Size(Px(320),Px(p.Compact?53:100));
   if(hud.Visible)PositionHud(false);
-  grid.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);map.Invalidate();
+  map.Invalidate();
+  if(deviceList!=null&&!deviceList.IsDisposed)foreach(DataGridViewRow row in deviceList.Rows){
+   var star=row.Cells[5];star.Style.ForeColor=star.Style.SelectionForeColor=pins.Contains((string)row.Tag)?mint:muted;
+  }
   UpdateStrip();RefreshDisplay();
  }
  void SetupPreferences(){

@@ -45,7 +45,10 @@ partial class Harekaze {
   toTray.Checked=!testing&&File.Exists(pref);
   trayMenu.Items.Add(toTray);
   trayMenu.Items.Add("Exit",null,delegate{Close();});
-  options.Click+=delegate{trayMenu.Show(options,0,options.Height+Px(5));};
+  options.Click+=delegate{
+   restore.Available=false;trayMenu.PerformLayout();
+   trayMenu.Show(options,options.Width-trayMenu.GetPreferredSize(Size.Empty).Width,options.Height+Px(5));
+  };
   tray.ContextMenuStrip=trayMenu;
   tray.DoubleClick+=delegate{RestoreWindow();};
   toTray.Click+=delegate{

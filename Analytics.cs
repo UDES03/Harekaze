@@ -104,7 +104,7 @@ partial class Harekaze {
    tableTitle.ForeColor=owner.muted;tableTitle.TextAlign=ContentAlignment.MiddleRight;Place(this,tableTitle,351,440,662,30);
    table.BackgroundColor=bg;table.ReadOnly=true;table.AllowUserToAddRows=false;table.AllowUserToDeleteRows=false;table.RowHeadersVisible=false;
    table.MultiSelect=false;table.SelectionMode=DataGridViewSelectionMode.FullRowSelect;table.BorderStyle=BorderStyle.None;table.GridColor=bg;
-   table.DefaultCellStyle.BackColor=panel;table.DefaultCellStyle.SelectionBackColor=Color.FromArgb(22,68,87);
+   table.DefaultCellStyle.BackColor=panel;table.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);
    table.EnableHeadersVisualStyles=false;table.ColumnHeadersDefaultCellStyle.BackColor=bg;table.ColumnHeadersDefaultCellStyle.ForeColor=owner.muted;
    table.ColumnHeadersHeight=Px(30);table.RowTemplate.Height=Px(32);table.AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill;
    Place(this,table,24,481,991,146);notice.ForeColor=owner.muted;Place(this,notice,26,643,986,54);
