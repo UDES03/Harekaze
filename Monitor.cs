@@ -68,7 +68,7 @@ partial class Harekaze {
   }
  }
  Surface monitor=new Surface();
- Button live=new Button(),storage=new Button(),pause=new Button(),reset=new Button();
+ Button live=new SoftButton(),storage=new SoftButton(),pause=new SoftButton(),reset=new SoftButton();
  Timer timer=new Timer{Interval=2000};
  List<Reading> points=new List<Reading>();
  Control[] diskControls;
@@ -137,15 +137,17 @@ partial class Harekaze {
    string[] foot={Environment.ProcessorCount+" logical processors","of "+Value(r.Total," GiB"),"Graphics engine","Scale  0–100 °C"};
    for(int j=0;j<4;j++){
     int x=j*(cell+12);
-    g.FillRectangle(navy,x,44,cell,134);
+    Card(g,navy,new Rectangle(x,44,cell,134),12);
     label(titles[j],x+16,57,small,muted);label(values[j],x+15,81,large,Color.White);label(foot[j],x+16,130,small,muted);
-    using(var brush=new SolidBrush(j<2?mint:gold))g.FillRectangle(brush,x,174,(int)(cell*Math.Min(1,Math.Max(0,ratios[j]))),4);
+    using(var track=new SolidBrush(Color.FromArgb(49,69,90)))Card(g,track,new Rectangle(x+16,161,cell-32,5),3);
+    using(var brush=new SolidBrush(j<2?mint:gold))Card(g,brush,new Rectangle(x+16,161,(int)((cell-32)*Math.Min(1,Math.Max(0,ratios[j]))),5),3);
    }
    int top=244,low=h-152;
+   using(var chartFill=new SolidBrush(Color.FromArgb(16,30,48)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
    double span=points.Count==0?10:Math.Min(120,Math.Max(10,Math.Ceiling((r.Time-points[0].Time).TotalSeconds/10)*10));
-   label("Utilisation",0,198,med,Color.White);label("●  CPU",w-198,201,small,mint);label("●  GPU",w-94,201,small,gold);
+   label("Utilisation",16,198,med,Color.White);label("●  CPU",w-198,201,small,mint);label("●  GPU",w-94,201,small,gold);
    for(int j=0;j<=4;j++){
-    int y=top+(low-top)*j/4;g.DrawLine(line,52,y,w-3,y);label((100-25*j)+"%",0,y-10,small,muted);
+    int y=top+(low-top)*j/4;g.DrawLine(line,58,y,w-16,y);label((100-25*j)+"%",7,y-10,small,muted);
    }
    for(int j=0;j<2;j++){
     using(var pen=new Pen(j==0?mint:gold,2)){
@@ -153,21 +155,21 @@ partial class Harekaze {
      foreach(var sample in points){
       double v=j==0?sample.Cpu:sample.Gpu;
       if(v<0){prior=null;continue;}
-      float x=w-5-(float)(r.Time-sample.Time).TotalSeconds*(w-57)/(float)span;
+      float x=w-17-(float)(r.Time-sample.Time).TotalSeconds*(w-76)/(float)span;
       if(x<52)continue;
       var p=new PointF(x,low-(float)v*(low-top)/100);
-      if(prior.HasValue&&x-prior.Value.X<(w-57)*6/span)g.DrawLine(pen,prior.Value,p);
+      if(prior.HasValue&&x-prior.Value.X<(w-76)*6/span)g.DrawLine(pen,prior.Value,p);
       else g.DrawEllipse(pen,p.X-2,p.Y-2,4,4);
       prior=p;
      }
     }
    }
    label("−"+span+" s",52,low+8,small,muted);label("−"+span/2+" s",w/2,low+8,small,muted);
-   label(points.Count==0?"Starting":r.Time.ToString("HH:mm:ss"),w-70,low+8,small,muted);
+   label(points.Count==0?"Starting":r.Time.ToString("HH:mm:ss"),w-84,low+8,small,muted);
    string[] labels={"BOARD POWER","VIDEO MEMORY","GRAPHICS CLOCK","GPU FAN"};
    string[] metrics={Value(r.Watts," W")+" / "+Value(r.Limit," W"),Value(r.Vram," GiB")+" / "+Value(r.Capacity," GiB"),Value(r.Clock," MHz"),Value(r.Fan,"%")};
    for(int j=0;j<4;j++){
-    int x=j*(cell+12);g.FillRectangle(navy,x,h-103,cell,72);
+    int x=j*(cell+12);Card(g,navy,new Rectangle(x,h-103,cell,72),12);
     label(labels[j],x+13,h-94,small,muted);label(metrics[j],x+13,h-71,med,Color.White);
    }
    label((running?"LIVE    /    2 s interval":"PAUSED")+"      ·      Up to 2 minutes     /     Memory only",0,h-21,small,muted);

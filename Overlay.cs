@@ -17,7 +17,7 @@ partial class Harekaze {
   public Hud(){
    FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
    StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;
-   ClientSize=new Size(Px(320),Px(100));DoubleBuffered=true;BackColor=bg;Opacity=.94;
+   ClientSize=new Size(Px(320),Px(100));DoubleBuffered=true;BackColor=bg;Opacity=.94;ClipEdges(this,9);
   }
   protected override bool ShowWithoutActivation {get{return true;}}
   protected override CreateParams CreateParams {
@@ -49,7 +49,7 @@ partial class Harekaze {
   }
  }
  Hud hud=new Hud();
- Button overlayButton=new Button(),positionButton=new Button();
+ Button overlayButton=new SoftButton(),positionButton=new SoftButton();
  ContextMenuStrip positions=new ContextMenuStrip();
  ToolTip hints=new ToolTip();
  bool hardwareActive,testing,showBound,moveBound;

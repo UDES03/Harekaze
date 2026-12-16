@@ -33,7 +33,7 @@ partial class Harekaze {
  string SessionDir {get{return Path.Combine(home,"Power");}}
  void OpenEnergy(){
   if(energy!=null&&!energy.IsDisposed){energy.Show();energy.WindowState=FormWindowState.Normal;energy.Activate();return;}
-  energy=new Form{Text="Harekaze   /   GPU efficiency",Font=Font,BackColor=bg,ForeColor=Color.White,ClientSize=new Size(Px(940),Px(516)),FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,StartPosition=FormStartPosition.CenterParent};
+  energy=new DialogFrame{Text="Harekaze   /   GPU efficiency",Font=Font,BackColor=bg,ForeColor=Color.White,ClientSize=new Size(Px(940),Px(516)),FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,StartPosition=FormStartPosition.CenterParent};
   Place(energy,new Label{Text="GPU efficiency",Font=new Font("Segoe UI Semibold",19)},22,14,420,46);
   Place(energy,new Label{Text="Use the same scene, resolution and FPS cap for each run. Apply profiles yourself.",ForeColor=muted},24,65,890,30);
   Place(energy,new Label{Text="Game / test scene"},24,104,245,27);
@@ -43,7 +43,7 @@ partial class Harekaze {
   profile=new TextBox{Text="Stock",MaxLength=48,BackColor=panel,ForeColor=Color.White};
   fps=new NumericUpDown{Maximum=3000,DecimalPlaces=1,BackColor=panel,ForeColor=Color.White};
   Place(energy,workload,24,130,245,30);Place(energy,profile,288,130,195,30);Place(energy,fps,504,130,176,30);
-  record=new Button();StyleButton(record,"Start session",mint);Place(energy,record,713,116,199,44);
+  record=new SoftButton();StyleButton(record,"Start session",mint);Place(energy,record,713,116,199,44);
   totals=new Label{Text="Ready    /    Board power sampled every two seconds",BackColor=panel,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(Px(12),0,0,0)};
   Place(energy,totals,24,183,888,48);
   insight=new Label{ForeColor=mint,Text="Enter the measured average FPS before stopping to calculate FPS per watt."};

@@ -52,7 +52,7 @@ partial class Harekaze {
   if(measuring){MessageBox.Show("A frame test is already running.");return;}
   if(!File.Exists(PresentMonPath)){MessageBox.Show("NVIDIA FrameView SDK PresentMon was not found.");return;}
   Game chosen;
-  using(var d=new Form{Text="Harekaze   /   Select a running game",StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(480),Px(170)),BackColor=bg,ForeColor=Color.White,Font=Font}){
+  using(var d=new DialogFrame{Text="Harekaze   /   Select a running game",StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(480),Px(170)),BackColor=bg,ForeColor=Color.White,Font=Font}){
    var pick=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Sorted=true};
    int self;using(var current=Process.GetCurrentProcess())self=current.Id;
    foreach(var p in Process.GetProcesses())using(p){
@@ -60,7 +60,7 @@ partial class Harekaze {
    }
    Place(d,pick,18,15,440,35);
    Place(d,new Label{Text="Switch back to your game after starting. Results appear here after 60 seconds. No recording is saved."},18,58,445,54);
-   var start=new Button{DialogResult=DialogResult.OK,Enabled=false};StyleButton(start,"Start test",mint);Place(d,start,319,117,140,36);
+   var start=new SoftButton{DialogResult=DialogResult.OK,Enabled=false};StyleButton(start,"Start test",mint);Place(d,start,319,117,140,36);
    pick.SelectedIndexChanged+=delegate{start.Enabled=true;};
    if(d.ShowDialog(this)!=DialogResult.OK||pick.SelectedItem==null)return;
    chosen=(Game)pick.SelectedItem;
@@ -73,7 +73,7 @@ partial class Harekaze {
   finally{measuring=false;if(!IsDisposed)options.Text="Menu";}
  }
  void ShowFrames(string name,double[] ms){
-  var result=new Form{Text="Harekaze   /   "+name,ClientSize=new Size(Px(700),Px(340)),BackColor=bg,ForeColor=Color.White,Font=Font,StartPosition=FormStartPosition.CenterScreen};
+  var result=new DialogFrame{Text="Harekaze   /   "+name,ClientSize=new Size(Px(700),Px(340)),BackColor=bg,ForeColor=Color.White,Font=Font,StartPosition=FormStartPosition.CenterScreen};
   Place(result,new Label{Text=String.Format("Average  {0:F1} FPS       1% low  {1:F1} FPS       {2:N0} frames",1000/ms.Average(),FrameData.Low(ms),ms.Length),Font=new Font("Segoe UI Semibold",14)},20,20,655,42);
   double max=Math.Max(20,Math.Ceiling(ms.Max()));
   Place(result,new Label{Text="Frame time   /   0–"+max+" ms   ·   peak per column   ·   oldest to newest",ForeColor=muted},20,65,660,35);

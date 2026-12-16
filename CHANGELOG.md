@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v0.6.2
+
+- Gently rounded controls, metric cards, storage tiles, chart panels and gaming overlay. Dark menus and native window styling where supported.
+- Rename devices in Peripherals and see individual battery readings in the tray menu after starting monitoring.
+- Hide unused Omni channels and choose a tray warning threshold. Zero turns warnings off.
+- Existing ROG battery queries are unchanged. Beast X remains manual or display-assisted.
+
 ## v0.6.1
 
 - Added model-specific battery queries for Azoth 1A83, Delta II 1AFA and separate Omni 1ACE keyboard and mouse channels.

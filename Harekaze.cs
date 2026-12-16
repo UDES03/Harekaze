@@ -19,9 +19,9 @@ public class Snapshot {
 partial class Harekaze : Form {
  static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Harekaze","Storage");
  static XmlSerializer xml=new XmlSerializer(typeof(Snapshot));
- static Color bg=Color.FromArgb(7,18,33), panel=Color.FromArgb(15,35,55), mint=Color.FromArgb(65,222,245);
+ static Color bg=Color.FromArgb(12,21,35), panel=Color.FromArgb(23,39,60), mint=Color.FromArgb(65,222,245);
  Label status=new Label(), drives=new Label();
- Button scan=new Button();
+ Button scan=new SoftButton();
  DataGridView grid=new DataGridView();
  static string FormatBytes(long n) {
   return Math.Abs(n)>=1073741824 ? (n/1073741824d).ToString("N2")+" GiB" : (n/1048576d).ToString("N2")+" MiB";
@@ -105,7 +105,7 @@ partial class Harekaze : Form {
  Surface map=new Surface(), header=new Surface();
  ComboBox baseline=new ComboBox(), filter=new ComboBox();
  Label detail=new Label(),headline=new Label();
- Button folders=new Button();
+ Button folders=new SoftButton();
  List<Snapshot> history=new List<Snapshot>();
  List<Entry> rows=new List<Entry>();
  Dictionary<Entry,Rectangle> tiles=new Dictionary<Entry,Rectangle>();
@@ -114,12 +114,15 @@ partial class Harekaze : Form {
  string[] sea={"#107393","#17577E","#136674","#284D78","#214261","#11627F","#20596B"};
  static void Place(Control parent,Control c,int x,int y,int w,int h,AnchorStyles anchor=AnchorStyles.Top|AnchorStyles.Left){
   c.SetBounds(Px(x),Px(y),Px(w),Px(h));c.Anchor=anchor;parent.Controls.Add(c);
+  if(c is DataGridView)((DataGridView)c).ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;
+  if(c is DataGridView||c is ComboBox||c is TextBox||c is NumericUpDown||(c is Label&&c.BackColor==panel))ClipEdges(c,7);
  }
  void StyleButton(Button b,string t,Color fill){
   b.Text=t;b.BackColor=fill;b.ForeColor=fill==mint?bg:mint;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;
  }
  Harekaze(bool test=false){
-  Text="Harekaze   /   0.6.1";BackColor=bg;ForeColor=Color.White;
+  Frame(this);ThemeMenu(trayMenu);ThemeMenu(positions);
+  Text="Harekaze   /   0.6.2";BackColor=bg;ForeColor=Color.White;
   AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1090),Px(640));
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
@@ -134,7 +137,7 @@ partial class Harekaze : Form {
    }
   };
   Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,165,31);
-  Place(this,new Label{Text="晴風    /    SYSTEM    0.6.1",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
+  Place(this,new Label{Text="晴風    /    SYSTEM    0.6.2",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
   Place(this,scan,987,24,106,38,right);Place(this,folders,870,24,109,38,right);
   Place(this,drives,28,84,1065,36,wide);drives.ForeColor=muted;
@@ -198,13 +201,14 @@ partial class Harekaze : Form {
   LayoutTiles(data.Take(i).ToList(),left);LayoutTiles(data.Skip(i).ToList(),rest);
  }
  void PaintMap(object sender,PaintEventArgs a){
+  a.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
   tiles.Clear();LayoutTiles(rows.Where(e=>e.Bytes>0).OrderByDescending(e=>e.Bytes).Take(12).ToList(),map.ClientRectangle);
   int index=0;
   using(var bold=new Font("Segoe UI Semibold",12)){
    foreach(var pair in tiles){
     var r=pair.Value;var e=pair.Key;
-    using(var brush=new SolidBrush(ColorTranslator.FromHtml(sea[index++%sea.Length])))a.Graphics.FillRectangle(brush,r);
-    if(e==selected)using(var pen=new Pen(mint,2))a.Graphics.DrawRectangle(pen,r);
+    using(var brush=new SolidBrush(ColorTranslator.FromHtml(sea[index++%sea.Length])))Card(a.Graphics,brush,r,Px(8));
+    if(e==selected)using(var pen=new Pen(mint,2))using(var edge=Curve(r,Px(8)))a.Graphics.DrawPath(pen,edge);
     if(r.Width<58||r.Height<23)continue;
     var flags=TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix;
     TextRenderer.DrawText(a.Graphics,TitleOf(e),r.Height>Px(56)&&r.Width>140?bold:Font,new Rectangle(r.X+6,r.Y+3,r.Width-12,Math.Min(Px(26),r.Height-3)),Color.White,flags);

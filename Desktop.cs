@@ -11,7 +11,7 @@ partial class Harekaze {
  NotifyIcon tray=new NotifyIcon();
  ContextMenuStrip trayMenu=new ContextMenuStrip();
  ToolStripMenuItem toTray=new ToolStripMenuItem("Minimise to tray"){CheckOnClick=true};
- Button options=new Button();
+ Button options=new SoftButton();
  bool hiddenInTray;
  string pref{get{return Path.Combine(home,"minimise-to-tray.flag");}}
  [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);

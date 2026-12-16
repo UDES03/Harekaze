@@ -37,7 +37,47 @@ partial class Harekaze {
  string deviceFolder {get{return Path.Combine(home,"Peripherals");}}
  string samplesFile {get{return Path.Combine(deviceFolder,"history.xml");}}
  static readonly XmlSerializer batteryXml=new XmlSerializer(typeof(List<BatterySample>));
+ readonly Dictionary<string,string> names=new Dictionary<string,string>();
+ int threshold=15;
+ bool hideEmpty=true;
+ string pretty(Peripheral d){string n;return names.TryGetValue(d.Key,out n)?n:d.Name;}
+ string prefsFile{get{return Path.Combine(deviceFolder,"preferences.txt");}}
+ void SavePreferences(){
+  if(testing)return;
+  try{
+   Directory.CreateDirectory(deviceFolder);
+   File.WriteAllLines(prefsFile,new[]{threshold.ToString(),hideEmpty.ToString()}.Concat(names.Select(n=>n.Key+"="+n.Value)));
+  }catch(Exception){help.Text="Could not save preferences.";}
+ }
+ void RenameDevice(){
+  var key=SelectedKey();if(key==null||!devices.ContainsKey(key))return;
+  using(var form=new DialogFrame{Text="Device name",ClientSize=new Size(Px(408),Px(135)),StartPosition=FormStartPosition.CenterParent,BackColor=bg,ForeColor=Color.White,Font=Font,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog}){
+   var input=new TextBox{Text=pretty(devices[key]),MaxLength=32,BackColor=panel,ForeColor=Color.White};
+   Place(form,input,20,22,366,32);
+   var ok=new SoftButton{DialogResult=DialogResult.OK};StyleButton(ok,"Save",mint);Place(form,ok,264,73,120,39);
+   form.AcceptButton=ok;
+   if(form.ShowDialog(peripheralWindow)!=DialogResult.OK)return;
+   if(input.Text.Trim()=="")names.Remove(key);else names[key]=input.Text.Trim();
+   SavePreferences();RenderDevices(key);
+  }
+ }
  void SetupPeripherals(){
+  if(!testing&&File.Exists(prefsFile))try{
+   var lines=File.ReadAllLines(prefsFile);int n;bool b;
+   if(lines.Length>=2&&int.TryParse(lines[0],out n)&&n>=0&&n<=100&&bool.TryParse(lines[1],out b)){
+    threshold=n;hideEmpty=b;
+    foreach(var line in lines.Skip(2)){int i=line.IndexOf("=");if(i>0)names[line.Substring(0,i)]=line.Substring(i+1);}
+   }
+  }catch(IOException){}catch(UnauthorizedAccessException){}
+  trayMenu.Opening+=delegate{
+   foreach(var item in trayMenu.Items.Cast<ToolStripItem>().Where(i=>i.Tag as string=="battery").ToArray()){trayMenu.Items.Remove(item);item.Dispose();}
+   int pos=trayMenu.Items.IndexOf(peripheralMenu)+1;
+   foreach(var d in devices.Values.Where(x=>x.Level>=0).OrderBy(x=>pretty(x))){
+    var entry=new ToolStripMenuItem(pretty(d).Replace("&","&&")+"    "+d.Level+"%"){Tag="battery"};
+    entry.Click+=delegate{RestoreWindow();OpenPeripherals();RenderDevices(d.Key);};
+    trayMenu.Items.Insert(pos++,entry);
+   }
+  };
   trayMenu.Items.Add(peripheralMenu);
   peripheralMenu.Click+=delegate{RestoreWindow();OpenPeripherals();};
   deviceTimer.Tick+=delegate{ScanDevices();};
@@ -47,10 +87,12 @@ partial class Harekaze {
   if(peripheralWindow!=null&&!peripheralWindow.IsDisposed){
    peripheralWindow.WindowState=FormWindowState.Normal;peripheralWindow.Activate();ScanDevices();return;
   }
-  var f=peripheralWindow=new Form{Text="Harekaze   /   Peripherals",Font=Font,BackColor=bg,ForeColor=Color.White,ClientSize=new Size(Px(925),Px(570)),StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false};
+  var f=peripheralWindow=new DialogFrame{Text="Harekaze   /   Peripherals",Font=Font,BackColor=bg,ForeColor=Color.White,ClientSize=new Size(Px(925),Px(570)),StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false};
   Place(f,new Label{Text="Peripherals",Font=new Font("Segoe UI Semibold",19)},22,17,300,45);
-  var refresh=new Button();StyleButton(refresh,"Refresh",panel);Place(f,refresh,765,20,136,38);
+  var refresh=new SoftButton();StyleButton(refresh,"Refresh",panel);Place(f,refresh,765,20,136,38);
   refresh.Click+=delegate{ScanDevices();};
+  var hide=new CheckBox{Text="Hide empty Omni channels",Checked=hideEmpty};Place(f,hide,486,20,270,38);
+  hide.CheckedChanged+=delegate{hideEmpty=hide.Checked;SavePreferences();RenderDevices(SelectedKey());};
   Place(f,new Label{Text="USB receivers and HID devices   /   A connected receiver can have a sleeping mouse or keyboard.",ForeColor=muted},24,67,880,30);
   deviceList=new DataGridView{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false};
   deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Color.FromArgb(21,78,102);
@@ -65,13 +107,17 @@ partial class Harekaze {
   deviceList.SelectionChanged+=delegate{UpdateLog();};
   manual=new NumericUpDown{Minimum=0,Maximum=100,Value=50,BackColor=panel,ForeColor=Color.White};
   Place(f,manual,24,412,84,33);
-  var add=new Button();StyleButton(add,"Log selected %",panel);Place(f,add,119,405,178,40);
+  var add=new SoftButton();StyleButton(add,"Log selected %",panel);Place(f,add,119,405,178,40);
   add.Click+=delegate{var key=SelectedKey();if(key!=null){Remember(key,(int)manual.Value,"Manual");RenderDevices(key);}};
-  readScreen=new Button();StyleButton(readScreen,"Read WLmouse display",mint);Place(f,readScreen,624,405,277,40);
+  var rename=new SoftButton();StyleButton(rename,"Rename",panel);Place(f,rename,310,405,116,40);rename.Click+=delegate{RenameDevice();};
+  readScreen=new SoftButton();StyleButton(readScreen,"Read WLmouse display",mint);Place(f,readScreen,624,405,277,40);
   readScreen.Click+=async delegate{await ReadDisplay();};
   help=new Label{ForeColor=muted,Text="Manual readings are saved locally. Display capture checks only the visible WLmouse percentage area after a 5-second delay."};
   Place(f,help,24,462,878,56);
-  Place(f,new Label{Text="Live HID updates every minute while Harekaze is running. A dash means no verified percentage.",ForeColor=muted},24,523,885,37);
+  Place(f,new Label{Text="Tray alert at",ForeColor=muted},24,524,110,30);
+  var limit=new NumericUpDown{Minimum=0,Maximum=100,Value=threshold,BackColor=panel,ForeColor=Color.White};
+  Place(f,limit,140,522,80,34);limit.ValueChanged+=delegate{threshold=(int)limit.Value;warned.Clear();SavePreferences();};
+  Place(f,new Label{Text="%    /    0 disables alerts. Live readings refresh every minute.",ForeColor=muted},231,524,660,32);
   if(testing){f.StartPosition=FormStartPosition.Manual;f.Location=new Point(-25000,-25000);f.ShowInTaskbar=false;}
   f.Show(this);
   if(!testing){if(!deviceTimer.Enabled){LoadSamples();deviceTimer.Start();}ScanDevices();RenderDevices(null);}
@@ -130,8 +176,8 @@ partial class Harekaze {
     devices[d.Key]=d;
     if(d.Level<0)continue;
     Remember(d.Key,d.Level,"Live HID");
-    if(d.Level>20)warned.Remove(d.Key);
-    if(d.Level<=15&&tray.Visible&&warned.Add(d.Key))tray.ShowBalloonTip(5000,"Low battery",d.Name+"   "+d.Level+"%",ToolTipIcon.Warning);
+    if(d.Level>threshold+5)warned.Remove(d.Key);
+    if(threshold>0&&d.Level<=threshold&&tray.Visible&&warned.Add(d.Key))tray.ShowBalloonTip(5000,"Low battery",pretty(d)+"   "+d.Level+"%",ToolTipIcon.Warning);
    }
    RenderDevices(SelectedKey());
   }catch(Exception){if(!IsDisposed){devices.Clear();RenderDevices(null);if(!help.IsDisposed)help.Text="Device check unavailable. Click Refresh to retry.";}}
@@ -144,14 +190,14 @@ partial class Harekaze {
   batteryLog.Text=items.Any()?String.Join("    •    ",items):"No saved readings for this device.";
  }
  void RenderDevices(string select){
-  var liveLevels=devices.Values.Where(x=>x.Level>=0).Select(x=>x.Level+"%").ToArray();
-  peripheralMenu.Text="Peripherals   /   "+devices.Count+" detected"+(liveLevels.Length>0?"   ·   "+String.Join("  ",liveLevels):"");
+  var visible=devices.Values.Where(d=>!hideEmpty||!d.Key.Contains("/")||d.Level>=0||names.ContainsKey(d.Key)||recent.Any(r=>r.Key==d.Key)).ToList();
+  peripheralMenu.Text="Peripherals   /   "+visible.Count+" listed";
   if(peripheralWindow==null||peripheralWindow.IsDisposed)return;
   deviceList.Rows.Clear();
-  foreach(var d in devices.Values.OrderByDescending(x=>x.Key==Beast).ThenBy(x=>x.Name)){
+  foreach(var d in visible.OrderByDescending(x=>x.Key==Beast).ThenBy(x=>x.Name)){
    var last=recent.LastOrDefault(x=>x.Key==d.Key);
    string value=d.Level>=0?d.Level+"%":last==null?"—":last.Level+"% (saved)";
-   int i=deviceList.Rows.Add(d.Name,d.Key.Substring(4,4)+":"+d.Key.Substring(13,4),value,d.Level>=0?(d.Status=="ROG live"?"ROG live":"Live HID"):last==null?(d.Status??(d.Readable?"Not reported":"Access limited")):last.Source+" · saved",d.Level>=0?DateTime.Now.ToString("HH:mm"):last==null?"—":last.When.ToString("dd/MM HH:mm"));
+   int i=deviceList.Rows.Add(pretty(d),d.Key.Substring(4,4)+":"+d.Key.Substring(13,4),value,d.Level>=0?(d.Status=="ROG live"?"ROG live":"Live HID"):last==null?(d.Status??(d.Readable?"Not reported":"Access limited")):last.Source+" · saved",d.Level>=0?DateTime.Now.ToString("HH:mm"):last==null?"—":last.When.ToString("dd/MM HH:mm"));
    deviceList.Rows[i].Tag=d.Key;deviceList.Rows[i].Cells[0].ToolTipText=d.Count+" HID interfaces";
    if(d.Key==select)deviceList.CurrentCell=deviceList.Rows[i].Cells[0];
   }

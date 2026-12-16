@@ -21,7 +21,7 @@ partial class Harekaze {
  static readonly XmlSerializer runXml=new XmlSerializer(typeof(RouteRun));
  string RunsDir {get{return Path.Combine(home,"Network");}}
  Panel network=new Panel();
- Button netButton=new Button(),probe=new Button();
+ Button netButton=new SoftButton(),probe=new SoftButton();
  ComboBox game=new ComboBox(),destination=new ComboBox(),route=new ComboBox(),gateway=new ComboBox();
  Label note=new Label(),comparison=new Label(),netTitle=new Label();
  Label[] stats=new Label[4];
@@ -66,11 +66,11 @@ partial class Harekaze {
   for(int j=0;j<4;j++){
    int x=j*250;
    NetLabel(new[]{"Median ping","95th percentile","Jitter","No reply"}[j],x,111,239);
-   stats[j]=new Label{Font=new Font("Segoe UI Semibold",18),BackColor=panel,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(Px(9),0,0,0)};
+   stats[j]=new StatCard{Font=new Font("Segoe UI Semibold",18),BackColor=panel,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(Px(9),0,0,0)};
    Place(network,stats[j],x,135,235,54);
   }
   Place(network,netTitle,0,201,980,25);netTitle.ForeColor=mint;
-  Place(network,plot,0,229,985,118);plot.BackColor=panel;plot.Paint+=DrawPings;
+  Place(network,plot,0,229,985,118);ClipEdges(plot,9);plot.BackColor=panel;plot.Paint+=DrawPings;
   Place(network,comparison,0,359,1000,28);comparison.ForeColor=amber;
   Place(network,runs,0,392,985,211,AnchorStyles.Left|AnchorStyles.Top|AnchorStyles.Bottom);
   runs.BackgroundColor=bg;runs.ReadOnly=true;runs.RowHeadersVisible=false;runs.AllowUserToAddRows=false;runs.AllowUserToDeleteRows=false;
@@ -105,11 +105,11 @@ partial class Harekaze {
   return vals;
  }
  void RecordGame(RouteRun r){
-  using(var dialog=new Form{Text="Game ping   /   "+r.Game+"   /   "+r.Route,BackColor=bg,ForeColor=Color.White,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(550),Px(260))}){
+  using(var dialog=new DialogFrame{Text="Game ping   /   "+r.Game+"   /   "+r.Route,BackColor=bg,ForeColor=Color.White,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(550),Px(260))}){
    var input=new TextBox{Multiline=true,BackColor=panel,ForeColor=Color.White,ScrollBars=ScrollBars.Vertical,MaxLength=500};
    Place(dialog,new Label{Text="Read ping at regular intervals during play. Type 10–60 whole milliseconds separated by spaces or commas. Use the same server for each route."},16,18,515,65);
    Place(dialog,input,16,86,516,105);
-   var save=new Button{DialogResult=DialogResult.OK,Enabled=false};StyleButton(save,"Save readings",mint);Place(dialog,save,364,204,168,38);
+   var save=new SoftButton{DialogResult=DialogResult.OK,Enabled=false};StyleButton(save,"Save readings",mint);Place(dialog,save,364,204,168,38);
    var count=new Label{Text="Waiting for 10 readings",ForeColor=muted};Place(dialog,count,16,212,340,34);
    input.TextChanged+=delegate{var data=ParseReadings(input.Text);save.Enabled=data!=null;count.Text=data==null?"Enter 10–60 valid numbers":data.Length+" readings";};
    if(dialog.ShowDialog(this)!=DialogResult.OK)return;
@@ -151,6 +151,8 @@ partial class Harekaze {
  }
  void DrawPings(object sender,PaintEventArgs e){
   var g=e.Graphics;
+  g.Clear(bg);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+  using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(0,0,plot.Width-1,plot.Height-1),Px(10));
   if(shownRun==null){TextRenderer.DrawText(g,"Start a test or select a saved run",Font,plot.ClientRectangle,muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return;}
   int top=Math.Max(10,shownRun.Remote.Concat(shownRun.Local).DefaultIfEmpty(0).Max());
   int left=Px(88),w=plot.Width-left-Px(10),height=plot.Height-Px(24);
