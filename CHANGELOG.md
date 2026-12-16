@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v0.6.1
+
+- Added model-specific battery queries for Azoth 1A83, Delta II 1AFA and separate Omni 1ACE keyboard and mouse channels.
+- In Menu > Peripherals, wake devices and click Refresh. ROG live identifies a validated reply. Unpaired channels, sleeping devices and blocked reads can show no result.
+- Tested with simulated replies. Hardware confirmation pending. Beast X continues to use the display reader or manual entry.
+
 ## v0.6
 
 - Open **Menu > Peripherals** to review WLmouse and ASUS receiver presence, battery availability and recent readings. The same menu is available from the tray.

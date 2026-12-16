@@ -18,7 +18,7 @@ public class BatterySample {
 }
 partial class Harekaze {
  class Peripheral {
-  public string Key,Name;
+  public string Key,Name,Status;
   public int Count,Level=-1;
   public bool Readable;
  }
@@ -109,7 +109,20 @@ partial class Harekaze {
   if(scanning||testing)return;scanning=true;
   try{
    var found=new Dictionary<string,Peripheral>();
-   var report=await Task.Run(()=>Devices.Scan((k,t,i)=>Observe(found,k,t,i)));
+   var report=await Task.Run(()=>Devices.Scan((k,t,i)=>Observe(found,k,t,i),(id,path,title,info)=>{
+    var channel=Devices.MatchChannel(id,info);if(channel==null)return;
+    string key=id.Substring(0,17),state;
+    int pct=Devices.QueryBattery(path,channel,out state);
+    if(channel.Id==2||channel.Id==3){
+     string token=Devices.ReceiverKey(path);
+     key+="/"+token;
+     found[key]=new Peripheral{Key=key,Name=channel.Name+"  ·  "+token.Substring(0,4),Count=1,Readable=true};
+    }
+    var device=found[key];device.Status=state;
+    if(channel.Id!=2&&channel.Id!=3)device.Name=channel.Name;
+    if(pct>0)device.Level=pct;
+   }));
+   if(found.Keys.Any(k=>k.StartsWith("VID_0B05&PID_1ACE/")))found.Remove("VID_0B05&PID_1ACE");
    if(IsDisposed)return;
    if(!report.Contains("HID interfaces:"))throw new IOException();
    devices.Clear();
@@ -138,7 +151,7 @@ partial class Harekaze {
   foreach(var d in devices.Values.OrderByDescending(x=>x.Key==Beast).ThenBy(x=>x.Name)){
    var last=recent.LastOrDefault(x=>x.Key==d.Key);
    string value=d.Level>=0?d.Level+"%":last==null?"—":last.Level+"% (saved)";
-   int i=deviceList.Rows.Add(d.Name,d.Key.Substring(4,4)+":"+d.Key.Substring(13),value,d.Level>=0?"Live HID":last==null?(d.Readable?"Not reported":"Access limited"):last.Source+" · saved",d.Level>=0?DateTime.Now.ToString("HH:mm"):last==null?"—":last.When.ToString("dd/MM HH:mm"));
+   int i=deviceList.Rows.Add(d.Name,d.Key.Substring(4,4)+":"+d.Key.Substring(13,4),value,d.Level>=0?(d.Status=="ROG live"?"ROG live":"Live HID"):last==null?(d.Status??(d.Readable?"Not reported":"Access limited")):last.Source+" · saved",d.Level>=0?DateTime.Now.ToString("HH:mm"):last==null?"—":last.When.ToString("dd/MM HH:mm"));
    deviceList.Rows[i].Tag=d.Key;deviceList.Rows[i].Cells[0].ToolTipText=d.Count+" HID interfaces";
    if(d.Key==select)deviceList.CurrentCell=deviceList.Rows[i].Cells[0];
   }
@@ -175,7 +188,20 @@ partial class Harekaze {
   }catch(Exception){if(!owner.IsDisposed)help.Text="Could not read WLmouse. Keep its main window in front and unobstructed, or enter the percentage manually.";}
   finally{if(!owner.IsDisposed)readScreen.Enabled=true;}
  }
+ static void TestRog(){
+  foreach(var item in new[]{"1A83&MI_01","1AFA&MI_03&COL04","1ACE&MI_02&COL02","1ACE&MI_02&COL03"}){
+   bool mouse=item.EndsWith("COL03");
+   var ch=Devices.MatchChannel("VID_0B05&PID_"+item,"usage "+(mouse?"FF01":"FF00")+"/0001  input "+(item.StartsWith("1A83")?"65":"64")+"  feature 0");
+   if(ch==null)throw new Exception("ROG detection");
+   var reply=ch.Request();reply[mouse?5:6]=73;
+   if(ch.Parse(reply,reply.Length)!=73||ch.Parse(reply,4)!=-1)throw new Exception("ROG battery");
+   reply[5]=255;reply[6]=170;if(ch.Parse(reply,reply.Length)!=-1)throw new Exception("ROG refusal");
+   reply[5]=reply[6]=73;reply[2]=9;if(ch.Parse(reply,reply.Length)!=-1)throw new Exception("ROG echo");
+  }
+  if(Devices.MatchChannel("VID_0B05&PID_1ACE&MI_02&COL01","usage FF01/0001  input 64  feature 0")!=null)throw new Exception("Wrong collection");
+ }
  void TestPeripherals(){
+  TestRog();
   OpenPeripherals();
   Observe(devices,Beast,"","usage FF1C");Observe(devices,Beast,"","metadata unavailable");
   Observe(devices,"VID_0B05&PID_0000","ASUS test","usage 0006 Battery 37%");

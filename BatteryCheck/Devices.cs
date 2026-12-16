@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using System.Collections.Generic;
-class Devices {
+partial class Devices {
  [DllImport("cfgmgr32.dll",CharSet=CharSet.Unicode)]static extern int CM_Get_Device_Interface_List_SizeW(out int len,ref Guid id,string dev,int flags);
  [DllImport("cfgmgr32.dll",CharSet=CharSet.Unicode)]static extern int CM_Get_Device_Interface_ListW(ref Guid id,string dev,[Out]char[] chars,int count,int flags);
  [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]static extern SafeFileHandle CreateFile(string name,uint access,uint share,IntPtr sec,int open,uint flags,IntPtr t);
@@ -54,7 +54,7 @@ class Devices {
    }finally{HidD_FreePreparsedData(pp);}
   }
  }
- public static string Scan(Action<string,string,string> onDevice=null){
+ public static string Scan(Action<string,string,string> onDevice=null,Action<string,string,string,string> vendor=null){
   Guid id=new Guid("4d1e55b2-f16f-11cf-88cb-001111000030");int n;
   if(CM_Get_Device_Interface_List_SizeW(out n,ref id,null,0)!=0)return "Windows HID enumeration unavailable.";
   char[] b=new char[n];
@@ -72,6 +72,7 @@ class Devices {
      using(var handle=CreateFile(path,0,3,IntPtr.Zero,3,0,IntPtr.Zero))
       if(!handle.IsInvalid&&HidD_GetProductString(handle,product,product.Length))title=Encoding.Unicode.GetString(product).TrimEnd((char)0).Trim();
      onDevice(label.Substring(0,17),title,info);
+     if(vendor!=null)vendor(label,path,title,info);
     }
     rows.Add(family+" "+label+"\r\n  "+info);
    }catch(Exception e){rows.Add(label+" "+e.GetType().Name);}
