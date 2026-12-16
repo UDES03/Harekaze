@@ -1,5 +1,9 @@
 ﻿# Harekaze release notes
 
+## v0.9.8
+
+- Label mouse 31D2 as ROG Harpe Ace Mini in Peripherals and Harpe Ace on the taskbar. Existing pins and custom names are preserved.
+
 ## v0.9.7
 
 - Show Harpe Ace Mini for your Omni mouse channel 31D2 in Peripherals, battery alerts and the taskbar. Custom names still take priority.

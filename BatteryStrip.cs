@@ -58,7 +58,7 @@ partial class Harekaze {
  string PinName(string key){
   Peripheral d;
   if(names.ContainsKey(key))return names[key];
-  if(HarpeChannel(key)&&(!devices.TryGetValue(key,out d)||d.Name.StartsWith("Omni mouse")))return HarpeName;
+  if(HarpeChannel(key)&&(!devices.TryGetValue(key,out d)||d.Name.StartsWith("Omni mouse")))return HarpeShort;
   if(key==Beast)return "Beast X";
   if(key.Contains("1A83"))return "Azoth";
   if(key.Contains("1AFA"))return "Delta II";
@@ -155,7 +155,7 @@ partial class Harekaze {
   CheckHeader();
   const string mouse="VID_0B05&PID_1ACE/31D20000";
   devices[mouse]=new Peripheral{Key=mouse,Name="Omni mouse 31D2"};
-  if(PinName(mouse)!=HarpeName||pretty(devices[mouse])!=HarpeName)throw new Exception("Mouse alias");
+  if(PinName(mouse)!="Harpe Ace"||pretty(devices[mouse])!="ROG Harpe Ace Mini")throw new Exception("Mouse alias");
   names[mouse]="Custom";if(PinName(mouse)!="Custom"||pretty(devices[mouse])!="Custom")throw new Exception("Manual alias");
   names.Remove(mouse);devices.Remove(mouse);
   var key="VID_0B05&PID_0000";TogglePin(key);pins.Clear();LoadPins();
@@ -163,7 +163,7 @@ partial class Harekaze {
   if(deviceList.Rows.Cast<DataGridViewRow>().First(x=>(string)x.Tag==key).Cells[5].Value.ToString().IndexOf("Pinned")<0)throw new Exception("Star state");
   TogglePin(key);if(pins.Count!=0)throw new Exception("Unpin");
   using(var strip=new Strip()){
-   strip.SetData(new[]{HarpeName,"Azoth","Delta II"},new[]{14,100,63},6,15);
+   strip.SetData(new[]{HarpeShort,"Azoth","Delta II"},new[]{14,100,63},6,15);
    var target=Strip.Position(new Rectangle(0,1392,2560,48),new Rectangle(2200,1392,360,48),strip.Size,6);
    File.WriteAllText("test-data/placement.txt",strip.PlacementTest());
    if(target.Right!=2194||target.Top<1392)throw new Exception("Tray positioning");

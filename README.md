@@ -1,4 +1,4 @@
-﻿# Harekaze 0.9.7 | 晴風
+﻿# Harekaze 0.9.8 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
 
 ## Reliability
