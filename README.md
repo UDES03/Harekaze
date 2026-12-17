@@ -1,5 +1,10 @@
-﻿# Harekaze 1.1 Beta 17 | 晴風
+﻿# Harekaze 1.1 RC1 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
+
+## Release candidate checks
+The dashboard sensor timer stops when minimised or hidden unless an active overlay, tracked game or energy recording needs sensor samples. Other enabled features such as pinned batteries, connection checks and the dock have their own schedules. The previous valid display.xml is retained as display.xml.bak on replacement. If display.xml cannot be read, Harekaze tries that backup.
+
+The dock and gaming overlay recheck their placement after display layout changes. Rendering still uses the system DPI. Windows may scale the app on a secondary monitor with a different DPI.
 
 ## Navigation and sound
 The active dashboard tab is underlined. Use the Overlay switch to show or hide the gaming display and its adjacent arrow to choose a screen and corner. Pause and Reset chart sit inside Overview. Scan again and Folders appear on Storage.
@@ -45,6 +50,11 @@ Close older releases before starting this build. Launching a second copy of 0.9.
 The NVIDIA connection is reused between readings. Failed initialisation and loss of core GPU sensors trigger delayed retries. The tray and overlay keep the chosen sampling rate. Hidden analytics windows skip refreshes and the manual benchmark list is cached until its directory changes.
 
 After a second successful session save, games.xml.bak contains the prior checkpoint. If games.xml becomes unreadable, Harekaze tries the backup with tracking disabled. Review it before enabling tracking again. The next save preserves the damaged original under a timestamped name. If both copies are unreadable, session writes are blocked to protect them.
+
+## Release candidate checks
+The dashboard sensor timer stops when minimised or hidden unless an active overlay, tracked game or energy recording needs sensor samples. Other enabled features such as pinned batteries, connection checks and the dock have their own schedules. The previous valid display.xml is retained as display.xml.bak on replacement. If display.xml cannot be read, Harekaze tries that backup.
+
+The dock and gaming overlay recheck their placement after display layout changes. Rendering still uses the system DPI. Windows may scale the app on a secondary monitor with a different DPI.
 
 ## Navigation and sound
 The active dashboard tab is underlined. Use the Overlay switch to show or hide the gaming display and its adjacent arrow to choose a screen and corner. Pause and Reset chart sit inside Overview. Scan again and Folders appear on Storage.

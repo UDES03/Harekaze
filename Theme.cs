@@ -152,6 +152,25 @@ partial class Harekaze {
    }
   }
  }
+ static RectangleF Thumb(Size size,bool on){
+  float pad=(float)Math.Round(size.Height/7d);
+  float d=size.Height-2*pad;
+  return new RectangleF(on?size.Width-pad-d:pad,pad,d,d);
+ }
+ static void PaintSwitch(Graphics g,Size size,bool on,Color rail,Color knob){
+  var state=g.Save();
+  g.SmoothingMode=SmoothingMode.AntiAlias;g.PixelOffsetMode=PixelOffsetMode.Half;
+  using(var outline=new GraphicsPath())
+  using(var fill=new SolidBrush(rail))
+  using(var dot=new SolidBrush(knob)){
+   int h=size.Height;
+   outline.AddArc(0,0,h,h,90,180);
+   outline.AddArc(size.Width-h,0,h,h,270,180);
+   outline.CloseFigure();g.FillPath(fill,outline);
+   g.FillEllipse(dot,Thumb(size,on));
+  }
+  g.Restore(state);
+ }
  class SoftButton:Button {
   bool hover,pressed;
   public SoftButton(){
@@ -185,9 +204,7 @@ partial class Harekaze {
      TextRenderer.DrawText(g,Text,Font,ClientRectangle,accent?mint:colour,flags);
     }else if(role=="toggle"){
 
-     var track=new Rectangle(0,0,Width-1,Height-1);
-     using(var fill=new SolidBrush(accent?mint:Tint(bg,textInk,28)))Card(g,fill,track,track.Height/2);
-     using(var dot=new SolidBrush(accent?bg:Color.White))g.FillEllipse(dot,track.Left+Px(accent?22:3),track.Top+Px(3),Px(15),Px(15));
+     PaintSwitch(g,ClientSize,accent,accent?mint:Tint(bg,textInk,28),accent?bg:Color.White);
     }else{
      if(role=="menu"){
       using(var fill=new SolidBrush(hover?Tint(panel,mint,12):panel))Card(g,fill,new Rectangle(1,1,Width-2,Height-2),Px(10));

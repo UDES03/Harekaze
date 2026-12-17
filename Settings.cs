@@ -21,16 +21,35 @@ partial class Harekaze {
  static readonly XmlSerializer prefsXml=new XmlSerializer(typeof(Preferences));
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
- static Preferences ReadPrefs(){
-  try{if(File.Exists(ConfigPath))using(var file=File.OpenRead(ConfigPath)){
-   var value=(Preferences)prefsXml.Deserialize(file);value.Validate();return value;
+ static Preferences TryPrefs(string path){
+  try{if(File.Exists(path))using(var file=File.OpenRead(path)){
+   var value=(Preferences)prefsXml.Deserialize(file);if(value!=null)value.Validate();return value;
   }}catch(InvalidOperationException){}catch(IOException){}catch(UnauthorizedAccessException){}
-  return new Preferences();
+  return null;
+ }
+ static Preferences ReadPrefs(){
+  return TryPrefs(ConfigPath)??TryPrefs(ConfigPath+".bak")??new Preferences();
  }
  static void WritePrefs(Preferences v){
   v.Validate();Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath));
   using(var f=File.Create(ConfigPath+".tmp"))prefsXml.Serialize(f,v);
-  if(File.Exists(ConfigPath))File.Replace(ConfigPath+".tmp",ConfigPath,null);else File.Move(ConfigPath+".tmp",ConfigPath);
+  if(File.Exists(ConfigPath))File.Replace(ConfigPath+".tmp",ConfigPath,TryPrefs(ConfigPath)==null?null:ConfigPath+".bak");
+  else File.Move(ConfigPath+".tmp",ConfigPath);
+ }
+ static void TestUpgrade(){
+  var dir=home;home=Path.Combine(dir,"Upgrade");
+  try{
+   Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath));
+   File.WriteAllText(ConfigPath,"<Preferences><Accent>2</Accent><Aero>true</Aero><AutoBattery>true</AutoBattery></Preferences>");
+   var old=ReadPrefs();
+   if(old.Accent!=2||!old.Aero||!old.AutoBattery||old.Seconds!=2||old.Opacity!=94)throw new Exception("Legacy preferences");
+   old.CloseAction=1;WritePrefs(old);WritePrefs(new Preferences());
+   File.WriteAllText(ConfigPath,"<damaged");
+   var restored=ReadPrefs();
+   if(restored.CloseAction!=1||restored.Accent!=2)throw new Exception("Preference backup");
+   WritePrefs(restored);
+   if(TryPrefs(ConfigPath+".bak")==null||TryPrefs(ConfigPath)==null)throw new Exception("Preference repair");
+  }finally{home=dir;}
  }
  static readonly Color[] glassAccents={Color.FromArgb(114,211,255),Color.FromArgb(199,175,255),Color.FromArgb(112,226,193),Color.FromArgb(255,169,151)};
  static readonly Color[] glassBases={Color.FromArgb(7,19,33),Color.FromArgb(20,16,36),Color.FromArgb(6,22,24),Color.FromArgb(31,16,23)};

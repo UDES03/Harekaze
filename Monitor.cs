@@ -111,6 +111,7 @@ partial class Harekaze {
   pause.Click+=delegate{Sampling(!running);};
   reset.Click+=delegate{points.Clear();RefreshDisplay();};
   timer.Tick+=delegate{Poll();};
+  VisibleChanged+=delegate{SyncSensors();};Resize+=delegate{SyncSensors();};hud.VisibleChanged+=delegate{SyncSensors();};
   Disposed+=delegate{running=false;timer.Dispose();};
   SetupOverlay(test);
   if(!test)Shown+=delegate{Switch(true,false);};
@@ -125,14 +126,23 @@ partial class Harekaze {
   if(!test && !hud.Visible)Sampling(show);
   if(!show&&!test&&!started){started=true;if(history.Count==0)Run();else ReadSpace();}
  }
+ bool NeedsSensors(){
+  return playing.Count>0||recording||(running&&(hud.Visible||(!hiddenInTray&&Visible&&WindowState!=FormWindowState.Minimized)));
+ }
+ void SyncSensors(){
+  if(IsDisposed||Disposing)return;
+  bool needed=NeedsSensors();
+  if(timer.Enabled&&!needed)FreeGlass();
+  timer.Enabled=needed;
+ }
  void Sampling(bool on){
   if(!on&&recording)return;
-  generation++;running=on;timer.Enabled=on||playing.Count>0;StyleButton(pause,on?"Pause":"Resume",on?panel:mint);
+  generation++;running=on;SyncSensors();StyleButton(pause,on?"Pause":"Resume",on?panel:mint);
   if(on&&!busy){Sensors.Reset();Poll();}
   RefreshDisplay();
  }
  async void Poll(){
-  if((hiddenInTray&&!hud.Visible&&!recording&&playing.Count==0)||busy||(!running&&playing.Count==0))return;
+  if(busy||!NeedsSensors())return;
   busy=true;int id=generation;
   try{
    var r=await Task.Run(()=>Sensors.Read());

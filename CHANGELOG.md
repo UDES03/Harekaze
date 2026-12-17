@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.1
+
+- Centre the Overlay switch thumb using the actual control dimensions. Test both positions from 100% through 250% scaling.
+- Stop unused sensor timer wake-ups while hidden or minimised and release the unused Aero chart cache. Keep monitoring during active games, overlays and energy recordings.
+- Reposition the dock and gaming overlay on display changes. Retain the preferred overlay screen when it is temporarily disconnected.
+- Fall back to the previous valid display settings after a damaged save. Added legacy settings, recovery and placement tests.
+
 ## v1.1.0-beta.17
 
 - Separated the Overlay label from the clickable switch and corrected mixer label overlap.

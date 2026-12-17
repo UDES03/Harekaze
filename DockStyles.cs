@@ -139,6 +139,11 @@ partial class Harekaze {
   static Point Limit(Point p,Rectangle r,int w,int h){
    return new Point(Math.Max(r.Left,Math.Min(r.Right-w,p.X)),Math.Max(r.Top,Math.Min(r.Bottom-h,p.Y)));
   }
+  public void DisplayChanged(){
+   if(!Visible||moving||IsDisposed)return;
+   var screen=Screen.FromPoint(custom||mode!=0?centre:Cursor.Position);
+   LayoutBar(screen.WorkingArea);RenderLayer();
+  }
   void LayoutBar(Rectangle work){
    slot=SlotWidth(work);
    Bounds=Target(work,circle);

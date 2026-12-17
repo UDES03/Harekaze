@@ -142,7 +142,7 @@ partial class Harekaze {
   }
   if(changed||playing.Count>0&&now-lastSaved>=30000||sessionNotice!=""&&!bookLocked)SaveBook();
   if(closingSession)return;
-  timer.Enabled=running||playing.Count>0;
+  SyncSensors();
   sessionMenu.Text=playing.Count==0?"Game sessions":"Playing   /   "+String.Join(", ",playing.Keys).Replace("&","&&");
   if(journal!=null&&!journal.IsDisposed&&journal.Visible&&journal.WindowState!=FormWindowState.Minimized&&(changed||playing.Count>0||sessionNotice!=""))RenderJournal();
  }

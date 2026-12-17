@@ -121,8 +121,8 @@ partial class Harekaze {
  }
  void TestTray(){
   toTray.Checked=true;WindowState=FormWindowState.Minimized;
-  if(!hiddenInTray||Visible)throw new Exception("Tray hide");
-  RestoreWindow();if(!Visible||hiddenInTray)throw new Exception("Tray restore");
+  if(!hiddenInTray||Visible||timer.Enabled)throw new Exception("Tray hide");
+  RestoreWindow();if(!Visible||hiddenInTray||!timer.Enabled)throw new Exception("Tray restore");
   using(var dialog=new CloseChoice(this)){
    dialog.StartPosition=FormStartPosition.Manual;dialog.Location=new Point(-30000,-30000);dialog.Show(this);
    using(var img=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(img,new Rectangle(Point.Empty,img.Size));img.Save("test-data/close.png");}

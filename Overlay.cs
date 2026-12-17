@@ -123,11 +123,14 @@ partial class Harekaze {
  }
  IntPtr hotWindow;
  Screen TargetScreen(){return Screen.AllScreens.FirstOrDefault(s=>s.DeviceName==target)??Screen.FromControl(this);}
+ static Point HudLocation(Rectangle rect,Size size,int index,int margin){
+  int dx=Math.Max(0,rect.Width-size.Width),dy=Math.Max(0,rect.Height-size.Height);
+  int x=Math.Min(dx/2,margin),y=Math.Min(dy/2,margin);
+  return new Point(rect.Left+(index==1||index==2?dx-x:x),rect.Top+(index>1?dy-y:y));
+ }
  void PositionHud(bool save){
-  var screen=TargetScreen();target=screen.DeviceName;
-  var rect=screen.WorkingArea;
-  hud.Location=testing?new Point(-25000,-25000):new Point(corner==1||corner==2?rect.Right-hud.Width-16:rect.Left+16,
-   corner>1?rect.Bottom-hud.Height-16:rect.Top+16);
+  var screen=TargetScreen();if(save||target=="")target=screen.DeviceName;
+  hud.Location=testing?new Point(-25000,-25000):HudLocation(screen.WorkingArea,hud.Size,corner,Px(16));
   if(save&&!testing)try{
    Directory.CreateDirectory(home);File.WriteAllLines(settings,new[]{target,corner.ToString()});
   }catch(IOException){}catch(UnauthorizedAccessException){}
@@ -142,9 +145,9 @@ partial class Harekaze {
   RefreshDisplay();
  }
  void RefreshDisplay(){
-  monitor.Invalidate();
+  if(monitor.Visible&&WindowState!=FormWindowState.Minimized)monitor.Invalidate();
   if(hud.IsDisposed)return;
-  hud.Sample=points.LastOrDefault();hud.ActiveSample=running;hud.Invalidate();
+  hud.Sample=points.LastOrDefault();hud.ActiveSample=running;if(hud.Visible)hud.Invalidate();
   string t=hud.Visible?"Overlay on":"Overlay";
   if(overlayButton.Text!=t){StyleButton(overlayButton,t,hud.Visible?mint:panel);overlayButton.AccessibleName=hud.Visible?"Overlay on":"Overlay off";}
  }
@@ -160,11 +163,33 @@ partial class Harekaze {
    if(m.WParam.ToInt32()==ShowKey){ToggleOverlay();return;}
    if(m.WParam.ToInt32()==MoveKey){corner=(corner+1)%4;PositionHud(true);return;}
   }
-  if(m.Msg==0x7e&&hud!=null&&hud.Visible)PositionHud(false);
+  if((m.Msg==0x7e||(m.Msg==0x1a&&m.WParam.ToInt64()==47))&&!testing&&!IsDisposed&&IsHandleCreated){
+   BeginInvoke((Action)delegate{if(IsDisposed||Disposing)return;if(hud.Visible)PositionHud(false);if(launcher!=null)launcher.DisplayChanged();});
+  }
   base.WndProc(ref m);
  }
  void TestOverlay(){
   if(GetChildAtPoint(new Point(overlayButton.Left-Px(30),overlayButton.Top+Px(10))) is Button||overlayButton.Width!=Px(40))throw new Exception("Overlay label hit area");
+  TestUpgrade();
+  using(var image=new Bitmap(260,300)){
+   using(var g=Graphics.FromImage(image)){
+    g.Clear(bg);int y=5;
+    foreach(int dpi in new[]{96,120,144,168,192,240}){
+     var size=new Size((int)Math.Round(40*dpi/96d),(int)Math.Round(21*dpi/96d));
+     var left=Thumb(size,false);var right=Thumb(size,true);
+     if(left.Left!=size.Width-right.Right||left.Top!=size.Height-left.Bottom||right.Top!=size.Width-right.Right)throw new Exception("Switch centring");
+     foreach(int index in new[]{0,1,2,3}){
+      var area=new Rectangle(-1920,-120,1920,1040);
+      var hudSize=new Size(320*dpi/96,100*dpi/96);
+      if(!area.Contains(new Rectangle(HudLocation(area,hudSize,index,16*dpi/96),hudSize)))throw new Exception("Overlay bounds");
+     }
+     g.TranslateTransform(10,y);PaintSwitch(g,size,false,Tint(bg,textInk,28),Color.White);
+     g.TranslateTransform(120,0);PaintSwitch(g,size,true,Color.FromArgb(166,51,77),Color.White);
+     g.ResetTransform();y+=size.Height+12;
+    }
+   }
+   image.Save("test-data/switch-scales.png");
+  }
   TestAutoOverlay();
   ToggleOverlay();
   if(!hud.Visible||!hud.TopMost||(WindowStyle(hud.Handle,-20)&HudFlags)!=HudFlags)throw new Exception("Overlay styles");

@@ -68,7 +68,7 @@ partial class Harekaze {
   current=new PowerSession{Game=workload.Text.Trim(),Profile=profile.Text.Trim(),Start=DateTime.Now};
   recording=true;prevSeconds=-1;elapsed.Restart();pause.Enabled=profile.Enabled=workload.Enabled=false;
   tray.Text="Harekaze  /  Recording GPU power";record.Text="Stop and save";totals.Text="Waiting for GPU power readings…";insight.Text="Recording    /    Minimise while playing. Reopen via Menu to stop before exiting Harekaze.";
-  if(!running)Sampling(true);
+  if(!running)Sampling(true);else SyncSensors();
  }
  void AddEnergy(Reading r){
   double t=elapsed.Elapsed.TotalSeconds;
@@ -79,7 +79,7 @@ partial class Harekaze {
  }
  void FinishEnergy(){
   recording=false;tray.Text="Harekaze";elapsed.Stop();pause.Enabled=profile.Enabled=workload.Enabled=true;record.Text="Start session";
-  if(!hardwareActive&&!hud.Visible)Sampling(false);
+  if(!hardwareActive&&!hud.Visible)Sampling(false);else SyncSensors();
   current.Fps=(double)fps.Value;fps.Value=0;
   if(current.Seconds<5||current.Mean<=0){insight.Text="No session saved. Allow at least 10 seconds with available GPU power.";return;}
   try{
