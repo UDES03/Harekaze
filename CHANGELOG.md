@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.7
+
+- List pinned peripherals immediately and display saved percentages separately from live readings.
+- Read receivers independently. Limit the wait for a device to 3.5 seconds and avoid duplicate requests while an earlier call is blocked.
+- Preserve responsive devices during timeouts and add a stalled-receiver regression test.
+
 ## v1.1.0-beta.6
 
 - Refined the Light dock with antialiased regular-weight labels, lighter icon strokes and a pastel background.

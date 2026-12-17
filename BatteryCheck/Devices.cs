@@ -54,7 +54,18 @@ partial class Devices {
    }finally{HidD_FreePreparsedData(pp);}
   }
  }
- public static string Scan(Action<string,string,string> onDevice=null,Action<string,string,string,string> vendor=null){
+ internal static void InspectOne(string path,string label,Action<string,string,string> onDevice,Action<string,string,string,string> vendor){
+  var info=Inspect(path,label);
+  string title="";
+  if(!label.StartsWith("VID_0B05&PID_1ACE")&&!label.StartsWith("VID_36A7&PID_A887")){
+   var product=new byte[256];
+   using(var handle=CreateFile(path,0,3,IntPtr.Zero,3,0,IntPtr.Zero))
+    if(!handle.IsInvalid&&HidD_GetProductString(handle,product,product.Length))title=Encoding.Unicode.GetString(product).TrimEnd((char)0).Trim();
+  }
+  onDevice(label.Substring(0,17),title,info);
+  vendor(label,path,title,info);
+ }
+ public static string Scan(Action<string,string,string> onDevice=null,Action<string,string,string,string> vendor=null,Action<string,string> listOnly=null){
   Guid id=new Guid("4d1e55b2-f16f-11cf-88cb-001111000030");int n;
   if(CM_Get_Device_Interface_List_SizeW(out n,ref id,null,0)!=0)return "Windows HID enumeration unavailable.";
   char[] b=new char[n];
@@ -64,6 +75,7 @@ partial class Devices {
    var m=Regex.Match(path.ToUpperInvariant(),@"#(VID_(?:36A7|0B05)&PID_[A-F0-9]{4}(?:&MI_[A-F0-9]{2})?(?:&COL[A-F0-9]{2})?)#");
    if(!m.Success)continue;
    string label=m.Groups[1].Value;
+   if(listOnly!=null){listOnly(label,path);continue;}
    string family=label.Contains("36A7")?"WLmouse":"ASUS";
    try{
     var info=Inspect(path,label);

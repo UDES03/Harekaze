@@ -161,16 +161,51 @@ partial class Harekaze {
   var m=Regex.Match(info,@"Battery (\d{1,3})%");
   if(m.Success&&int.Parse(m.Groups[1].Value)<=100)d.Level=int.Parse(m.Groups[1].Value);
  }
- async void ScanDevices(bool manualRefresh=false){
-  if(testing||IsDisposed)return;
-  if(scanning){
-   if(manualRefresh){refreshPending=true;ScanNote("Scanning · refresh queued");}
-   return;
+ static Dictionary<string,List<Tuple<string,string>>> ListInterfaces(){
+  var groups=new Dictionary<string,List<Tuple<string,string>>>();
+  string report=Devices.Scan(null,null,(id,path)=>{
+   string key=id.Substring(0,17);
+   if(key=="VID_0B05&PID_1ACE"&&(id.EndsWith("&MI_02&COL02")||id.EndsWith("&MI_02&COL03")))key+="/"+Devices.ReceiverKey(path);
+   List<Tuple<string,string>> group;
+   if(!groups.TryGetValue(key,out group))groups[key]=group=new List<Tuple<string,string>>();
+   group.Add(Tuple.Create(id,path));
+  });
+  if(!report.Contains("HID interfaces:"))throw new IOException();
+  if(groups.Keys.Any(k=>k.StartsWith("VID_0B05&PID_1ACE/")))groups.Remove("VID_0B05&PID_1ACE");
+  return groups;
+ }
+ Task<Dictionary<string,List<Tuple<string,string>>>> listing;
+ readonly Dictionary<string,Task<Peripheral>> readers=new Dictionary<string,Task<Peripheral>>();
+ Peripheral Pending(string key,string message){
+  return new Peripheral{Key=key,Name=HarpeChannel(key)?HarpeName:PinName(key),Status=message};
+ }
+ void SeedPins(){
+  foreach(var key in pins)if(!devices.ContainsKey(key))devices[key]=Pending(key,"Checking");
+ }
+ async Task<Peripheral> ReadGroup(string key,List<Tuple<string,string>> group){
+  return await BoundedRead(key,()=>Probe(key,group),3500);
+ }
+ async Task<Peripheral> BoundedRead(string key,Func<Peripheral> read,int timeout){
+  Task<Peripheral> work;
+  if(readers.TryGetValue(key,out work)&&!work.IsCompleted)return Pending(key,"Timed out");
+  // A stalled native call owns only its own results. Never queue a second call behind it.
+  work=Task.Run(()=>{try{return read();}catch(Exception){return null;}});
+  readers[key]=work;
+  if(await Task.WhenAny(work,Task.Delay(timeout))!=work){
+   TraceRun("Battery timeout "+key.Substring(0,Math.Min(17,key.Length))+(HarpeChannel(key)?" Harpe":""));
+   return Pending(key,"Timed out");
   }
-  scanning=true;ScanNote("Checking batteries…");
-  try{
-   var found=new Dictionary<string,Peripheral>();
-   var report=await Task.Run(()=>Devices.Scan((k,t,i)=>Observe(found,k,t,i),(id,path,title,info)=>{
+  readers.Remove(key);
+  return await work??Pending(key,"Read failed");
+ }
+ static Peripheral Probe(string target,List<Tuple<string,string>> group){
+  var found=new Dictionary<string,Peripheral>();
+  string required=target==Beast?"&MI_00&COL05":target=="VID_0B05&PID_1A83"?"&MI_01":target=="VID_0B05&PID_1AFA"?"&MI_03&COL04":null;
+  bool narrow=required!=null&&group.Any(x=>x.Item1.EndsWith(required));
+  foreach(var item in group){
+   if(narrow&&!item.Item1.EndsWith(required))continue;
+   try{
+    Devices.InspectOne(item.Item2,item.Item1,(k,t,i)=>Observe(found,k,t,i),(id,path,title,info)=>{
     if(id=="VID_36A7&PID_A887&MI_00&COL05"){
      string result;
      int value=Devices.ReadBeast(path,out result);
@@ -202,23 +237,57 @@ partial class Harekaze {
     if(pct>0)device.ReadAt=DateTime.Now;
     if(channel.Id!=2&&channel.Id!=3)device.Name=channel.Name;
     if(pct>0)device.Level=pct;
-   }));
-   if(found.Keys.Any(k=>k.StartsWith("VID_0B05&PID_1ACE/")))found.Remove("VID_0B05&PID_1ACE");
-   if(IsDisposed)return;
-   if(!report.Contains("HID interfaces:"))throw new IOException();
-   devices.Clear();
-   foreach(var d in found.Values){
-    devices[d.Key]=d;
-    if(d.Level<0)continue;
-    if(d.ReadAt==default(DateTime))d.ReadAt=DateTime.Now;
-    Remember(d.Key,d.Level,"Live HID");
-    if(d.Level>threshold+5)warned.Remove(d.Key);
-    if(threshold>0&&d.Level<=threshold&&tray.Visible&&warned.Add(d.Key))tray.ShowBalloonTip(5000,"Low battery",pretty(d)+"   "+d.Level+"%",ToolTipIcon.Warning);
+    });
+   }catch(Exception){continue;}
+  }
+  Peripheral deviceResult;
+  return found.TryGetValue(target,out deviceResult)?deviceResult:null;
+ }
+ async void ScanDevices(bool manualRefresh=false){
+  if(testing||IsDisposed)return;
+  if(scanning){
+   if(manualRefresh){refreshPending=true;ScanNote("Scanning · refresh queued");}
+   return;
+  }
+  scanning=true;ScanNote("Checking batteries…");
+  try{
+   SeedPins();RenderDevices(SelectedKey());
+   if(listing==null||listing.IsCompleted)listing=Task.Run(()=>ListInterfaces());
+   if(await Task.WhenAny(listing,Task.Delay(2500))!=listing)throw new TimeoutException();
+   var groups=await listing;
+   if(IsDisposed||!deviceTimer.Enabled)return;
+   foreach(var key in devices.Keys.Except(groups.Keys).ToArray()){
+    if(pins.Contains(key)){devices[key].Level=-1;devices[key].Status="Not detected";}
+    else devices.Remove(key);
    }
-   ScanNote("Checked "+DateTime.Now.ToString("HH:mm:ss"));
+   foreach(var key in groups.Keys)if(!devices.ContainsKey(key))devices[key]=Pending(key,"Checking");
    RenderDevices(SelectedKey());
-  }catch(Exception){if(!IsDisposed){ScanNote("Scan failed");devices.Clear();RenderDevices(null);if(help!=null&&!help.IsDisposed)help.Text="Device check unavailable. Click Refresh to retry.";}}
-  finally{
+   var jobs=groups.Select(g=>ReadGroup(g.Key,g.Value)).ToList();
+   int missed=0;
+   while(jobs.Count>0){
+    var done=await Task.WhenAny(jobs);jobs.Remove(done);
+    var d=await done;
+    if(IsDisposed||!deviceTimer.Enabled)return;
+    devices[d.Key]=d;
+    if(d.Status=="Timed out"||d.Status=="Read failed")missed++;
+    if(d.Level>=0){
+     if(d.ReadAt==default(DateTime))d.ReadAt=DateTime.Now;
+     Remember(d.Key,d.Level,"Live HID");
+     if(d.Level>threshold+5)warned.Remove(d.Key);
+     if(threshold>0&&d.Level<=threshold&&tray.Visible&&warned.Add(d.Key))tray.ShowBalloonTip(5000,"Low battery",pretty(d)+"   "+d.Level+"%",ToolTipIcon.Warning);
+    }
+    RenderDevices(SelectedKey());
+   }
+   ScanNote((missed>0?missed+" incomplete · ":"Checked ")+DateTime.Now.ToString("HH:mm:ss"));
+  }catch(Exception e){
+   if(!IsDisposed){
+    TraceRun("Battery scan failed: "+e.GetType().Name);
+    ScanNote("Scan failed · retry");
+    foreach(var d in devices.Values){d.Level=-1;d.Status="Scan failed";}
+    RenderDevices(SelectedKey());
+   }
+  }
+ finally{
    scanning=false;
    if(refreshPending&&!IsDisposed){refreshPending=false;ScanDevices();}
   }
@@ -239,7 +308,7 @@ partial class Harekaze {
    var last=recent.LastOrDefault(x=>x.Key==d.Key);
    string value=d.Level>=0?d.Level+"%":last==null?"—":last.Level+"% (saved)";
    int i=deviceList.Rows.Add(pretty(d),d.Key.Substring(4,4)+":"+d.Key.Substring(13,4),value,d.Level>=0?(d.Status=="ROG live"?"ROG live":"Live HID"):last==null?(d.Status??(d.Readable?"Not reported":"Access limited")):last.Source+" · saved",d.Level>=0?d.ReadAt.ToString("HH:mm:ss"):last==null?"—":last.When.ToString("dd/MM HH:mm"));
-   if((d.Key==Beast||HarpeChannel(d.Key))&&d.Status!=null)deviceList.Rows[i].Cells[3].Value=d.Status;
+   if(d.Status!=null&&(d.Level<0||d.Key==Beast||HarpeChannel(d.Key)))deviceList.Rows[i].Cells[3].Value=d.Status;
    var star=deviceList.Rows[i].Cells[5];star.Value=pins.Contains(d.Key)?"★  Pinned":"☆  Pin";
    star.Style.ForeColor=star.Style.SelectionForeColor=pins.Contains(d.Key)?mint:muted;
    deviceList.Rows[i].Tag=d.Key;deviceList.Rows[i].Cells[0].ToolTipText=d.Count+" HID interfaces";
@@ -291,7 +360,23 @@ partial class Harekaze {
   }
   if(Devices.MatchChannel("VID_0B05&PID_1ACE&MI_02&COL01","usage FF01/0001  input 64  feature 0")!=null)throw new Exception("Wrong collection");
  }
+ void TestBoundedBattery(){
+  using(var gate=new System.Threading.ManualResetEventSlim(false)){
+   var slow=BoundedRead("slow",()=>{gate.Wait(5000);return new Peripheral{Level=8};},100);
+   var fast=BoundedRead("fast",()=>new Peripheral{Level=61},2000);
+   var clock=Stopwatch.StartNew();
+   while((!fast.IsCompleted||!slow.IsCompleted)&&clock.ElapsedMilliseconds<3000){
+    Application.DoEvents();System.Threading.Thread.Sleep(5);
+   }
+   try{
+    if(!fast.IsCompleted||fast.Result.Level!=61||!slow.IsCompleted||slow.Result.Status!="Timed out")throw new Exception("Battery isolation");
+    var retry=BoundedRead("slow",()=>new Peripheral(),100);
+    if(!retry.IsCompleted||retry.Result.Status!="Timed out")throw new Exception("Duplicate scan");
+   }finally{gate.Set();readers["slow"].Wait(2000);readers.Remove("slow");}
+  }
+ }
  void TestPeripherals(){
+  TestBoundedBattery();
   TestRog();
   OpenPeripherals();
   Observe(devices,Beast,"","usage FF1C");Observe(devices,Beast,"","metadata unavailable");
