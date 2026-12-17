@@ -87,7 +87,7 @@ partial class Harekaze {
    var cell=row.Cells[3];
    if(cell.HasStyle)cell.Style.ForeColor=ReplaceTone(cell.Style.ForeColor,old);
   }
-  UpdateStrip();RefreshDisplay();
+  UpdateStrip();RefreshDisplay();if(launcher!=null)launcher.RefreshSkin();
  }
  void SetupPreferences(){
   if(!testing)SetPreferences(ReadPrefs());

@@ -16,21 +16,22 @@ partial class Harekaze {
   var toggle=new ToolStripMenuItem("Enable dock"){CheckOnClick=true,Checked=DockEnabled};
   var show=trayMenu.Items.Add("Show dock",null,delegate{launcher.Toggle();});
   trayMenu.Items.Add(toggle);
+  trayMenu.Items.Add("Dock settings",null,delegate{BeginInvoke((Action)launcher.Configure);});
   toggle.Click+=delegate{
    launcher.EnableDock(toggle.Checked);
    toggle.Checked=DockEnabled;
    UpdateGameWatch();
-   if(DockEnabled)launcher.Reveal();
+   if(DockEnabled)launcher.ResumeMode(true);
   };
   trayMenu.Opening+=delegate{
    show.Enabled=DockEnabled&&!launcher.InGame;
-   show.Text=launcher.InGame&&DockEnabled?"Dock paused in game":launcher.Bound?"Show dock    Ctrl + Alt + F9":"Show dock";
+   show.Text=launcher.InGame&&DockEnabled?"Dock paused in game":(launcher.Suspended?"Resume dock":"Hide dock")+(launcher.Bound?"    Ctrl + Alt + F9":"");
   };
   Shown+=delegate{if(!testing)launcher.Bind();};
   HandleDestroyed+=delegate{launcher.Unbind();};
   Disposed+=delegate{launcher.Dispose();};
  }
- sealed class LaunchBar:Form {
+ sealed partial class LaunchBar:Form {
   static readonly string[] defaults={"@Hardware","@Batteries","@Overlay","@Explorer","@Sound"};
   readonly Harekaze app;
   readonly string path;
@@ -50,11 +51,11 @@ partial class Harekaze {
   public LaunchBar(Harekaze owner){
    app=owner;path=Path.Combine(home,"dock.txt");
    FormBorderStyle=FormBorderStyle.None;TopMost=true;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;
-   AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;AllowDrop=true;ClipEdges(this,16);ThemeMenu(menu);
+   AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;AllowDrop=true;ThemeMenu(menu);
    try{
     if(File.Exists(path)){
      var lines=File.ReadAllLines(path);
-     EnabledDock=lines.FirstOrDefault()=="on";
+     EnabledDock=lines.FirstOrDefault()=="on";ReadPosition(lines.Skip(1).FirstOrDefault());
      entries.AddRange(lines.Skip(1).Where(Valid).Distinct(StringComparer.OrdinalIgnoreCase).Take(12));
     }else entries.AddRange(defaults);
    }catch(Exception){entries.AddRange(defaults);TraceRun("Could not read dock configuration");}
@@ -68,45 +69,20 @@ partial class Harekaze {
    if(!EnabledDock||app.testing||Bound)return;
    if(RegisterHotKey(app.Handle,DockKey,0x4003,(uint)Keys.F9))keyHandle=app.Handle;
    else TraceRun("Dock shortcut unavailable");
-   tick.Start();
+   ResumeMode(false);
   }
   public void Unbind(){if(Bound)UnregisterHotKey(keyHandle,DockKey);keyHandle=IntPtr.Zero;tick.Stop();}
   public void EnableDock(bool on){
    bool old=EnabledDock;EnabledDock=on;
    if(!Save()){EnabledDock=old;return;}
-   if(on)Bind();else{Unbind();Dismiss();InGame=false;}
+   Suspended=false;if(on)Bind();else{Unbind();Dismiss();InGame=false;}
   }
   public void Game(bool found){
+   if(InGame==(found&&EnabledDock))return;
    InGame=found&&EnabledDock;
-   if(InGame){tick.Stop();Dismiss();}else if(EnabledDock&&!app.testing)tick.Start();
+   if(InGame){tick.Stop();Dismiss();}else if(!app.testing)ResumeMode(false);
   }
-  void Dismiss(){menu.Close();Hide();hover=down=-1;edgeSince=-1;tip.RemoveAll();}
-  public void Toggle(){if(busy)return;if(Visible)Dismiss();else Reveal();}
-  public static bool AtEdge(Rectangle r,Point p){return p.Y>=r.Top&&p.Y<r.Top+Px(3)&&Math.Abs(p.X-(r.Left+r.Width/2))<=Px(110);}
-  void CheckEdge(){
-   if(busy||menu.Visible||InGame||!EnabledDock)return;
-   var p=Cursor.Position;long now=clock.ElapsedMilliseconds;
-   if(Visible){
-    if(Rectangle.Inflate(Bounds,Px(12),Px(26)).Contains(p)||Capture)hideAt=now+650;
-    else if(now>hideAt)Dismiss();
-   }else if(p==lastPoint&&edgeSince<0)return;
-   else if(AtEdge(Screen.FromPoint(p).Bounds,p)){
-    if(edgeSince<0)edgeSince=now;
-    if(now-edgeSince>=300)Reveal();
-   }else edgeSince=-1;
-   lastPoint=p;
-  }
-  void LayoutBar(Rectangle work){
-   slot=Math.Min(Px(85),(work.Width-Px(36))/(entries.Count+1));
-   ClientSize=new Size(slot*(entries.Count+1)+Px(20),Px(94));
-   Location=new Point(work.Left+(work.Width-Width)/2,work.Top+Px(9));
-  }
-  public void Reveal(){
-   if(!EnabledDock||InGame||busy||app.IsDisposed)return;
-   LayoutBar(Screen.FromPoint(Cursor.Position).WorkingArea);
-   hideAt=clock.ElapsedMilliseconds+3200;
-   if(!Visible)Show();Invalidate();
-  }
+  void Dismiss(){moving=false;Capture=false;menu.Close();Hide();hover=down=-1;edgeSince=-1;tip.RemoveAll();}
   static bool Web(string s){
    Uri url;return Uri.TryCreate(s,UriKind.Absolute,out url)&&(url.Scheme=="https"||url.Scheme=="http")&&!string.IsNullOrEmpty(url.Host);
   }
@@ -124,7 +100,7 @@ partial class Harekaze {
   bool Save(){
    try{
     Directory.CreateDirectory(home);
-    File.WriteAllLines(path+".tmp",new[]{EnabledDock?"on":"off"}.Concat(entries));
+    File.WriteAllLines(path+".tmp",new[]{EnabledDock?"on":"off",PositionLine()}.Concat(entries));
     if(File.Exists(path))File.Replace(path+".tmp",path,null);else File.Move(path+".tmp",path);
     return true;
    }catch(Exception){MessageBox.Show("Couldn't save the dock layout.","Harekaze");return false;}
@@ -133,7 +109,7 @@ partial class Harekaze {
    var old=entries.ToArray();update();
    if(!Save()){entries.Clear();entries.AddRange(old);}
    foreach(var icon in icons.Values)if(icon!=null)icon.Dispose();icons.Clear();
-   hover=-1;tip.RemoveAll();if(Visible)Reveal();Invalidate();
+   hover=-1;tip.RemoveAll();if(Visible)Reveal();RefreshSkin();
   }
   void AddItems(IEnumerable<string> paths){
    var items=paths.Where(Valid).Where(s=>!s.StartsWith("@")).Distinct(StringComparer.OrdinalIgnoreCase).Except(entries,StringComparer.OrdinalIgnoreCase).ToArray();
@@ -172,15 +148,16 @@ partial class Harekaze {
    menu.Items.Add("Add folder…",null,delegate{Pick(1);});
    menu.Items.Add("Add website…",null,delegate{Pick(2);});
    menu.Items.Add("Restore missing defaults",null,delegate{Change(()=>entries.AddRange(defaults.Except(entries).Take(12-entries.Count).ToArray()));}).Enabled=entries.Count<12&&defaults.Except(entries).Any();
+   menu.Items.Add("Dock settings",null,delegate{BeginInvoke((Action)Configure);});
    menu.Show(Cursor.Position);
   }
   void RunItem(string s){
-   Dismiss();
+   if(mode==0)Dismiss();else if(mode==2)ResumeMode(false);
    try{
     switch(s){
      case "@Hardware":app.RestoreWindow();app.Switch(true,false);break;
      case "@Batteries":app.RestoreWindow();app.OpenPeripherals();break;
-     case "@Overlay":app.ToggleOverlay();break;
+     case "@Overlay":app.ToggleOverlay();RefreshSkin();break;
      case "@Explorer":Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"));break;
      case "@Sound":Process.Start("ms-settings:sound");break;
      default:
@@ -192,23 +169,28 @@ partial class Harekaze {
    }catch(Exception){MessageBox.Show("Could not open this item. Check its location or default app.","Harekaze");}
   }
   int Hit(Point p){
+   if(circle||p.Y<Px(13))return -1;
    int x=p.X-Px(10);
    return slot>0&&x>=0&&x/slot<=entries.Count&&ClientRectangle.Contains(p)?x/slot:-1;
   }
   protected override void OnMouseMove(MouseEventArgs e){
    base.OnMouseMove(e);
+   if(moving){DragWindow();return;}
    if(down>=0&&(Math.Abs(start.X-e.X)>Px(5)||Math.Abs(start.Y-e.Y)>Px(5)))handled=true;
    int i=Hit(e.Location);if(i==hover)return;
-   hover=i;Cursor=i>=0?Cursors.Hand:Cursors.Default;
+   hover=i;Cursor=i>=0?Cursors.Hand:Cursors.SizeAll;
    tip.SetToolTip(this,i<0?"":i==entries.Count?"Add or drop shortcuts here":Title(entries[i])+"   ·   Drag to move, right-click to edit");
-   Invalidate();
+   RefreshSkin();
   }
-  protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hover=-1;Invalidate();}
+  protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hover=-1;RefreshSkin();}
   protected override void OnMouseDown(MouseEventArgs e){
    base.OnMouseDown(e);down=Hit(e.Location);start=e.Location;handled=false;
+   if(e.Button==MouseButtons.Left&&(down<0||ModifierKeys==Keys.Shift)){moving=true;Capture=true;grab=Cursor.Position;origin=Location;down=-1;}
   }
   protected override void OnMouseUp(MouseEventArgs e){
    base.OnMouseUp(e);int i=Hit(e.Location),from=down;down=-1;
+   if(moving){EndDrag();return;}
+   if(e.Button==MouseButtons.Right&&i<0){Configure();return;}
    if(i<0||from<0)return;
    if(e.Button==MouseButtons.Right){Options(i);return;}
    if(e.Button!=MouseButtons.Left)return;
@@ -240,17 +222,19 @@ partial class Harekaze {
    }
    g.Restore(state);
   }
-  protected override void OnPaint(PaintEventArgs e){
+  void DrawFace(PaintEventArgs e){
    var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(bg);
-   var rect=new Rectangle(1,1,Width-3,Height-3);
-   if(glass)Pane(g,rect,panel,true);
+   if(circle){PaintCircle(g);return;}
+   var rect=new Rectangle(0,0,Width,Height);
+   if(glass)Pane(g,rect,panel,true,Px(16));
    else using(var path=Curve(rect,Px(16)))using(var edge=new Pen(Tint(panel,mint,32)))g.DrawPath(edge,path);
+   using(var grip=new Pen(Tint(panel,textInk,45),Px(3)){StartCap=LineCap.Round,EndCap=LineCap.Round})g.DrawLine(grip,Width/2-Px(17),Px(6),Width/2+Px(17),Px(6));
    using(var font=new Font("Segoe UI Semibold",9)){
     for(int i=0;i<=entries.Count;i++){
      int x=Px(10)+i*slot;
      string item=i==entries.Count?"@Add":entries[i];
      if(i==hover||item=="@Overlay"&&app.hud.Visible)
-      using(var fill=new SolidBrush(Tint(panel,mint,16)))Card(g,fill,new Rectangle(x+2,Px(8),slot-4,Height-Px(16)),Px(11));
+      using(var fill=new SolidBrush(Tint(panel,mint,16)))Card(g,fill,new Rectangle(x+2,Px(12),slot-4,Height-Px(19)),Px(11));
      int size=Math.Min(slot-Px(6),Px(31));
      Glyph(g,item,new Rectangle(x+(slot-size)/2,Px(i==hover?15:18),size,size));
      TextRenderer.DrawText(g,Title(item),font,new Rectangle(x+2,Px(55),slot-4,Px(24)),i==hover?mint:textInk,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
@@ -279,7 +263,7 @@ partial class Harekaze {
    try{
     app.SetPreferences(new Preferences{Aero=true,Accent=1});
     hover=2;
-    using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,ClientRectangle);bmp.Save("test-data/dock.png");}
+    CheckStyles(work);
    }finally{app.SetPreferences(saved);}
   }
  }

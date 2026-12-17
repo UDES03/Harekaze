@@ -1,0 +1,182 @@
+﻿using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Windows.Forms;
+using System.Runtime.InteropServices;
+
+partial class Harekaze {
+ sealed partial class LaunchBar {
+  // Modes: edge, floating, companion. Position is the centre on the virtual desktop.
+  int mode;
+  bool bottom,custom,circle,moving;
+  public bool Suspended;
+  Point centre,grab,origin;
+  string PositionLine(){return string.Join("|","dock2",mode,bottom,custom,centre.X,centre.Y);}
+  void ReadPosition(string line){
+   var a=(line??"").Split('|');
+   int m,x,y;bool b,c;
+   if(a.Length==6&&a[0]=="dock2"&&int.TryParse(a[1],out m)&&m>=0&&m<=2&&bool.TryParse(a[2],out b)&&bool.TryParse(a[3],out c)&&int.TryParse(a[4],out x)&&int.TryParse(a[5],out y)&&Math.Abs((long)x)<100000&&Math.Abs((long)y)<100000){
+    mode=m;bottom=b;custom=c;centre=new Point(x,y);
+   }
+  }
+  public void Configure(){
+   while(menu.Items.Count>0)menu.Items[0].Dispose();
+   Action<string,bool,Action> option=(label,selected,action)=>{
+    var item=new ToolStripMenuItem(label){Checked=selected};
+    item.Click+=delegate{
+     string old=PositionLine();action();
+     if(!Save()){ReadPosition(old);return;}
+     Suspended=false;BeginInvoke((Action)(()=>ResumeMode(true)));
+    };
+    menu.Items.Add(item);
+   };
+   option("Edge hover",mode==0,()=>mode=0);
+   option("Always floating",mode==1,()=>mode=1);
+   option("Companion circle",mode==2,()=>mode=2);
+   menu.Items.Add(new ToolStripSeparator());
+   option("Top centre",!custom&&!bottom,()=>{custom=false;bottom=false;centre=Cursor.Position;});
+   option("Bottom centre",!custom&&bottom,()=>{custom=false;bottom=true;centre=Cursor.Position;});
+   menu.Show(Cursor.Position);
+  }
+  public void Toggle(){
+   if(busy||!EnabledDock)return;
+   Suspended=!Suspended;
+   if(Suspended){tick.Stop();Dismiss();}else ResumeMode(true);
+  }
+  public void ResumeMode(bool preview){
+   if(!EnabledDock||Suspended||InGame||busy||app.IsDisposed)return;
+   tick.Enabled=mode!=1&&!app.testing;
+   edgeSince=-1;hover=down=-1;
+   if(mode==2)Present(true);
+   else if(mode==1||preview)Reveal();
+   else Dismiss();
+  }
+  public static bool AtEdge(Rectangle r,Point p){return p.Y>=r.Top&&p.Y<r.Top+Px(3)&&Math.Abs(p.X-(r.Left+r.Width/2))<=Px(110);}
+  void CheckEdge(){
+   if(moving||busy||menu.Visible||InGame||!EnabledDock||Suspended||Capture)return;
+   var p=Cursor.Position;long now=clock.ElapsedMilliseconds;
+   if(Visible&&circle){
+    if(!Bounds.Contains(p))edgeSince=-1;
+    else if(edgeSince<0)edgeSince=now;
+    else if(now-edgeSince>=300)Reveal();
+   }else if(Visible){
+    if(Rectangle.Inflate(Bounds,Px(12),Px(24)).Contains(p))hideAt=now+650;
+    else if(now>hideAt){if(mode==2)Present(true);else Dismiss();}
+   }else if(mode==0){
+    if(p==lastPoint&&edgeSince<0)return;
+    var r=Screen.FromPoint(p).Bounds;
+    if(bottom)p.Y=r.Top+r.Bottom-1-p.Y;
+    if(!AtEdge(r,p))edgeSince=-1;
+    else if(edgeSince<0)edgeSince=now;
+    else if(now-edgeSince>=300)Reveal();
+   }
+   lastPoint=Cursor.Position;
+  }
+  Point Limit(Point p,Rectangle r){
+   return new Point(Math.Max(r.Left,Math.Min(r.Right-Width,p.X)),Math.Max(r.Top,Math.Min(r.Bottom-Height,p.Y)));
+  }
+  void LayoutBar(Rectangle work){
+   slot=Math.Min(Px(85),(work.Width-Px(36))/(entries.Count+1));
+   ClientSize=circle?new Size(Px(58),Px(58)):new Size(slot*(entries.Count+1)+Px(20),Px(94));
+   Location=Limit(custom?new Point(centre.X-Width/2,centre.Y-Height/2):
+    new Point(work.Left+(work.Width-Width)/2,bottom?work.Bottom-Height-Px(9):work.Top+Px(9)),work);
+  }
+  public void Reveal(){Present(false);}
+  void Present(bool small){
+   if(!EnabledDock||Suspended||InGame||busy||app.IsDisposed)return;
+   circle=small;edgeSince=-1;hover=down=-1;tip.RemoveAll();
+   LayoutBar(app.testing?new Rectangle(-30000,-30000,1920,1040):Screen.FromPoint(custom||mode!=0?centre:Cursor.Position).WorkingArea);
+   hideAt=clock.ElapsedMilliseconds+(mode==2?700:3200);
+   RenderLayer();
+   if(!Visible)Show();
+  }
+  void DragWindow(){
+   var p=Cursor.Position;
+   if(!handled&&Math.Abs(p.X-grab.X)+Math.Abs(p.Y-grab.Y)<Px(4))return;
+   handled=true;
+   Location=Limit(new Point(origin.X+p.X-grab.X,origin.Y+p.Y-grab.Y),Screen.FromPoint(p).WorkingArea);
+  }
+  void EndDrag(){
+   moving=false;Capture=false;edgeSince=-1;
+   if(handled){
+    custom=true;centre=new Point(Left+Width/2,Top+Height/2);Save();
+   }else if(circle)Reveal();
+  }
+  void PaintCircle(Graphics g){
+   var r=new Rectangle(0,0,Width,Height);
+   using(var fill=new LinearGradientBrush(r,daylight?Color.FromArgb(255,217,229):Tint(panel,mint,32),daylight?Color.FromArgb(214,246,255):bg,65f))g.FillEllipse(fill,r);
+   var state=g.Save();g.TranslateTransform(Width/2f,Height/2f);g.ScaleTransform(Width/58f,Height/58f);
+   using(var petal=new SolidBrush(daylight?Color.FromArgb(217,91,130):mint))
+   using(var eye=new SolidBrush(daylight?textInk:bg)){
+    for(int i=0;i<5;i++){g.FillEllipse(petal,-7,-19,14,21);g.RotateTransform(72);}
+    g.FillEllipse(eye,-6,-3,3,5);g.FillEllipse(eye,3,-3,3,5);
+    using(var p=new Pen(eye,1.5f))g.DrawArc(p,-3,1,6,4,10,160);
+   }
+   g.Restore(state);
+  }
+  protected override CreateParams CreateParams{get{var cp=base.CreateParams;cp.ExStyle|=0x80000;return cp;}}
+  [DllImport("gdi32.dll")]static extern IntPtr CreateCompatibleDC(IntPtr dc);
+  [DllImport("gdi32.dll")]static extern IntPtr SelectObject(IntPtr dc,IntPtr bitmap);
+  [DllImport("gdi32.dll")]static extern bool DeleteObject(IntPtr obj);
+  [DllImport("gdi32.dll")]static extern bool DeleteDC(IntPtr dc);
+  [DllImport("user32.dll",SetLastError=true)]static extern bool UpdateLayeredWindow(IntPtr hwnd,IntPtr screen,ref Point dest,ref Size size,IntPtr source,ref Point from,int key,ref uint blend,int flags);
+  Bitmap Skin(){
+   var r=new Rectangle(0,0,Width,Height);
+   var output=new Bitmap(Width,Height,PixelFormat.Format32bppPArgb);
+   using(var face=new Bitmap(Width,Height,PixelFormat.Format24bppRgb))
+   using(var g=Graphics.FromImage(output)){
+    using(var draw=Graphics.FromImage(face))using(var e=new PaintEventArgs(draw,r))DrawFace(e);
+    g.SmoothingMode=SmoothingMode.AntiAlias;
+    using(var shape=Curve(new Rectangle(1,1,Width-2,Height-2),circle?Width/2:Px(16)))
+    using(var fill=new TextureBrush(face))
+    using(var rim=new Pen(Tint(panel,glass?Color.White:mint,glass?36:42),1)){
+     g.FillPath(fill,shape);g.DrawPath(rim,shape);
+    }
+   }
+   return output;
+  }
+  public void RefreshSkin(){if(Visible&&!IsDisposed)RenderLayer();}
+  void RenderLayer(){
+   using(var bitmap=Skin()){
+    var dc=CreateCompatibleDC(IntPtr.Zero);var native=bitmap.GetHbitmap(Color.FromArgb(0));
+    var prev=SelectObject(dc,native);
+    try{
+     var pos=Location;var size=Size;var zero=Point.Empty;uint blend=0x01ff0000;
+     if(!UpdateLayeredWindow(Handle,IntPtr.Zero,ref pos,ref size,dc,ref zero,0,ref blend,2)){
+      if(app.testing)throw new Exception("Dock render "+Marshal.GetLastWin32Error());
+      TraceRun("Dock rendering failed");
+     }
+    }finally{SelectObject(dc,prev);DeleteObject(native);DeleteDC(dc);}
+   }
+  }
+  void CheckStyles(Rectangle work){
+   mode=1;bottom=true;LayoutBar(work);
+   if(Bottom!=work.Bottom-Px(9))throw new Exception("Dock bottom");
+   using(var img=Skin()){
+    if(img.GetPixel(0,0).A!=0||img.GetPixel(Width/2,Height/2).A!=255)throw new Exception("Dock alpha");
+    img.Save("test-data/dock.png");
+   }
+   Location=new Point(-30000,-30000);RenderLayer();
+   mode=2;custom=true;centre=new Point(-1900,999);circle=true;LayoutBar(work);
+   if(!work.Contains(Bounds)||Width!=Height)throw new Exception("Circle layout");
+   using(var img=Skin())img.Save("test-data/circle.png");
+   Save();
+   using(var copy=new LaunchBar(app)){
+    if(copy.mode!=2||!copy.custom||copy.centre!=centre||!copy.bottom)throw new Exception("Dock settings");
+   }
+   EnabledDock=true;ResumeMode(false);
+   if(!Visible||!circle||Width!=Height)throw new Exception("Dock companion startup");
+   Reveal();
+   if(!Visible||circle||Width<=Height)throw new Exception("Dock expansion");
+   Present(true);
+   if(!Visible||!circle||Width!=Height)throw new Exception("Dock collapse");
+   mode=1;ResumeMode(false);
+   if(!Visible||circle||tick.Enabled)throw new Exception("Floating state");
+   Toggle();Game(true);Game(false);Reveal();
+   if(Visible||!Suspended)throw new Exception("Dock hard off");
+   Toggle();if(!Visible||Suspended)throw new Exception("Dock resume");
+   EnableDock(false);
+  }
+ }
+}

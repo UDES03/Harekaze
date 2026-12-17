@@ -1,8 +1,12 @@
-﻿# Harekaze 1.1 Beta 1 | 晴風
+﻿# Harekaze 1.1 Beta 2 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
 
 ## Floating dock
-Choose Menu > Enable dock. Pause the pointer at the top centre of any display for about half a second. Ctrl + Alt + F9 toggles the dock on the pointer's screen when the shortcut is available. Menu > Show dock also opens it. Move away to hide it.
+Choose Menu > Enable dock, then Menu > Dock settings. Edge hover opens the bar at the top or bottom centre of the display. Always floating keeps the bar visible. Companion circle expands on hover or click and shrinks when you leave. The flower is temporary artwork.
+
+Drag the handle above the icons, Shift-drag a tile or drag the circle to move it. Position and mode are saved automatically. Choose Top centre or Bottom centre to reset a custom location. Edge hover still uses the chosen screen edge after a drag.
+
+Ctrl + Alt + F9 hides the entire dock until you resume it with the shortcut or menu, change modes or restart Harekaze. To stay off after restart, uncheck Enable dock. If the shortcut is taken, use Hide dock or Resume dock in the menu.
 
 Click Add for local apps, files, folders or HTTP(S) websites, or drag trusted shortcuts from Explorer. Drag tiles to reorder. Right-click to move or remove an item or restore missing defaults. Up to 12 items fit, including built-in actions. Removing a tile keeps the original file. Targets are saved locally in Storage\dock.txt. Avoid links containing private access tokens.
 

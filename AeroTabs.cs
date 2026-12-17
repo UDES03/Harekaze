@@ -4,11 +4,11 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 partial class Harekaze {
- static void Pane(Graphics g,Rectangle rect,Color tone,bool chart=false){
+ static void Pane(Graphics g,Rectangle rect,Color tone,bool chart=false,int radius=0){
   if(rect.Width<6||rect.Height<6)return;
   var state=g.Save();
   g.SmoothingMode=SmoothingMode.AntiAlias;
-  using(var shape=Curve(rect,Px(8))){
+  using(var shape=Curve(rect,radius>0?radius:Px(8))){
    var baseColor=Tint(bg,tone,chart?43:70);
    using(var fill=Vertical(rect,new[]{0f,.22f,.75f,1f},Tint(baseColor,Color.White,chart?9:15),baseColor,Tint(baseColor,bg,45),Tint(baseColor,mint,12)))
     g.FillPath(fill,shape);

@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.2
+
+- Smooth transparent dock corners and a draggable handle.
+- Choose Edge hover, Always floating or Companion circle from Menu > Dock settings. Drag the circle or bar freely or reset to top or bottom centre.
+- Ctrl + Alt + F9 suspends and resumes the whole dock. Game detection respects manual suspension.
+- Preserves existing shortcuts and saves the selected mode and position.
+
 ## v1.1.0-beta.1
 
 - Enable the optional floating dock from the dashboard or tray menu.
