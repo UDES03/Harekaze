@@ -1,5 +1,12 @@
-﻿# Harekaze 1.0 RC3 | 晴風
+﻿# Harekaze 1.1 Beta 1 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
+
+## Floating dock
+Choose Menu > Enable dock. Pause the pointer at the top centre of any display for about half a second. Ctrl + Alt + F9 toggles the dock on the pointer's screen when the shortcut is available. Menu > Show dock also opens it. Move away to hide it.
+
+Click Add for local apps, files, folders or HTTP(S) websites, or drag trusted shortcuts from Explorer. Drag tiles to reorder. Right-click to move or remove an item or restore missing defaults. Up to 12 items fit, including built-in actions. Removing a tile keeps the original file. Targets are saved locally in Storage\dock.txt. Avoid links containing private access tokens.
+
+The dock pauses when the game detector finds a listed game, even with session logging off. Detection checks about every five seconds. Use Game sessions > Game list to add games. Disable the dock to stop edge polling and release its shortcut. Your layout stays saved.
 
 ## Local diagnostics
 Open Menu > Diagnostics to review the latest ten runs, newest first. Copy report only when you want to share the text. Nothing is submitted automatically. The reports are in %LOCALAPPDATA%\Harekaze\Storage\Diagnostics. They include local timestamps, window and tray transitions, taskbar recreation broadcasts, long UI timer gaps, and managed exception types, codes and method names. Exception messages and source paths are omitted.

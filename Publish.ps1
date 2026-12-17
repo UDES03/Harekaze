@@ -13,7 +13,7 @@ if(Invoke-Checked $git @('status','--porcelain')){throw 'Uncommitted changes det
 $origin=@(Invoke-Checked $git @('remote','get-url','--push','--all','origin'))
 if($origin.Count -ne 1 -or $origin[0] -cne "https://github.com/$repo.git"){throw 'Unexpected push destination.'}
 $head=Invoke-Checked $git @('rev-parse','HEAD')
-$tags=@(Invoke-Checked $git @('tag','--points-at','HEAD') | Where-Object {$_ -match '^v\d+\.\d+(\.\d+)?(-rc\.\d+)?$'})
+$tags=@(Invoke-Checked $git @('tag','--points-at','HEAD') | Where-Object {$_ -match '^v\d+\.\d+(\.\d+)?(-(?:rc|beta)\.\d+)?$'})
 if($tags.Count -ne 1){throw 'Expected one version tag at HEAD.'}
 $tag=$tags[0]
 $version=$tag.Substring(1)
@@ -69,6 +69,6 @@ if($existing -contains $tag){Write-Host "$tag already has a release. Nothing cha
 if((Invoke-Checked $git @('rev-parse',"refs/tags/$tag^{}")) -ne $head){throw 'Tag changed during build.'}
 Invoke-Checked $git @('push','--atomic','origin',"$head`:refs/heads/master","refs/tags/$tag`:refs/tags/$tag")
 $releaseArgs=@('release','create',$tag,$artifact,'--repo',"github.com/$repo",'--verify-tag','--title',"Harekaze $tag",'--notes-file',$notesPath)
-if($tag -match '-rc\.\d+$'){$releaseArgs+='--prerelease'}
+if($tag -match '-(?:rc|beta)\.\d+$'){$releaseArgs+='--prerelease'}
 Invoke-Checked $gh $releaseArgs
 Write-Host "Published https://github.com/$repo/releases/tag/$tag"

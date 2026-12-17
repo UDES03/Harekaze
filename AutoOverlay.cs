@@ -16,7 +16,7 @@ partial class Harekaze {
   if(testing||closingSession)return;
   watchGeneration++;
   if(!prefs.AutoOverlay)SyncGameOverlay(false);
-  sessionTimer.Enabled=book.Enabled||prefs.AutoOverlay;
+  sessionTimer.Enabled=book.Enabled||prefs.AutoOverlay||DockEnabled;
   if(sessionTimer.Enabled)DetectGames();
  }
  void TestAutoOverlay(){

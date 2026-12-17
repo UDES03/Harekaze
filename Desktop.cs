@@ -40,7 +40,7 @@ partial class Harekaze {
   trayMenu.Items.Add("GPU efficiency…",null,delegate{RestoreWindow();OpenEnergy();});
   trayMenu.Items.Add("Frame test (60 s)…",null,delegate{RestoreWindow();ChooseGame();});
   trayMenu.Items.Add(new ToolStripSeparator());
-  SetupPreferences();DiagnosticMenu();
+  SetupLauncher();SetupPreferences();DiagnosticMenu();
   trayMenu.Items.Add(new ToolStripSeparator());
   toTray.Checked=!testing&&File.Exists(pref);
   trayMenu.Items.Add(toTray);

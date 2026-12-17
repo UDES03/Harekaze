@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.1
+
+- Enable the optional floating dock from the dashboard or tray menu.
+- Hover at the top centre of a display or use Ctrl + Alt + F9.
+- Launch Hardware, Batteries, Overlay, Explorer and Sound, or add local files, apps, folders and websites. Drag to arrange up to 12 tiles.
+- The dock pauses during detected games without requiring session logging.
+
 ## v1.0.0-rc.3
 
 - Menu > Diagnostics shows local reports for the latest ten runs. Copy a report manually for troubleshooting.
