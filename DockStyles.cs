@@ -47,7 +47,7 @@ partial class Harekaze {
    };
    option("Edge hover",mode==0,()=>mode=0);
    option("Always floating",mode==1,()=>mode=1);
-   option("Companion circle",mode==2,()=>mode=2);
+   option("Companion mode",mode==2,()=>mode=2);
    menu.Items.Add(new ToolStripSeparator());
    option("Left edge",side<0,()=>SetSide(-1));
    option("Right edge",side>0,()=>SetSide(1));
@@ -231,10 +231,7 @@ partial class Harekaze {
    if(now<blinkUntil){nextMood=blinkUntil;return 5;}
    return 0;
   }
-  void PaintCircle(Graphics g){
-   var r=new Rectangle(0,0,Width,Height);
-   using(var fill=new LinearGradientBrush(r,daylight?Color.FromArgb(255,217,229):Tint(panel,mint,32),daylight?Color.FromArgb(214,246,255):bg,65f))g.FillEllipse(fill,r);
-   if(Chibi){
+  void PaintChibi(Graphics g,Rectangle r){
     if(sheet==null)using(var stream=typeof(Harekaze).Assembly.GetManifestResourceStream("Companion.png"))
     using(var image=Image.FromStream(stream)){
      int cell=Math.Min(image.Width/3,Math.Max(128,Px(96)));
@@ -248,8 +245,10 @@ partial class Harekaze {
     g.InterpolationMode=InterpolationMode.HighQualityBicubic;
     int w=sheet.Width/3,h=sheet.Height/2;
     g.DrawImage(sheet,r,new Rectangle(lastMood%3*w,lastMood/3*h,w,h),GraphicsUnit.Pixel);
-    return;
-   }
+  }
+  void PaintCircle(Graphics g){
+   var r=new Rectangle(0,0,Width,Height);
+   using(var fill=new LinearGradientBrush(r,daylight?Color.FromArgb(255,217,229):Tint(panel,mint,32),daylight?Color.FromArgb(214,246,255):bg,65f))g.FillEllipse(fill,r);
    var state=g.Save();g.TranslateTransform(Width/2f,Height/2f);g.ScaleTransform(Width/58f,Height/58f);
    using(var pen=new Pen(mint,2.5f)){
     g.DrawArc(pen,-20,-20,40,40,-65,310);
@@ -266,6 +265,10 @@ partial class Harekaze {
   Bitmap Skin(){
    var r=new Rectangle(0,0,Width,Height);
    var output=new Bitmap(Width,Height,PixelFormat.Format32bppPArgb);
+   if(circle&&Chibi){
+    using(var g=Graphics.FromImage(output))PaintChibi(g,r);
+    return output;
+   }
    using(var face=new Bitmap(Width,Height,PixelFormat.Format24bppRgb))
    using(var g=Graphics.FromImage(output)){
     using(var draw=Graphics.FromImage(face))using(var e=new PaintEventArgs(draw,r))DrawFace(e);
@@ -361,6 +364,11 @@ partial class Harekaze {
     if(Mood(8000)!=0)throw new Exception("Static companion");
     for(SizeIndex=0;SizeIndex<3;SizeIndex++){
      LayoutBar(work);
+     using(var cutout=Skin()){
+      if(cutout.GetPixel(Width/2,Height/10).A>20||cutout.GetPixel(Width/2,Height/2).A<230)
+       throw new Exception("Chibi transparency");
+      cutout.Save("test-data/chibi-"+SizeIndex+".png");
+     }
      using(var copy=new LaunchBar(app)){
       copy.ReadPosition(PositionLine());
       if(copy.Animated||copy.PetPixels!=Width||copy.AppearanceIndex!=2||!work.Contains(Bounds))throw new Exception("Companion restore");

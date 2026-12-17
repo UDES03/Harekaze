@@ -254,7 +254,7 @@ partial class Harekaze {
    building=4;
    TextAt("Floating dock",246,45,500,true);
    Toggle(dockOn,"Enable dock",246,102,a.DockEnabled);
-   Field(dockMode,"Behaviour",164,new[]{"Edge hover","Always floating","Companion circle"},a.launcher.ModeIndex);
+   Field(dockMode,"Behaviour",164,new[]{"Edge hover","Always floating","Companion mode"},a.launcher.ModeIndex);
    var placements=new[]{"Top centre","Bottom centre","Left edge","Right edge","Custom position"};
    Field(dockPosition,"Position",223,placements.Take(a.launcher.PlaceIndex==4?5:4).ToArray(),a.launcher.PlaceIndex);
    Field(companion,"Companion",278,new[]{"Automatic","Harekaze","Chibi"},a.launcher.AppearanceIndex);

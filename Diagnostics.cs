@@ -26,7 +26,7 @@ partial class Harekaze {
     var runs=Files();
     if(runs.Length>0)Interrupted=!(File.ReadLines(runs[0]).LastOrDefault()??"").Contains("Normal exit");
     file=Path.Combine(folder,"run-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff",System.Globalization.CultureInfo.InvariantCulture)+"-"+Guid.NewGuid().ToString("N")+".txt");
-    Note("Harekaze 1.1 RC5 started");
+    Note("Harekaze 1.1 RC6 started");
     if(Interrupted)Note("Previous run has no normal exit record. Cause unknown.");
     if(!Unavailable)foreach(var old in runs.Skip(9))File.Delete(old);
 

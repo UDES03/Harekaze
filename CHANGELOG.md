@@ -1,5 +1,10 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.6
+
+- Draw the chibi directly on the desktop with transparent edges and no circular frame. Keep the compass badge and existing hover behaviour.
+- Check transparency at all three companion sizes.
+
 ## v1.1.0-rc.5
 
 - Choose Automatic, Harekaze or Chibi under Settings > Floating dock. Automatic uses Chibi in Sakura Light and the compass elsewhere.
