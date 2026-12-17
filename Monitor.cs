@@ -103,10 +103,10 @@ partial class Harekaze {
   Place(this,monitor,28,86,1064,537,right|AnchorStyles.Bottom|AnchorStyles.Left);
   Place(monitor,pause,958,197,91,32,right);Place(monitor,reset,847,197,104,32,right);
   SetupOverview();
-  Controls.Add(sakura);
-  monitor.VisibleChanged+=delegate{LayoutSakura();};
-  ClientSizeChanged+=delegate{LayoutSakura();};
-  LayoutSakura();
+  Paint+=delegate(object sender,PaintEventArgs e){PaintSakura(e.Graphics,0,0);};
+  monitor.VisibleChanged+=delegate{Invalidate();};
+  monitor.Resize+=delegate{ClearSakura();if(daylight)Invalidate();};
+  monitor.Disposed+=delegate{ClearSakura();};
   monitor.Paint+=DrawMonitor;
   monitor.Disposed+=delegate{FreeGlass();};
   StyleButton(reset,"Reset chart",panel);
@@ -158,12 +158,13 @@ partial class Harekaze {
  void DrawMonitor(object sender,PaintEventArgs a){
   var g=a.Graphics;
   g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+  PaintSakura(g,monitor.Left,monitor.Top);
   g.ScaleTransform(scale,scale);
   int w=(int)(monitor.Width/scale),h=(int)(monitor.Height/scale),cell=(w-36)/4;
   if(glass)PaintGlass(g,w,h,cell);
   var r=points.LastOrDefault()??new Reading{Card="Waiting for sample"};
   Color gold=amber;
-  using(var large=new Font("Segoe UI Semibold",daylight&&cell<220?17:21))
+  using(var large=new Font("Segoe UI Semibold",21))
   using(var med=new Font("Segoe UI Semibold",13))
   using(var small=new Font("Segoe UI Semibold",10))
   using(var navy=new SolidBrush(panel))
@@ -179,7 +180,7 @@ partial class Harekaze {
    string[] foot={Environment.ProcessorCount+" logical processors","of "+Value(r.Total," GiB"),"Graphics engine","Scale  0–100 °C"};
    for(int j=0;j<4;j++){
     int x=j*(cell+12);
-    if(daylight)DayCard(g,new Rectangle(x,44,cell,134));else if(!glass)Card(g,navy,new Rectangle(x,44,cell,134),12);
+    if(daylight)DayCard(g,new Rectangle(x,44,cell,134),j==0);else if(!glass)Card(g,navy,new Rectangle(x,44,cell,134),12);
     label(titles[j],x+16,57,small,muted);label(values[j],x+15,81,large,textInk);label(foot[j],x+16,130,small,muted);
     if(glass){
      Shine(g,new Rectangle(x+16,159,(int)((cell-32)*Math.Min(1,Math.Max(0,ratios[j]))),8),j<2?mint:gold);
@@ -189,7 +190,7 @@ partial class Harekaze {
     using(var brush=new SolidBrush(j<2?mint:gold))Card(g,brush,new Rectangle(x+16,161,(int)((cell-32)*Math.Min(1,Math.Max(0,ratios[j]))),5),3);
    }
    int top=244,low=h-152;
-   if(!glass)using(var chartFill=new SolidBrush(daylight?panel:prefs.Black?Color.FromArgb(12,13,16):Color.FromArgb(16,30,48)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
+   if(!glass)using(var chartFill=new SolidBrush(daylight?Color.FromArgb(177,panel):prefs.Black?Color.FromArgb(12,13,16):Color.FromArgb(16,30,48)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
    double span=points.Count==0?10:Math.Min(120,Math.Max(10,Math.Ceiling((r.Time-points[0].Time).TotalSeconds/10)*10));
    label("Utilisation",16,198,med,textInk);label("●  CPU",w-418,201,small,mint);label("●  GPU",w-330,201,small,gold);
    for(int j=0;j<=4;j++){
@@ -218,8 +219,8 @@ partial class Harekaze {
    string[] labels={"BOARD POWER","VIDEO MEMORY","GRAPHICS CLOCK","GPU FAN"};
    string[] metrics={Value(r.Watts," W")+" / "+Value(r.Limit," W"),Value(r.Vram," GiB")+" / "+Value(r.Capacity," GiB"),Value(r.Clock," MHz"),Value(r.Fan,"%")};
    for(int j=0;j<4;j++){
-    int x=j*(cell+12);if(daylight)DayCard(g,new Rectangle(x,h-103,cell,72));else if(!glass)Card(g,navy,new Rectangle(x,h-103,cell,72),12);
-    label(labels[j],x+13,h-94,small,muted);label(metrics[j],x+13,h-71,daylight&&cell<220?small:med,textInk);
+    int x=j*(cell+12);if(daylight)DayCard(g,new Rectangle(x,h-103,cell,72),j==0);else if(!glass)Card(g,navy,new Rectangle(x,h-103,cell,72),12);
+    label(labels[j],x+13,h-94,small,muted);label(metrics[j],x+13,h-71,med,textInk);
    }
    label((running?"LIVE    /    "+prefs.Seconds+" s interval":"PAUSED")+"      ·      "+(detected==""?"Up to 2 minutes     /     Memory only":"Playing   /   "+detected),0,h-21,small,muted);
   }

@@ -17,14 +17,15 @@ partial class Harekaze {
    else if(LoginEnabled())key.DeleteValue("Harekaze",false);
   }
  }
- static void DayCard(Graphics g,Rectangle r){
+ static void DayCard(Graphics g,Rectangle r,bool backdrop=false){
   if(r.Width<4||r.Height<4)return;
   var state=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
   using(var path=Curve(r,12))
   using(var wash=new LinearGradientBrush(r,Color.FromArgb(255,244,246),Color.FromArgb(241,252,255),26f))
   using(var border=new Pen(Color.FromArgb(193,214,227))){
    wash.InterpolationColors=new ColorBlend{Positions=new[]{0f,.36f,1f},Colors=new[]{Color.FromArgb(255,239,243),Color.White,Color.FromArgb(231,249,255)}};
-   g.FillPath(wash,path);g.DrawPath(border,path);
+   if(backdrop)using(var veil=new LinearGradientBrush(r,Color.FromArgb(175,255,255,255),Color.FromArgb(55,255,255,255),0f))g.FillPath(veil,path);
+   else g.FillPath(wash,path);g.DrawPath(border,path);
    using(var blossom=new SolidBrush(Color.FromArgb(110,226,133,159))){
     g.TranslateTransform(r.Right-21,r.Top+19);
     for(int j=0;j<5;j++){g.RotateTransform(72);g.FillEllipse(blossom,-2.5f,-9,5,8);}
@@ -32,43 +33,48 @@ partial class Harekaze {
   }
   g.Restore(state);
  }
- readonly Surface sakura=new Surface{Visible=false};
- Bitmap portrait;
- void LayoutSakura(){
-  if(sakura.Parent==null||IsDisposed||Disposing||WindowState==FormWindowState.Minimized)return;
-  int width=ClientSize.Width-2*Px(28),height=overview.Bottom-monitor.Top;
-  int inset=daylight?Math.Min(width-Px(808),Math.Min(width/4,(int)(height*.51)+Px(16))):0;
-  if(inset<Px(160))inset=0;
-  foreach(Control c in new Control[]{monitor,overview})
-   if(c.Left!=Px(28)+inset||c.Width!=width-inset)c.SetBounds(Px(28)+inset,c.Top,width-inset,c.Height);
-  if(inset==0||!monitor.Visible||height<1){sakura.Visible=false;return;}
-  if(portrait==null){
+ Bitmap sakuraBackdrop;
+ void ClearSakura(){
+  if(sakuraBackdrop!=null){sakuraBackdrop.Dispose();sakuraBackdrop=null;}
+ }
+ void PaintSakura(Graphics target,int dx,int dy){
+  if(!daylight||!monitor.Visible)return;
+  int top=Px(70),h=monitor.Bottom-top;
+  if(h<=0)return;
+  if(sakuraBackdrop==null){
+   int w=Math.Min(Px(500),(int)(h*.86));
+   if(w<=0)return;
+   sakuraBackdrop=new Bitmap(w,h,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
    using(var stream=typeof(Harekaze).Assembly.GetManifestResourceStream("Sakura.png"))
    using(var source=Image.FromStream(stream))
-    portrait=new Bitmap(source);
-   sakura.Disposed+=delegate{portrait.Dispose();};
-   sakura.Paint+=delegate(object sender,PaintEventArgs e){
-    var g=e.Graphics;
-    int h=Math.Min(sakura.Height-Px(44),(int)(sakura.Width/.42));
-    var rect=new Rectangle(0,sakura.Height-h,sakura.Width,h);
-    using(var path=Curve(rect,Px(14))){
-     g.SetClip(path,CombineMode.Intersect);
-     g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-     g.DrawImage(portrait,new Rectangle(0,rect.Y,(int)Math.Round(h*portrait.Width/(double)portrait.Height),h));
+   using(var g=Graphics.FromImage(sakuraBackdrop)){
+    g.Clear(bg);
+    g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+    int height=Math.Min(Px(738),(int)(h*1.25));
+    int offset=Px(105)-(int)(height*.215);
+    g.DrawImage(source,new Rectangle(0,offset,(int)(height*source.Width/(double)source.Height),height));
+    var bounds=new Rectangle(0,0,w,Math.Min(h,height+offset));
+    using(var wash=new LinearGradientBrush(bounds,Color.White,Color.Black,0f)){
+     wash.InterpolationColors=new ColorBlend{Positions=new[]{0f,.65f,1f},Colors=new[]{Color.FromArgb(46,bg),Color.FromArgb(46,bg),bg}};
+     g.FillRectangle(wash,bounds);
     }
-   };
+    using(var fade=new LinearGradientBrush(bounds,Color.White,Color.Black,90f)){
+     fade.InterpolationColors=new ColorBlend{Positions=new[]{0f,.09f,.74f,1f},Colors=new[]{bg,Color.FromArgb(0,bg),Color.FromArgb(0,bg),bg}};
+     g.FillRectangle(fade,bounds);
+    }
+   }
   }
-  sakura.SetBounds(Px(28),monitor.Top,inset-Px(16),height);
-  sakura.Visible=true;
+  target.DrawImageUnscaled(sakuraBackdrop,-dx,top-dy);
  }
  void LightShot(string name){
   var previous=prefs;
+  var originalMonitor=monitor.Bounds;var originalSummary=overview.Bounds;
   try{
    SetPreferences(new Preferences{Light=true});
    CheckHeader();
    using(var image=new Bitmap(Width,Height)){
     DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));if(name=="hardware"){
-     if(!sakura.Visible||sakura.Right>=monitor.Left||overview.Left!=monitor.Left)throw new Exception("Sakura layout");
+     if(monitor.Bounds!=originalMonitor||overview.Bounds!=originalSummary||sakuraBackdrop==null)throw new Exception("Sakura layout");
      var origin=PointToClient(monitor.PointToScreen(Point.Empty));
      int cell=(monitor.Width-Px(36))/4;
      for(int i=0;i<4;i++){
@@ -86,7 +92,7 @@ partial class Harekaze {
     try{
      foreach(var size in new[]{MinimumSize,new Size(Px(1500),Px(820))}){
       Size=size;
-      if(!sakura.Visible||sakura.Right>=monitor.Left||overview.Left!=monitor.Left||monitor.Width<Px(808)||monitor.Right>ClientSize.Width)
+      if(monitor.Left!=originalMonitor.Left||overview.Left!=monitor.Left||monitor.Width!=overview.Width||Math.Abs(ClientSize.Width-monitor.Right-Px(28))>1)
        throw new Exception("Sakura resize");
      }
     }finally{Size=saved;}

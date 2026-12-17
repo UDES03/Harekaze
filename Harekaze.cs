@@ -125,7 +125,7 @@ partial class Harekaze : Form {
  }
  Harekaze(bool test=false){
   Frame(this);ThemeMenu(trayMenu);ThemeMenu(positions);
-  Text="Harekaze   /   1.1 RC3";BackColor=bg;ForeColor=textInk;
+  Text="Harekaze   /   1.1 RC4";BackColor=bg;ForeColor=textInk;
   AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1090),Px(640));
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
@@ -141,7 +141,7 @@ partial class Harekaze : Form {
    }
   };
   Place(this,new UiLabel{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,165,31);
-  Place(this,new UiLabel{Text="晴風  /  1.1 RC3",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
+  Place(this,new UiLabel{Text="晴風  /  1.1 RC4",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
   Place(this,scan,985,81,108,34,right);Place(this,folders,883,81,93,34,right);
   Place(this,drives,28,84,620,30,wide);drives.ForeColor=muted;

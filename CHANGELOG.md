@@ -1,5 +1,10 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.4
+
+- Paint the Sakura Light illustration behind Overview with a soft fade.
+- Restore full-width charts, cards and summary buttons. Check that switching themes preserves their positions.
+
 ## v1.1.0-rc.3
 
 - Add an illustrated portrait beside the Sakura Light Overview, embedded for offline use.
