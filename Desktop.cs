@@ -73,7 +73,7 @@ partial class Harekaze {
  }
  void RestoreWindow(){
   hiddenInTray=false;Show();WindowState=FormWindowState.Normal;
-  tray.Visible=false;if(!testing)Activate();
+  tray.Visible=false;if(!testing){Activate();if(running&&!busy)Poll();}
  }
  void TestTray(){
   toTray.Checked=true;WindowState=FormWindowState.Minimized;

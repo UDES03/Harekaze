@@ -79,7 +79,7 @@ partial class Harekaze {
   }
   var state=target.Save();target.ResetTransform();target.DrawImageUnscaled(glassLayer,0,0);target.Restore(state);
  }
- void TestAero(){
+ void TestAero(){LightShot("hardware");
   var previous=prefs;
   var appearance=new Preferences{Aero=true,Accent=1};
   WritePrefs(appearance);SetPreferences(ReadPrefs());

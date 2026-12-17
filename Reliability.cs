@@ -14,6 +14,10 @@ partial class Harekaze {
   using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,InstanceName("activate"),out first)){
    if(!first){signal.Set();return;}
    using(var app=new Harekaze()){
+    if(Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0){
+     app.Opacity=0;
+     app.Shown+=delegate{app.hiddenInTray=true;app.tray.Visible=true;app.Hide();app.Opacity=1;};
+    }
     var context=new WindowsFormsSynchronizationContext();
     var waiter=ThreadPool.RegisterWaitForSingleObject(signal,delegate(object state,bool timeout){
      try{context.Post(delegate{

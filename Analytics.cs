@@ -61,18 +61,18 @@ partial class Harekaze {
    Place(this,new Label{Text=text,ForeColor=owner.muted},x,y,w,24);
   }
   void Choice(ComboBox box,int x,int y,int width,params string[] labels){
-   box.DropDownStyle=ComboBoxStyle.DropDownList;box.BackColor=panel;box.ForeColor=Color.White;box.FlatStyle=FlatStyle.Flat;
+   box.DropDownStyle=ComboBoxStyle.DropDownList;box.BackColor=panel;box.ForeColor=textInk;box.FlatStyle=FlatStyle.Flat;
    box.Items.AddRange(labels);box.SelectedIndex=0;Place(this,box,x,y,width,32);
    box.SelectedIndexChanged+=delegate{Render();};
   }
   public StatsView(Harekaze app){
-   owner=app;table.CellPainting+=app.PaintGlassTable;Text="Harekaze   /   Analytics";Font=owner.Font;BackColor=bg;ForeColor=Color.White;
+   owner=app;table.CellPainting+=app.PaintGlassTable;Text="Harekaze   /   Analytics";Font=owner.Font;BackColor=bg;ForeColor=textInk;
    StartPosition=FormStartPosition.CenterParent;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
    ClientSize=new Size(Px(1040),Px(700));
    Place(this,new Label{Text="Gaming analytics",Font=new Font("Segoe UI Semibold",20)},24,16,355,49);
    Choice(games,386,25,248,"All games");Choice(range,648,25,154,"Last 7 days","Last 30 days","Last 90 days");
    Caption("c/kWh",935,28,85);
-   rate.Maximum=1000;rate.DecimalPlaces=2;rate.Increment=.5m;rate.BackColor=panel;rate.ForeColor=Color.White;
+   rate.Maximum=1000;rate.DecimalPlaces=2;rate.Increment=.5m;rate.BackColor=panel;rate.ForeColor=textInk;
    Place(this,rate,826,25,102,33);
    try{
     decimal v;
@@ -215,7 +215,7 @@ partial class Harekaze {
     int x=left+(int)((i+.5)*step),width=Math.Max(2,Math.Min(Px(54),(int)(step*.70)));
     if(values[i]>0){
      int h=Math.Max(2,(int)Math.Round(values[i]/ceiling*height));
-     var tone=i==hover?Color.White:m==3?amber:mint;
+     var tone=i==hover?textInk:m==3?amber:mint;
      if(glass)Shine(g,new Rectangle(x-width/2,bottom-h,width,h),tone);
      else using(var fill=new SolidBrush(tone))Card(g,fill,new Rectangle(x-width/2,bottom-h,width,h),Px(5));
     }

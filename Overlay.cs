@@ -30,7 +30,7 @@ partial class Harekaze {
   protected override void OnPaint(PaintEventArgs a){
    var g=a.Graphics;
    var r=Sample??new Reading();
-   Color amber=Color.FromArgb(255,190,105);
+   Color amber=daylight?Harekaze.amber:Color.FromArgb(255,190,105);
    using(var f=new Font("Consolas",Px(14),FontStyle.Bold,GraphicsUnit.Pixel))
    using(var small=new Font("Segoe UI",Px(11),FontStyle.Bold,GraphicsUnit.Pixel))
    using(var brush=new SolidBrush(mint)){
@@ -39,13 +39,13 @@ partial class Harekaze {
     TextRenderer.DrawText(g,"H A R E K A Z E",small,new Point(Px(11),Px(5)),mint);
     string state=!ActiveSample?"PAUSED":Sample==null?"WAITING":"LIVE   /   "+Seconds+" s";
     TextRenderer.DrawText(g,state,small,new Rectangle(Px(180),Px(5),Px(128),Px(16)),ActiveSample?mint:amber,TextFormatFlags.Right);
-    text("GPU",14,27,amber);text(Value(r.Gpu,"%"),64,27,Color.White);
-    text(Value(r.Temp," °C"),128,27,Color.White);text(Value(r.Watts," W"),226,27,Color.White);
+    text("GPU",14,27,amber);text(Value(r.Gpu,"%"),64,27,textInk);
+    text(Value(r.Temp," °C"),128,27,textInk);text(Value(r.Watts," W"),226,27,textInk);
     if(Compact)return;
-    text("CPU",14,50,mint);text(Value(r.Cpu,"%"),64,50,Color.White);
-    text("RAM",128,50,mint);text(Value(r.Ram," GiB"),184,50,Color.White);
-    text("VRAM",14,73,amber);text(Value(r.Vram," GiB"),64,73,Color.White);
-    text(Value(r.Clock," MHz"),184,73,Color.White);
+    text("CPU",14,50,mint);text(Value(r.Cpu,"%"),64,50,textInk);
+    text("RAM",128,50,mint);text(Value(r.Ram," GiB"),184,50,textInk);
+    text("VRAM",14,73,amber);text(Value(r.Vram," GiB"),64,73,textInk);
+    text(Value(r.Clock," MHz"),184,73,textInk);
    }
   }
  }

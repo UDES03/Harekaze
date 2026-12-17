@@ -49,7 +49,7 @@ partial class Harekaze {
  }
  void AddPinControls(Panel f){
   Place(f,new Label{Text="Tray gap (px)",ForeColor=muted},449,415,115,29);
-  var gap=new NumericUpDown{Minimum=0,Maximum=900,Value=trayGap,BackColor=panel,ForeColor=Color.White};
+  var gap=new NumericUpDown{Minimum=0,Maximum=900,Value=trayGap,BackColor=panel,ForeColor=textInk};
   Place(f,gap,566,412,94,34);
   gap.ValueChanged+=delegate{trayGap=(int)gap.Value;SavePins();UpdateStrip();};
   var clear=new SoftButton();StyleButton(clear,"Clear pins",panel);Place(f,clear,868,515,138,39);
@@ -123,11 +123,11 @@ partial class Harekaze {
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;int x=0;
    using(var f=new Font("Segoe UI Semibold",9))
-   using(var pen=new Pen(Tint(panel,Color.White,18))){
+   using(var pen=new Pen(Tint(panel,textInk,18))){
     var flags=TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
     for(int i=0;i<labels.Length;i++){
      if(i>0)g.DrawLine(pen,x,Px(6),x,Height-Px(6));
-     TextRenderer.DrawText(g,labels[i],f,new Rectangle(x+Px(8),0,widths[i]-Px(53),Height),Color.White,flags);
+     TextRenderer.DrawText(g,labels[i],f,new Rectangle(x+Px(8),0,widths[i]-Px(53),Height),textInk,flags);
      TextRenderer.DrawText(g,levels[i]<0?"—":levels[i]+"%",f,new Rectangle(x+widths[i]-Px(48),0,Px(40),Height),levels[i]<0?Color.Gray:levels[i]<=low?amber:mint,flags|TextFormatFlags.Right);
      x+=widths[i];
     }

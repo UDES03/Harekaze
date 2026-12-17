@@ -60,7 +60,7 @@ partial class Harekaze {
   }
   e.PaintContent(e.ClipBounds);e.Handled=true;
  }
- void GlassShot(string file){
+ void GlassShot(string file){LightShot(file.Replace("-glass",""));
   var previous=prefs;
   try{
    SetPreferences(new Preferences{Accent=1,Aero=true});

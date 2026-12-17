@@ -157,9 +157,9 @@ partial class Harekaze {
  }
  void OpenJournal(){
   if(journal!=null&&!journal.IsDisposed){journal.WindowState=FormWindowState.Normal;journal.Activate();return;}
-  var f=journal=new DialogFrame{Text="Harekaze   /   Game sessions",ClientSize=new Size(Px(1000),Px(600)),Font=Font,ForeColor=Color.White,BackColor=bg,FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,StartPosition=FormStartPosition.CenterParent};
+  var f=journal=new DialogFrame{Text="Harekaze   /   Game sessions",ClientSize=new Size(Px(1000),Px(600)),Font=Font,ForeColor=textInk,BackColor=bg,FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,StartPosition=FormStartPosition.CenterParent};
   Place(f,new Label{Text="Game sessions",Font=new Font("Segoe UI Semibold",20)},24,17,340,50);
-  period=new ComboBox{BackColor=panel,ForeColor=Color.White,FlatStyle=FlatStyle.Flat,DropDownStyle=ComboBoxStyle.DropDownList};
+  period=new ComboBox{BackColor=panel,ForeColor=textInk,FlatStyle=FlatStyle.Flat,DropDownStyle=ComboBoxStyle.DropDownList};
   period.Items.AddRange(new[]{"Last 7 days","Last 30 days","All time"});period.SelectedIndex=0;Place(f,period,438,25,156,32);
   var manage=new SoftButton();StyleButton(manage,"Game list",panel);Place(f,manage,612,19,142,39);
   watch=new SoftButton();Place(f,watch,767,19,209,39);watch.Enabled=!bookLocked;
@@ -205,8 +205,8 @@ partial class Harekaze {
   sessionHint.Text=sessionNotice!=""?sessionNotice:"Time includes menus and background play. GPU readings cover the entire board. Overlapping games share readings and each counts toward playtime. History stays on this PC.";
  }
  void ManageTitles(){
-  using(var f=new DialogFrame{Text="Tracked game executables",ClientSize=new Size(Px(580),Px(490)),Font=Font,BackColor=bg,ForeColor=Color.White,StartPosition=FormStartPosition.CenterParent,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedSingle}){
-   var list=new ListBox{Font=Font,ForeColor=Color.White,BackColor=panel,BorderStyle=BorderStyle.None,HorizontalScrollbar=true};
+  using(var f=new DialogFrame{Text="Tracked game executables",ClientSize=new Size(Px(580),Px(490)),Font=Font,BackColor=bg,ForeColor=textInk,StartPosition=FormStartPosition.CenterParent,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedSingle}){
+   var list=new ListBox{Font=Font,ForeColor=textInk,BackColor=panel,BorderStyle=BorderStyle.None,HorizontalScrollbar=true};
    Place(f,list,18,20,544,345);
    Action refresh=delegate{
     list.Items.Clear();foreach(var name in book.Extras)list.Items.Add("Custom    /    "+name+".exe");

@@ -40,11 +40,13 @@ try {
     & $builder
     if(!(Test-Path Harekaze.exe)){throw 'Build did not create Harekaze.exe.'}
     $artifact=Join-Path $stage $zip
-    $files=@('Harekaze.exe','README.md','CHANGELOG.md','build.ps1','app.manifest','BatteryCheck')
+    $files=@('Harekaze.exe','HarekazeSetup.exe','README.md','CHANGELOG.md','build.ps1','app.manifest','BatteryCheck')
     $files+=@(Get-ChildItem -File -Filter '*.cs' | Select-Object -ExpandProperty Name)
     Compress-Archive -LiteralPath $files -DestinationPath $artifact
     $verify=Join-Path $stage 'verify'
     Expand-Archive -LiteralPath $artifact -DestinationPath $verify
+    $setup=Start-Process -FilePath "$verify\HarekazeSetup.exe" -ArgumentList '--test' -WorkingDirectory $verify -PassThru -WindowStyle Hidden
+    if(!$setup.WaitForExit(30000) -or $setup.ExitCode -ne 0){throw "Installer test failed"}
     $test=Start-Process -FilePath "$verify\Harekaze.exe" -ArgumentList '--test' -WorkingDirectory $verify -PassThru -WindowStyle Hidden
     if(!$test.WaitForExit(120000)){throw 'Tests timed out.'}
     $test.Refresh()

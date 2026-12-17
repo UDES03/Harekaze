@@ -129,7 +129,7 @@ partial class Harekaze {
   RefreshDisplay();
  }
  async void Poll(){
-  if(busy||(!running&&playing.Count==0))return;
+  if((hiddenInTray&&!hud.Visible&&!recording&&playing.Count==0)||busy||(!running&&playing.Count==0))return;
   busy=true;int id=generation;
   try{
    var r=await Task.Run(()=>Sensors.Read());
@@ -145,33 +145,33 @@ partial class Harekaze {
   int w=(int)(monitor.Width/scale),h=(int)(monitor.Height/scale),cell=(w-36)/4;
   if(glass)PaintGlass(g,w,h,cell);
   var r=points.LastOrDefault()??new Reading{Card="Waiting for sample"};
-  Color gold=Color.FromArgb(255,184,103);
+  Color gold=amber;
   using(var large=new Font("Segoe UI Semibold",21))
   using(var med=new Font("Segoe UI Semibold",13))
   using(var small=new Font("Segoe UI",10))
   using(var navy=new SolidBrush(panel))
-  using(var line=new Pen(glass?Color.FromArgb(54,mint):Color.FromArgb(35,60,82))){
+  using(var line=new Pen(glass||daylight?Color.FromArgb(54,mint):Color.FromArgb(35,60,82))){
    Action<string,int,int,Font,Color> label=(t,x,y,f,c)=>TextRenderer.DrawText(g,t,f,new Point(Px(x),Px(y)),glass&&c==muted?Color.FromArgb(210,216,235):c,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
-   label(processor,0,0,med,Color.White);label(r.Card,w/2,0,med,Color.White);
+   label(processor,0,0,med,textInk);label(r.Card,w/2,0,med,textInk);
    string[] titles={"CPU LOAD","SYSTEM RAM","GPU LOAD","GPU TEMP"};
    string[] values={Value(r.Cpu,"%"),Value(r.Ram," GiB"),Value(r.Gpu,"%"),Value(r.Temp," °C")};
    double[] ratios={r.Cpu/100,r.Total>0?r.Ram/r.Total:0,r.Gpu/100,r.Temp/100};
    string[] foot={Environment.ProcessorCount+" logical processors","of "+Value(r.Total," GiB"),"Graphics engine","Scale  0–100 °C"};
    for(int j=0;j<4;j++){
     int x=j*(cell+12);
-    if(!glass)Card(g,navy,new Rectangle(x,44,cell,134),12);
-    label(titles[j],x+16,57,small,muted);label(values[j],x+15,81,large,Color.White);label(foot[j],x+16,130,small,muted);
+    if(daylight)DayCard(g,new Rectangle(x,44,cell,134));else if(!glass)Card(g,navy,new Rectangle(x,44,cell,134),12);
+    label(titles[j],x+16,57,small,muted);label(values[j],x+15,81,large,textInk);label(foot[j],x+16,130,small,muted);
     if(glass){
      Shine(g,new Rectangle(x+16,159,(int)((cell-32)*Math.Min(1,Math.Max(0,ratios[j]))),8),j<2?mint:gold);
      continue;
     }
-    using(var track=new SolidBrush(Color.FromArgb(49,69,90)))Card(g,track,new Rectangle(x+16,161,cell-32,5),3);
+    using(var track=new SolidBrush(daylight?bg:Color.FromArgb(49,69,90)))Card(g,track,new Rectangle(x+16,161,cell-32,5),3);
     using(var brush=new SolidBrush(j<2?mint:gold))Card(g,brush,new Rectangle(x+16,161,(int)((cell-32)*Math.Min(1,Math.Max(0,ratios[j]))),5),3);
    }
    int top=244,low=h-152;
-   if(!glass)using(var chartFill=new SolidBrush(prefs.Black?Color.FromArgb(12,13,16):Color.FromArgb(16,30,48)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
+   if(!glass)using(var chartFill=new SolidBrush(daylight?panel:prefs.Black?Color.FromArgb(12,13,16):Color.FromArgb(16,30,48)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
    double span=points.Count==0?10:Math.Min(120,Math.Max(10,Math.Ceiling((r.Time-points[0].Time).TotalSeconds/10)*10));
-   label("Utilisation",16,198,med,Color.White);label("●  CPU",w-198,201,small,mint);label("●  GPU",w-94,201,small,gold);
+   label("Utilisation",16,198,med,textInk);label("●  CPU",w-198,201,small,mint);label("●  GPU",w-94,201,small,gold);
    for(int j=0;j<=4;j++){
     int y=top+(low-top)*j/4;g.DrawLine(line,58,y,w-16,y);label((100-25*j)+"%",7,y-10,small,muted);
    }
@@ -198,8 +198,8 @@ partial class Harekaze {
    string[] labels={"BOARD POWER","VIDEO MEMORY","GRAPHICS CLOCK","GPU FAN"};
    string[] metrics={Value(r.Watts," W")+" / "+Value(r.Limit," W"),Value(r.Vram," GiB")+" / "+Value(r.Capacity," GiB"),Value(r.Clock," MHz"),Value(r.Fan,"%")};
    for(int j=0;j<4;j++){
-    int x=j*(cell+12);if(!glass)Card(g,navy,new Rectangle(x,h-103,cell,72),12);
-    label(labels[j],x+13,h-94,small,muted);label(metrics[j],x+13,h-71,med,Color.White);
+    int x=j*(cell+12);if(daylight)DayCard(g,new Rectangle(x,h-103,cell,72));else if(!glass)Card(g,navy,new Rectangle(x,h-103,cell,72),12);
+    label(labels[j],x+13,h-94,small,muted);label(metrics[j],x+13,h-71,med,textInk);
    }
    label((running?"LIVE    /    "+prefs.Seconds+" s interval":"PAUSED")+"      ·      Up to 2 minutes     /     Memory only",0,h-21,small,muted);
   }

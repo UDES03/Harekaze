@@ -8,7 +8,7 @@ partial class Harekaze {
  [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window,int key,ref int value,int length);
  static void Frame(Form f){
   f.HandleCreated+=delegate{
-   int dark=1,round=2,caption=ColorTranslator.ToWin32(bg);
+   int dark=daylight?0:1,round=2,caption=ColorTranslator.ToWin32(bg);
    DwmSetWindowAttribute(f.Handle,20,ref dark,4);
    DwmSetWindowAttribute(f.Handle,33,ref round,4);
    DwmSetWindowAttribute(f.Handle,35,ref caption,4);
@@ -17,17 +17,18 @@ partial class Harekaze {
  class DialogFrame:Form{
   public DialogFrame(){Frame(this);DoubleBuffered=true;ResizeRedraw=true;}
   protected override void OnControlAdded(ControlEventArgs e){
+   if(e.Control is DataGridView)((DataGridView)e.Control).DefaultCellStyle.SelectionForeColor=textInk;
    base.OnControlAdded(e);
    var box=e.Control as ComboBox;
    if(box!=null&&box.DropDownStyle==ComboBoxStyle.DropDownList){
-    box.BackColor=panel;box.ForeColor=Color.White;box.FlatStyle=FlatStyle.Flat;
+    box.BackColor=panel;box.ForeColor=textInk;box.FlatStyle=FlatStyle.Flat;
     box.DrawMode=DrawMode.OwnerDrawFixed;
     box.ItemHeight=Math.Max(box.Font.Height+Px(4),Px(22));
     box.DrawItem+=delegate(object sender,DrawItemEventArgs item){
      bool focus=(item.State&DrawItemState.Selected)!=0;
      using(var fill=new SolidBrush(focus?Tint(panel,mint,25):panel))item.Graphics.FillRectangle(fill,item.Bounds);
      if(item.Index>=0&&item.Index<box.Items.Count)
-      TextRenderer.DrawText(item.Graphics,box.GetItemText(box.Items[item.Index]),box.Font,item.Bounds,Color.White,
+      TextRenderer.DrawText(item.Graphics,box.GetItemText(box.Items[item.Index]),box.Font,item.Bounds,textInk,
        TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
      item.DrawFocusRectangle();
     };
@@ -37,8 +38,9 @@ partial class Harekaze {
   }
   protected override void OnPaintBackground(PaintEventArgs e){
    base.OnPaintBackground(e);
-   if(!glass)return;
+   if(!glass&&!daylight)return;
    int w=ClientSize.Width;
+   if(daylight){if(this is OptionsWindow){DayCard(e.Graphics,new Rectangle(Px(14),Px(73),Px(387),Px(435)));DayCard(e.Graphics,new Rectangle(Px(410),Px(73),Px(396),Px(435)));}return;}
    if(this is OptionsWindow){
     Pane(e.Graphics,new Rectangle(Px(14),Px(73),Px(387),Px(435)),panel,true);
     Pane(e.Graphics,new Rectangle(Px(410),Px(73),Px(396),Px(435)),panel,true);
@@ -76,7 +78,7 @@ partial class Harekaze {
  class StatCard:Label{
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;g.Clear(bg);g.SmoothingMode=SmoothingMode.AntiAlias;
-   if(glass)GlassFace(g,new Rectangle(1,1,Width-3,Height-3),mint,true,false);
+   if(daylight)DayCard(g,new Rectangle(1,1,Width-3,Height-3));else if(glass)GlassFace(g,new Rectangle(1,1,Width-3,Height-3),mint,true,false);
    else using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(0,0,Width-1,Height-1),Px(10));
    TextRenderer.DrawText(g,Text,Font,new Rectangle(Px(13),0,Width-Px(16),Height),ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding);
   }
@@ -92,7 +94,7 @@ partial class Harekaze {
   protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);pressed=false;Invalidate();}
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;
-   if(glass&&Parent is DialogFrame){
+   if((glass||daylight)&&Parent is DialogFrame){
     var state=g.Save();
     g.TranslateTransform(-Left,-Top);
     using(var args=new PaintEventArgs(g,Bounds))InvokePaintBackground(Parent,args);
@@ -102,8 +104,8 @@ partial class Harekaze {
    bool tab=Text=="Hardware"||Text=="Storage"||Text=="Network"||Text=="Peripherals";
    bool accent=BackColor==mint;
    var face=tab?(accent?Color.FromArgb((panel.R*4+mint.R)/5,(panel.G*4+mint.G)/5,(panel.B*4+mint.B)/5):bg):BackColor;
-   var ink=tab?(accent?mint:Color.FromArgb(182,201,221)):ForeColor;
-   if(glass&&tab&&accent)ink=Tint(mint,Color.White,67);
+   var ink=tab?(accent?mint:daylight?textInk:Color.FromArgb(182,201,221)):ForeColor;
+   if(glass&&tab&&accent)ink=Tint(mint,textInk,67);
    if(!Enabled){face=panel;ink=Color.SlateGray;}
    else if(pressed)face=ControlPaint.Dark(face,.12f);
    else if(hover)face=tab&&!accent?panel:ControlPaint.Light(face,.12f);
@@ -111,7 +113,7 @@ partial class Harekaze {
    using(var fill=new SolidBrush(face)){
     if(glass&&Enabled&&(!tab||accent||hover))GlassFace(g,new Rectangle(1,1,Width-3,Height-3),accent?mint:ForeColor==bg?BackColor:Tint(face,mint,33),true,(accent||ForeColor==bg)&&!tab);
     else g.FillPath(fill,path);
-    if(Focused&&ShowFocusCues)using(var pen=new Pen(Color.White,Px(2)))g.DrawPath(pen,path);
+    if(Focused&&ShowFocusCues)using(var pen=new Pen(textInk,Px(2)))g.DrawPath(pen,path);
    }
    if(Enabled&&!tab&&ink.GetBrightness()<.3f&&face.GetBrightness()>.45f){
     g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
@@ -136,7 +138,7 @@ partial class Harekaze {
   menu.Renderer=new PopupRenderer();menu.Font=new Font("Segoe UI",10);menu.ShowImageMargin=false;menu.ShowCheckMargin=true;
   menu.Padding=new Padding(Px(5),Px(6),Px(5),Px(6));ClipEdges(menu,10);
   menu.Opening+=delegate{menu.BackColor=panel;};
-  menu.ForeColor=Color.White;menu.BackColor=panel;
-  menu.ItemAdded+=(s,e)=>{e.Item.ForeColor=Color.White;e.Item.Padding=new Padding(Px(5),Px(7),Px(9),Px(7));};
+  menu.ForeColor=textInk;menu.BackColor=panel;
+  menu.ItemAdded+=(s,e)=>{e.Item.ForeColor=textInk;e.Item.Padding=new Padding(Px(5),Px(7),Px(9),Px(7));};
  }
 }

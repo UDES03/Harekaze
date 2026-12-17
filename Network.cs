@@ -17,7 +17,7 @@ public class RouteRun {
  public List<int> Remote=new List<int>(),Local=new List<int>();
 }
 partial class Harekaze {
- static readonly Color amber=Color.FromArgb(255,184,103);
+ static Color amber=Color.FromArgb(255,184,103);
  static readonly XmlSerializer runXml=new XmlSerializer(typeof(RouteRun));
  string RunsDir {get{return Path.Combine(home,"Network");}}
  Panel network=new Panel();
@@ -107,8 +107,8 @@ partial class Harekaze {
   return vals;
  }
  void RecordGame(RouteRun r){
-  using(var dialog=new DialogFrame{Text="Game ping   /   "+r.Game+"   /   "+r.Route,BackColor=bg,ForeColor=Color.White,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(550),Px(260))}){
-   var input=new TextBox{Multiline=true,BackColor=panel,ForeColor=Color.White,ScrollBars=ScrollBars.Vertical,MaxLength=500};
+  using(var dialog=new DialogFrame{Text="Game ping   /   "+r.Game+"   /   "+r.Route,BackColor=bg,ForeColor=textInk,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(550),Px(260))}){
+   var input=new TextBox{Multiline=true,BackColor=panel,ForeColor=textInk,ScrollBars=ScrollBars.Vertical,MaxLength=500};
    Place(dialog,new Label{Text="Read ping at regular intervals during play. Type 10–60 whole milliseconds separated by spaces or commas. Use the same server for each route."},16,18,515,65);
    Place(dialog,input,16,86,516,105);
    var save=new SoftButton{DialogResult=DialogResult.OK,Enabled=false};StyleButton(save,"Save readings",mint);Place(dialog,save,364,204,168,38);
@@ -160,7 +160,7 @@ partial class Harekaze {
   int top=Math.Max(10,shownRun.Remote.Concat(shownRun.Local).DefaultIfEmpty(0).Max());
   int left=Px(88),w=plot.Width-left-Px(10),height=plot.Height-Px(24);
   TextRenderer.DrawText(g,top+" ms",Font,new Point(4,2),muted);TextRenderer.DrawText(g,"0 ms",Font,new Point(4,height),muted);
-  using(var pen=new Pen(glass?Color.FromArgb(48,mint):Color.FromArgb(40,67,89)))for(int j=0;j<=4;j++)g.DrawLine(pen,left,Px(12)+j*height/4,left+w,Px(12)+j*height/4);
+  using(var pen=new Pen(glass||daylight?Color.FromArgb(48,mint):Color.FromArgb(40,67,89)))for(int j=0;j<=4;j++)g.DrawLine(pen,left,Px(12)+j*height/4,left+w,Px(12)+j*height/4);
   foreach(var data in new[]{shownRun.Local,shownRun.Remote}){
    bool remote=data==shownRun.Remote;Point? prev=null;
    using(var pen=new Pen(remote?mint:amber,Px(2))){

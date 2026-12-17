@@ -53,8 +53,8 @@ partial class Harekaze {
  }
  void RenameDevice(){
   var key=SelectedKey();if(key==null||!devices.ContainsKey(key))return;
-  using(var form=new DialogFrame{Text="Device name",ClientSize=new Size(Px(408),Px(135)),StartPosition=FormStartPosition.CenterParent,BackColor=bg,ForeColor=Color.White,Font=Font,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog}){
-   var input=new TextBox{Text=pretty(devices[key]),MaxLength=32,BackColor=panel,ForeColor=Color.White};
+  using(var form=new DialogFrame{Text="Device name",ClientSize=new Size(Px(408),Px(135)),StartPosition=FormStartPosition.CenterParent,BackColor=bg,ForeColor=textInk,Font=Font,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog}){
+   var input=new TextBox{Text=pretty(devices[key]),MaxLength=32,BackColor=panel,ForeColor=textInk};
    Place(form,input,20,22,366,32);
    var ok=new SoftButton{DialogResult=DialogResult.OK};StyleButton(ok,"Save",mint);Place(form,ok,264,73,120,39);
    form.AcceptButton=ok;
@@ -83,7 +83,7 @@ partial class Harekaze {
   if(peripheralWindow!=null&&!peripheralWindow.IsDisposed){
    peripheralWindow.Show();if(!deviceTimer.Enabled)EnableBattery();else ScanDevices();RenderDevices(SelectedKey());return;
   }
-  var f=peripheralWindow=new Panel{BackColor=bg,ForeColor=Color.White,AutoScroll=true};
+  var f=peripheralWindow=new Panel{BackColor=bg,ForeColor=textInk,AutoScroll=true};
   Place(this,f,4,79,1112,638,AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom);
   Place(f,new Label{Text="Peripherals",Font=new Font("Segoe UI Semibold",19)},22,17,300,45);
   var refresh=new SoftButton();StyleButton(refresh,"Refresh",panel);Place(f,refresh,870,20,136,38);
@@ -108,7 +108,7 @@ partial class Harekaze {
   batteryLog=new Label{ForeColor=mint,AutoEllipsis=true};Place(f,batteryLog,24,368,875,30);
   deviceList.CellPainting+=PaintGlassTable;
   deviceList.SelectionChanged+=delegate{UpdateLog();};
-  manual=new NumericUpDown{Minimum=0,Maximum=100,Value=50,BackColor=panel,ForeColor=Color.White};
+  manual=new NumericUpDown{Minimum=0,Maximum=100,Value=50,BackColor=panel,ForeColor=textInk};
   Place(f,manual,24,412,84,33);
   var add=new SoftButton();StyleButton(add,"Log selected %",panel);Place(f,add,119,405,178,40);
   add.Click+=delegate{var key=SelectedKey();if(key!=null){Remember(key,(int)manual.Value,"Manual");RenderDevices(key);}};
@@ -118,7 +118,7 @@ partial class Harekaze {
   help=new Label{ForeColor=muted,Text="Manual readings are saved locally. Display capture checks only the visible WLmouse percentage area after a 5-second delay."};
   Place(f,help,24,462,878,45);
   Place(f,new Label{Text="Tray alert at",ForeColor=muted},24,524,110,30);
-  var limit=new NumericUpDown{Minimum=0,Maximum=100,Value=threshold,BackColor=panel,ForeColor=Color.White};
+  var limit=new NumericUpDown{Minimum=0,Maximum=100,Value=threshold,BackColor=panel,ForeColor=textInk};
   Place(f,limit,140,522,80,34);limit.ValueChanged+=delegate{threshold=(int)limit.Value;warned.Clear();SavePreferences();deviceList.Invalidate();UpdateStrip();};
   Place(f,new Label{Text="%    /    0 disables alerts. Live readings refresh every minute.",ForeColor=muted},231,524,610,32);
   AddPinControls(f);

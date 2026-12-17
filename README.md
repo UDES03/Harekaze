@@ -1,5 +1,12 @@
-﻿# Harekaze 1.0 RC1 | 晴風
+﻿# Harekaze 1.0 RC2 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
+
+## Windows setup
+Exit earlier copies through the tray before updating. Extract the ZIP and run HarekazeSetup.exe to install under your user profile and add a Start menu shortcut. Run setup again for updates or choose No and confirm removal. Settings and history stay in your profile. For portable use, run Harekaze.exe directly.
+
+Choose Menu > Settings > Light and save for pastel cards with blossom details. Pick any of the four accents. Light, Aero and OLED are mutually exclusive. Clear all three for Classic.
+
+Start in tray at Windows sign-in is optional. Enable it from your preferred installed or portable copy. Disable it before moving a portable copy. While hidden in the tray, dashboard sensor polling pauses unless the overlay, a recording or an active game session needs it. Battery monitoring runs independently.
 
 ## Aero Glass preview
 Open Menu > Settings, tick Aero Glass, choose an accent and save. Lilac is selected when enabling Aero. Untick Aero for the classic appearance or select OLED black. The preview styles all four main tabs and shared buttons. Battery meters use live readings only. Glass reflections are drawn locally with a cached bitmap, not a live view of the desktop. The gaming overlay and battery strip stay flat. No additional animation timers or software are required.

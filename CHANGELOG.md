@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.0.0-rc.2
+
+- Light theme with pastel blossoms, dark text and four accent options across Harekaze.
+- Per-user Windows setup adds a Start menu shortcut. Run setup again to update or remove. Portable use is still available.
+- Optional launch to the tray at sign-in. Idle tray mode skips unnecessary sensor reads.
+- Added checks for installer updates, removal and visible hardware readings.
+
 ## v1.0.0-rc.1
 
 - Fixed square corners behind rounded controls and removed the blue surround from the Aero preview.

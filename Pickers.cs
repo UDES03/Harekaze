@@ -9,7 +9,7 @@ partial class Harekaze {
  }
  static Color TileColor(int i){
   int[] weights={45,25,36,18,31,41,23};
-  return Tint(panel,mint,weights[i%weights.Length]);
+  return Tint(panel,mint,weights[i%weights.Length]/(daylight?2:1));
  }
  class PopupRenderer:ToolStripProfessionalRenderer{
   public PopupRenderer():base(new MenuPalette()){RoundedEdges=false;}
@@ -27,12 +27,12 @@ partial class Harekaze {
   }
   protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e){
    var item=e.Item as ToolStripMenuItem;
-   e.TextColor=!e.Item.Enabled?Color.FromArgb(150,168,187):e.Item.Selected||item!=null&&item.Checked?mint:Color.White;
+   e.TextColor=!e.Item.Enabled?Color.FromArgb(150,168,187):e.Item.Selected||item!=null&&item.Checked?mint:textInk;
    var area=new Rectangle(Px(30),0,Math.Max(1,e.Item.Width-Px(37)),e.Item.Height);
    TextRenderer.DrawText(e.Graphics,e.Text,e.TextFont,area,e.TextColor,TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
   }
   protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e){
-   using(var p=new Pen(Tint(panel,Color.White,13)))e.Graphics.DrawLine(p,Px(10),e.Item.Height/2,e.Item.Width-Px(10),e.Item.Height/2);
+   using(var p=new Pen(Tint(panel,textInk,13)))e.Graphics.DrawLine(p,Px(10),e.Item.Height/2,e.Item.Width-Px(10),e.Item.Height/2);
   }
   protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e){
    var r=new Rectangle(Px(6),(e.Item.Height-Px(16))/2,Px(16),Px(16));e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
@@ -51,9 +51,9 @@ partial class Harekaze {
   }
   public override string Text{get{return field==null?"":field.Text;}set{if(field!=null)field.Text=value;}}
   public Picker(bool editable=false){
-   DoubleBuffered=true;ResizeRedraw=true;BackColor=panel;ForeColor=Color.White;
+   DoubleBuffered=true;ResizeRedraw=true;BackColor=panel;ForeColor=textInk;
    field.BorderStyle=BorderStyle.None;field.ReadOnly=!editable;field.Cursor=editable?Cursors.IBeam:Cursors.Hand;
-   field.BackColor=panel;field.ForeColor=Color.White;field.MaxLength=100;field.ShortcutsEnabled=true;
+   field.BackColor=panel;field.ForeColor=textInk;field.MaxLength=100;field.ShortcutsEnabled=true;
    field.TextChanged+=delegate{Invalidate();OnTextChanged(EventArgs.Empty);if(SelectedIndexChanged!=null)SelectedIndexChanged(this,EventArgs.Empty);};
    field.Click+=delegate{if(!editable)OpenList();};
    field.KeyDown+=(s,e)=>{
@@ -82,7 +82,7 @@ partial class Harekaze {
    var g=e.Graphics;g.Clear(bg);g.SmoothingMode=SmoothingMode.AntiAlias;
    using(var shape=Curve(new Rectangle(1,1,Width-3,Height-3),Px(7)))
    using(var fill=new SolidBrush(panel))
-   using(var edge=new Pen(ContainsFocus?mint:Tint(panel,Color.White,15))){g.FillPath(fill,shape);g.DrawPath(edge,shape);}
+   using(var edge=new Pen(ContainsFocus?mint:Tint(panel,textInk,15))){g.FillPath(fill,shape);g.DrawPath(edge,shape);}
    int x=Width-Px(15),y=Height/2;
    using(var pen=new Pen(Enabled?mint:Color.Gray,1.5f*scale))g.DrawLines(pen,new[]{new Point(x-Px(4),y-2),new Point(x,y+Px(3)),new Point(x+Px(4),y-2)});
   }
