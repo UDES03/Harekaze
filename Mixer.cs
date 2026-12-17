@@ -54,14 +54,14 @@ partial class Harekaze {
   public MixerWindow(Harekaze owner,bool preview){
    app=owner;demo=preview;Text="Harekaze   /   Sound";Font=app.Font;BackColor=bg;ForeColor=textInk;
    ClientSize=new Size(Px(596),Px(526));MaximizeBox=false;FormBorderStyle=FormBorderStyle.FixedDialog;StartPosition=FormStartPosition.CenterScreen;
-   Place(this,new Label{Text="Sound mixer",Font=new Font("Segoe UI Semibold",18)},20,14,302,45);
+   Place(this,new Label{Text="Sound mixer",Font=new Font("Segoe UI Semibold",18)},20,14,282,45);
    Action<string,int,int,Action> button=(name,x,w,click)=>{
     var b=new SoftButton();app.StyleButton(b,name,panel);Place(this,b,x,18,w,35);b.Click+=delegate{click();};
    };
    button("Refresh",320,94,Reload);
    button("Windows Sound",424,151,delegate{try{Process.Start("ms-settings:sound");}catch{message.Text="Could not open Windows Sound.";}});
-   Place(this,new Label{Text="Default output",ForeColor=app.muted},22,84,154,30);
-   Place(this,new Label{Text="Default input",ForeColor=app.muted},22,132,154,30);
+   Place(this,new Label{Text="Default output",ForeColor=app.muted},22,84,136,30);
+   Place(this,new Label{Text="Default input",ForeColor=app.muted},22,132,136,30);
    Place(this,outputs,170,80,404,34);Place(this,inputs,170,128,404,34);
    outputs.AccessibleName="Default output";inputs.AccessibleName="Default microphone";
    Place(this,rows,20,181,556,286);
@@ -149,6 +149,7 @@ partial class Harekaze {
    finally{loading=false;rows.ResumeLayout();}
   }
   public void CheckRows(){
+   if(Controls.OfType<Label>().Any(c=>c.Bounds.IntersectsWith(outputs.Bounds)||c.Bounds.IntersectsWith(inputs.Bounds)))throw new Exception("Mixer label overlap");
    if(!demo||line!=5||rows.Controls.OfType<LevelSlider>().Count()!=5)throw new Exception("Mixer layout");
    var fader=rows.Controls.OfType<LevelSlider>().First();
    fader.Changed(57);if(fader.Level!=57)throw new Exception("Mixer volume");

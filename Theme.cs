@@ -82,6 +82,76 @@ partial class Harekaze {
    TextRenderer.DrawText(g,Text,Font,new Rectangle(Px(13),0,Width-Px(16),Height),ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding);
   }
  }
+ sealed class NumberField:UserControl {
+  readonly NumericUpDown input;
+  readonly Panel viewport=new Panel();
+  readonly Timer repeat=new Timer();
+  int direction,hot;
+  public NumberField(NumericUpDown field){
+   input=field;DoubleBuffered=true;ResizeRedraw=true;TabStop=false;
+   BackColor=Color.Transparent;
+   input.BorderStyle=BorderStyle.None;
+   viewport.BackColor=input.BackColor;
+   viewport.Controls.Add(input);Controls.Add(viewport);
+   input.GotFocus+=delegate{Invalidate();};input.LostFocus+=delegate{Invalidate();};
+   repeat.Tick+=delegate{repeat.Interval=90;if(direction==hot)Step();};
+  }
+  protected override void OnLayout(LayoutEventArgs e){
+   base.OnLayout(e);
+   if(input==null||Width<Px(40))return;
+   // Leave the native spinner outside the visible editor. Keep native typing and range validation.
+   int inset=Px(8),width=Width-inset-Px(27);
+   input.SetBounds(0,0,width+SystemInformation.VerticalScrollBarWidth+Px(6),input.PreferredHeight);
+   viewport.SetBounds(inset,(Height-input.Height)/2,width,input.Height);
+  }
+  int Arrow(Point p){return !ClientRectangle.Contains(p)||p.X<Width-Px(25)?0:p.Y<Height/2?1:-1;}
+  void Step(){if(direction>0)input.UpButton();else if(direction<0)input.DownButton();}
+  protected override void OnMouseDown(MouseEventArgs e){
+   base.OnMouseDown(e);if(e.Button!=MouseButtons.Left)return;
+   input.Focus();direction=hot=Arrow(e.Location);
+   if(direction!=0){Capture=true;Step();repeat.Interval=400;repeat.Start();Invalidate();}
+  }
+  protected override void OnMouseMove(MouseEventArgs e){
+   base.OnMouseMove(e);int next=Arrow(e.Location);
+   if(next!=hot){hot=next;Cursor=hot!=0?Cursors.Hand:Cursors.IBeam;Invalidate();}
+  }
+  protected override void OnMouseLeave(EventArgs e){hot=0;Invalidate();base.OnMouseLeave(e);}
+  protected override void OnMouseUp(MouseEventArgs e){
+   direction=0;repeat.Stop();base.OnMouseUp(e);
+  }
+  public static void Check(){
+   using(var field=new NumberField(new NumericUpDown{DecimalPlaces=2,Increment=.5m,Maximum=1000,Value=40})){
+    field.Size=new Size(Px(102),Px(33));
+    field.input.Text=42.25m.ToString("F2");
+    if(field.input.Value!=42.25m)throw new Exception("Numeric editor");
+    field.direction=field.Arrow(new Point(field.Width-Px(10),Px(6)));field.Step();
+    if(field.input.Value!=42.75m)throw new Exception("Numeric increment");
+    field.direction=field.Arrow(new Point(field.Width-Px(10),Px(25)));field.Step();
+    if(field.input.Value!=42.25m)throw new Exception("Numeric decrement");
+    field.input.Value=0;field.Step();if(field.input.Value!=0)throw new Exception("Numeric range");
+   }
+  }
+  protected override void OnMouseCaptureChanged(EventArgs e){
+   if(!Capture){direction=0;repeat.Stop();Invalidate();}
+   base.OnMouseCaptureChanged(e);
+  }
+  protected override void Dispose(bool disposing){if(disposing)repeat.Dispose();base.Dispose(disposing);}
+  protected override void OnPaint(PaintEventArgs e){
+   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+   using(var path=Curve(new Rectangle(1,1,Width-3,Height-3),Px(7)))
+   using(var fill=new SolidBrush(panel))
+   using(var rim=new Pen(ContainsFocus?mint:Tint(panel,textInk,22))){
+    g.FillPath(fill,path);g.DrawPath(rim,path);
+   }
+   int x=Width-Px(13);
+   using(var pen=new Pen(Tint(panel,textInk,20)))g.DrawLine(pen,Width-Px(25),Px(6),Width-Px(25),Height-Px(6));
+   foreach(int sign in new[]{1,-1}){
+    int y=Height/2-sign*Px(5);
+    using(var pen=new Pen(hot==sign?textInk:mint,1.4f*scale))
+     g.DrawLines(pen,new[]{new Point(x-Px(3),y+sign*Px(1)),new Point(x,y-sign*Px(2)),new Point(x+Px(3),y+sign*Px(1))});
+   }
+  }
+ }
  class SoftButton:Button {
   bool hover,pressed;
   public SoftButton(){
@@ -114,8 +184,8 @@ partial class Harekaze {
      if(accent)using(var line=new SolidBrush(mint))Card(g,line,new Rectangle(Px(16),Height-Px(4),Width-Px(32),Px(3)),Px(2));
      TextRenderer.DrawText(g,Text,Font,ClientRectangle,accent?mint:colour,flags);
     }else if(role=="toggle"){
-     TextRenderer.DrawText(g,"Overlay",Font,new Rectangle(0,0,Px(73),Height),colour,flags);
-     var track=new Rectangle(Px(77),(Height-Px(21))/2,Px(40),Px(21));
+
+     var track=new Rectangle(0,0,Width-1,Height-1);
      using(var fill=new SolidBrush(accent?mint:Tint(bg,textInk,28)))Card(g,fill,track,track.Height/2);
      using(var dot=new SolidBrush(accent?bg:Color.White))g.FillEllipse(dot,track.Left+Px(accent?22:3),track.Top+Px(3),Px(15),Px(15));
     }else{

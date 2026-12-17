@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.17
+
+- Separated the Overlay label from the clickable switch and corrected mixer label overlap.
+- Added rounded, theme-aware number fields with custom arrows and native editing.
+- Added preview-only outlines for both Modern Metro overlays.
+
 ## v1.1.0-beta.16
 
 - Separated navigation tabs, the overlay switch, placement arrow and Menu. Moved chart controls and storage actions into their own pages.

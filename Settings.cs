@@ -247,7 +247,7 @@ partial class Harekaze {
    AcceptButton=save;CancelButton=cancel;SelectTone(p.Accent);Page(0);
    if(a.testing){StartPosition=FormStartPosition.Manual;Location=new Point(-26000,-26000);ShowInTaskbar=false;}
   }
-  static void PreviewLayer(Graphics target,Size size,int y,int radius,float opacity,Action<Graphics> paint){
+  void PreviewLayer(Graphics target,Size size,int y,int radius,float opacity,Action<Graphics> paint){
    using(var image=new Bitmap(size.Width,size.Height,System.Drawing.Imaging.PixelFormat.Format24bppRgb))
    using(var attr=new System.Drawing.Imaging.ImageAttributes()){
     using(var layer=Graphics.FromImage(image))paint(layer);
@@ -258,6 +258,15 @@ partial class Harekaze {
     attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix{Matrix33=opacity});
     target.DrawImage(image,dest,0,0,size.Width,size.Height,GraphicsUnit.Pixel,attr);
     target.Restore(state);
+    if(appearance.SelectedIndex==0){
+     var saved=target.Save();
+     target.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+     var rim=new Rectangle(dest.X,dest.Y,dest.Width-1,dest.Height-1);
+     using(var shape=Curve(rim,Px(radius)))
+     using(var line=new Pen(Tint(Color.FromArgb(12,21,35),accents[accent],48),1f))
+      target.DrawPath(line,shape);
+     target.Restore(saved);
+    }
    }
   }
   void DrawPreview(object sender,PaintEventArgs e){
@@ -291,6 +300,7 @@ partial class Harekaze {
   public Preferences Value(){return new Preferences{CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,AutoOverlay=automatic.Checked};}
  }
  void TestSettings(){
+  NumberField.Check();
   var saved=prefs;
   using(var dialog=new OptionsWindow(this)){
    dialog.Show(this);

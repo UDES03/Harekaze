@@ -77,7 +77,8 @@ partial class Harekaze {
  void SetupOverlay(bool test){
   testing=test;
   var right=AnchorStyles.Top|AnchorStyles.Right;
-  Place(this,overlayButton,802,20,123,38,right);Place(this,positionButton,925,20,40,38,right);
+  Place(this,new Label{Text="Overlay",TextAlign=ContentAlignment.MiddleCenter,UseMnemonic=false},802,20,73,38,right);
+  Place(this,overlayButton,879,28,40,21,right);Place(this,positionButton,925,20,40,38,right);
   overlayButton.Tag="toggle";positionButton.Tag="position";positionButton.AccessibleName="Overlay position";
   overlayButton.AccessibleRole=AccessibleRole.CheckButton;
   StyleButton(positionButton,"▼",panel);
@@ -163,6 +164,7 @@ partial class Harekaze {
   base.WndProc(ref m);
  }
  void TestOverlay(){
+  if(GetChildAtPoint(new Point(overlayButton.Left-Px(30),overlayButton.Top+Px(10))) is Button||overlayButton.Width!=Px(40))throw new Exception("Overlay label hit area");
   TestAutoOverlay();
   ToggleOverlay();
   if(!hud.Visible||!hud.TopMost||(WindowStyle(hud.Handle,-20)&HudFlags)!=HudFlags)throw new Exception("Overlay styles");

@@ -128,9 +128,10 @@ partial class Harekaze {
   Place(f,help,24,462,976,45);
   var advanced=new SoftButton();StyleButton(advanced,"Troubleshooting",panel);Place(f,advanced,165,405,215,40);
   bool extra=false;
-  manual.Visible=add.Visible=readScreen.Visible=false;
+  var manualField=manual.Parent.Parent;
+  manualField.Visible=add.Visible=readScreen.Visible=false;
   advanced.Click+=delegate{
-   extra=!extra;manual.Visible=add.Visible=readScreen.Visible=extra;
+   extra=!extra;manualField.Visible=add.Visible=readScreen.Visible=extra;
    advanced.Text=extra?"Hide troubleshooting":"Troubleshooting";
    help.Text=extra?instructions:"";
    if(extra)f.ScrollControlIntoView(readScreen);
