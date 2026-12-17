@@ -116,7 +116,7 @@ partial class Harekaze {
  }
  void Switch(bool show,bool test){
   HidePeripherals();
-  health.Visible=false;network.Visible=false;StyleButton(netButton,"Connection",panel);
+  health.Visible=false;StyleButton(netButton,"Connection",panel);
   foreach(var c in diskControls)c.Visible=!show;
   monitor.Visible=pause.Visible=reset.Visible=show;
   StyleButton(live,"Overview",show?mint:panel);StyleButton(storage,"Storage",show?panel:mint);

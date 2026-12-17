@@ -1,5 +1,10 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.12
+
+- Network tests opens in a separate window and leaves the current dashboard page intact.
+- Choose Modern Metro, OLED Black, Aero Glass or Sakura Light from one appearance selector. Existing settings and accents are preserved.
+
 ## v1.1.0-beta.11
 
 - Overview now links to free space, connection readings and live batteries. Activity moved to Menu alongside Game sessions.

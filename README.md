@@ -1,4 +1,4 @@
-﻿# Harekaze 1.1 Beta 11 | 晴風
+﻿# Harekaze 1.1 Beta 12 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
 ## Closing the dashboard
@@ -24,12 +24,12 @@ A run without a normal exit record is flagged at the next start. Forced terminat
 ## Windows setup
 Exit earlier copies through the tray before updating. Extract the ZIP and run HarekazeSetup.exe to install under your user profile and add a Start menu shortcut. Run setup again for updates or choose No and confirm removal. Settings and history stay in your profile. For portable use, run Harekaze.exe directly.
 
-Choose Menu > Settings > Light and save for pastel cards with blossom details. Pick any of the four accents. Light, Aero and OLED are mutually exclusive. Clear all three for Classic.
+Choose Menu > Settings > Appearance. The styles are Modern Metro (default), OLED Black, Aero Glass and Sakura Light. Choose an accent and save. Reset appearance restores Modern Metro with Cyan.
 
 Start in tray at Windows sign-in is optional. Enable it from your preferred installed or portable copy. Disable it before moving a portable copy. While hidden in the tray, dashboard sensor polling pauses unless the overlay, a recording or an active game session needs it. Battery monitoring runs independently.
 
 ## Aero Glass preview
-Open Menu > Settings, tick Aero Glass, choose an accent and save. Lilac is selected when enabling Aero. Untick Aero for the classic appearance or select OLED black. The preview styles all four main tabs and shared buttons. Battery meters use live readings only. Glass reflections are drawn locally with a cached bitmap, not a live view of the desktop. The gaming overlay and battery strip stay flat. No additional animation timers or software are required.
+Select Aero Glass in Appearance to keep your current accent with a glass finish. The preview styles all four main tabs and shared buttons. Battery meters use live readings only. Glass reflections are drawn locally with a cached bitmap, not a live view of the desktop. The gaming overlay and battery strip stay flat. No additional animation timers or software are required.
 
 ## Reliability
 Close older releases before starting this build. Launching a second copy of 0.9.5 in the same Windows session signals the existing window to return. Exit from the tray before changing builds. The isolated --test command can still run when the main app is open.
@@ -89,7 +89,7 @@ Overview opens the hardware monitor. Connection checks the public IPv4 endpoint 
 Jitter averages absolute changes between successive replies. No reply counts ICMP timeouts and excludes probe errors. Neither confirms packet loss at a game server. The chart flags changing latency when jitter exceeds 10 ms or public P95 exceeds the median by over 30 ms. Adapter traffic includes other apps. The latest 20 windows of up to 60 samples, including activity names, are saved locally under Storage\Network\Health. Menu > Activity opens gaming analytics.
 
 ## Manual network tests
-Open Menu > Advanced tools > Network tests.
+Open Menu > Advanced tools > Network tests in its own window. Changing dashboard tabs leaves the test running. Closing the test window stops an active test.
 Choose a game and region (or type a custom label). Switch the accelerator yourself. Start with Direct, then repeat the same scenario with Mudfish, UU or a custom connection label. Labels never alter routing.
 For game-only routing, select In-game readings and paste 10–60 ping values in milliseconds at regular intervals, separated by commas or spaces. The app cannot infer packet loss from these.
 For automatic testing, select an IP or enter one IPv4 hostname. Start sends one ICMP echo per second for 60 samples to that target and optionally a selected gateway. Default gateways can belong to VPNs. A public address may bypass the game route. A timeout can reflect ICMP filtering. Red marks missed target replies. The amber line shows router response time. Simultaneous spikes are clues, not proof of where congestion occurred.

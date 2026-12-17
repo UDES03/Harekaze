@@ -97,7 +97,7 @@ partial class Harekaze {
  void OpenHealth(){
   HidePeripherals();
   foreach(var c in diskControls)c.Visible=false;
-  network.Visible=monitor.Visible=pause.Visible=reset.Visible=false;hardwareActive=false;
+  monitor.Visible=pause.Visible=reset.Visible=false;hardwareActive=false;
   if(!hud.Visible&&running)Sampling(false);
   StyleButton(netButton,"Connection",mint);StyleButton(live,"Overview",panel);StyleButton(storage,"Storage",panel);
   health.Visible=true;RenderHealth();

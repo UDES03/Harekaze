@@ -42,8 +42,13 @@ partial class Harekaze {
  }
  void SetupNetwork(){
   Place(this,netButton,435,24,106,38);
-  Place(this,network,28,85,1064,615,AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom);
-  network.Visible=false;
+  networkWindow=new DialogFrame{Text="Harekaze   /   Network tests",Font=Font,BackColor=bg,ForeColor=textInk,
+   StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(1056),Px(656)),MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedSingle};
+  AddOwnedForm(networkWindow);
+  Place(networkWindow,network,24,20,1008,616);
+  networkWindow.FormClosing+=delegate(object sender,FormClosingEventArgs e){
+   if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;stopRequested=true;networkWindow.Hide();}
+  };
   netButton.Click+=delegate{OpenHealth();};
   NetField(game,"Game / region",0,195,"General","Genshin Asia","Delta Force CN","Apex Sydney","War Thunder","Star Rail Asia");
   NetField(destination,"Ping target",205,208,"In-game readings","1.1.1.1","8.8.8.8");
@@ -86,12 +91,14 @@ partial class Harekaze {
   runs.SelectionChanged+=delegate{if(!updating&&!probing&&runs.CurrentRow!=null)DisplayRun(runs.CurrentRow.Tag as RouteRun);};
   DisplayRun(null);
  }
+ DialogFrame networkWindow;
  void OpenNetwork(){
-  HidePeripherals();
-  foreach(var c in diskControls)c.Visible=false;
-  monitor.Visible=pause.Visible=reset.Visible=false;hardwareActive=false;
-  if(!hud.Visible&&running)Sampling(false);
-  health.Visible=false;network.Visible=true;StyleButton(netButton,"Connection",mint);StyleButton(live,"Overview",panel);StyleButton(storage,"Storage",panel);
+  if(!networkWindow.Visible){
+   if(testing){networkWindow.StartPosition=FormStartPosition.Manual;networkWindow.Location=new Point(-30000,-30000);networkWindow.ShowInTaskbar=false;}
+   networkWindow.Show(this);
+  }
+  networkWindow.WindowState=FormWindowState.Normal;
+  networkWindow.Activate();
   if(!loadedRuns){LoadRuns();loadedRuns=true;}if(!probing)UpdateMode();
  }
  bool Manual {get{return destination.Text.Trim()=="In-game readings";}}
@@ -114,7 +121,7 @@ partial class Harekaze {
    var save=new SoftButton{DialogResult=DialogResult.OK,Enabled=false};StyleButton(save,"Save readings",mint);Place(dialog,save,364,204,168,38);
    var count=new Label{Text="Waiting for 10 readings",ForeColor=muted};Place(dialog,count,16,212,340,34);
    input.TextChanged+=delegate{var data=ParseReadings(input.Text);save.Enabled=data!=null;count.Text=data==null?"Enter 10–60 valid numbers":data.Length+" readings";};
-   if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+   if(dialog.ShowDialog(networkWindow)!=DialogResult.OK)return;
    r.Address="In-game";r.Gateway="Off";r.Remote.AddRange(ParseReadings(input.Text));
    try{SaveRun(r);LoadRuns();UpdateMode();}catch(Exception ex){note.Text=ex.Message;}
   }
@@ -240,7 +247,7 @@ partial class Harekaze {
   }
  }
  void TestNetwork(){
-  TestHealth();OpenNetwork();
+  TestHealth();Switch(true,true);OpenNetwork();if(!networkWindow.Visible||!monitor.Visible||!overview.Visible)throw new Exception("Network window replaced dashboard");
   if(ParseReadings("1 2 3")!=null||ParseReadings("11 12 13 14 15 16 17 18 19 20").Length!=10)throw new Exception("Manual input");
   game.Text="Demo";route.Text="Mudfish";destination.Text="192.0.2.1";gateway.SelectedIndex=0;
   var a=new List<int>{10,12,-1,20,24};
@@ -252,14 +259,15 @@ partial class Harekaze {
   }
   LoadRuns();DisplayRun(logs.First(x=>x.Route=="Mudfish"));
   if(!comparison.Text.Contains("20 ms lower")||runs.Rows.Count!=2)throw new Exception("Route comparison");
-  using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/network.png");}
-  GlassShot("network-glass");
+  using(var bmp=new Bitmap(networkWindow.Width,networkWindow.Height)){networkWindow.DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size));bmp.Save("test-data/network.png");}
+  Switch(false,true);if(!networkWindow.Visible||!grid.Visible)throw new Exception("Network tab isolation");
   shownRun.Address="192.0.2.2";DisplayRun(shownRun);
   if(comparison.Text.Contains("lower"))throw new Exception("Cross-target comparison");
   destination.SelectedIndex=0;
   var manual=new RouteRun{Started=DateTime.Now,Host="In-game readings",Address="In-game",Game="Demo",Route="Mudfish",Remote=Enumerable.Repeat(50,10).ToList()};
   SaveRun(manual);LoadRuns();DisplayRun(manual);
   if(stats[3].Text!="N/A"||comparison.Text.Contains("lower"))throw new Exception("Manual source isolation");
+  networkWindow.Close();OpenNetwork();if(!networkWindow.Visible)throw new Exception("Reopen network tests");networkWindow.Close();
   var test=Task.Run(()=>PingOne(IPAddress.Loopback));test.Wait(2500);
   File.WriteAllText("test-data/loopback.txt",test.IsCompleted?test.Result.ToString():"Timeout");
  }

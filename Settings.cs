@@ -120,10 +120,14 @@ partial class Harekaze {
   Harekaze app;
   int accent;
   Button[] tones=new Button[4];
-  CheckBox aero=new CheckBox(),day=new CheckBox(); public bool initialLogin;public CheckBox login=new CheckBox();
+  readonly Picker appearance=new Picker();
+  bool BlackStyle{get{return appearance.SelectedIndex==1;}}
+  bool GlassStyle{get{return appearance.SelectedIndex==2;}}
+  bool LightStyle{get{return appearance.SelectedIndex==3;}}
+  public bool initialLogin;public CheckBox login=new CheckBox();
   ComboBox closingChoice=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList};
   CheckBox automatic=new CheckBox();
-  CheckBox black=new CheckBox(),compact=new CheckBox(),battery=new CheckBox();
+  CheckBox compact=new CheckBox(),battery=new CheckBox();
   public CheckBox minimise=new CheckBox(),track=new CheckBox();
   NumericUpDown speed=new NumericUpDown(),alpha=new NumericUpDown();
   Surface preview=new Surface();
@@ -139,7 +143,7 @@ partial class Harekaze {
    Place(this,n,x,y,80,31);n.ValueChanged+=delegate{preview.Invalidate();};
   }
   void SelectTone(int i){
-   var colors=day.Checked?dayAccents:aero.Checked?glassAccents:accents;accent=i;for(int j=0;j<4;j++){
+   var colors=LightStyle?dayAccents:GlassStyle?glassAccents:accents;accent=i;for(int j=0;j<4;j++){
     tones[j].BackColor=i==j?colors[j]:panel;tones[j].ForeColor=i==j?bg:colors[j];
    }
    preview.Invalidate();
@@ -154,19 +158,13 @@ partial class Harekaze {
    for(int j=0;j<4;j++){
     int i=j;var b=tones[j]=new SoftButton();
     app.StyleButton(b,new[]{"Cyan","Lilac","Mint","Coral"}[j],panel);
-    Place(this,b,28+j*91,124,84,38);b.Click+=delegate{SelectTone(i);};
+    Place(this,b,28+j*91,170,84,38);b.Click+=delegate{SelectTone(i);};
    }
-   Toggle(black,"OLED black background",28,167,p.Black);
-   Toggle(aero,"Aero Glass  ·  Preview",28,197,p.Aero);
-   black.Width=Px(226);
-   Toggle(day,"Light",268,167,p.Light);day.Width=Px(115);
-   day.CheckedChanged+=delegate{if(day.Checked){aero.Checked=false;black.Checked=false;}SelectTone(accent);};
-   black.CheckedChanged+=delegate{if(black.Checked)day.Checked=false;};
-   aero.CheckedChanged+=delegate{if(aero.Checked)day.Checked=false;};
-   black.Checked=p.Black&&!p.Aero;
-
-   black.CheckedChanged+=delegate{if(black.Checked&&aero.Checked)aero.Checked=false;};
-   aero.CheckedChanged+=delegate{if(aero.Checked){black.Checked=false;SelectTone(1);}else {SelectTone(accent);}preview.Invalidate();};
+   appearance.AccessibleName="Appearance style";
+   appearance.Items.AddRange(new[]{"Modern Metro","OLED Black","Aero Glass","Sakura Light"});
+   appearance.SelectedIndex=p.Light?3:p.Aero?2:p.Black?1:0;
+   Place(this,appearance,28,121,357,34);
+   appearance.SelectedIndexChanged+=delegate{SelectTone(accent);};
    TextAt("Gaming overlay",28,231,330,true);
    Toggle(compact,"Compact layout",28,272,p.Compact);
    TextAt("Overlay opacity (%)",28,320,255);Number(alpha,301,317,40,100,p.Opacity);
@@ -185,7 +183,7 @@ partial class Harekaze {
    Toggle(automatic,"Show overlay when a listed game starts",28,414,p.AutoOverlay);
    TextAt("Game detection works without session logging.",28,464,393);
    var reset=new SoftButton();app.StyleButton(reset,"Reset appearance",panel);Place(this,reset,28,540,192,42);
-   reset.Click+=delegate{day.Checked=false;aero.Checked=false;SelectTone(0);black.Checked=false;compact.Checked=false;alpha.Value=94;};
+   reset.Click+=delegate{appearance.SelectedIndex=0;SelectTone(0);compact.Checked=false;alpha.Value=94;};
    var cancel=new SoftButton{DialogResult=DialogResult.Cancel};app.StyleButton(cancel,"Cancel",panel);Place(this,cancel,512,540,118,42);
    var save=new SoftButton{DialogResult=DialogResult.OK};app.StyleButton(save,"Save settings",mint);Place(this,save,642,540,150,42);
    AcceptButton=save;CancelButton=cancel;SelectTone(p.Accent);
@@ -193,14 +191,14 @@ partial class Harekaze {
   }
   void DrawPreview(object sender,PaintEventArgs e){
    var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-   var tone=(day.Checked?dayAccents:aero.Checked?glassAccents:accents)[accent];var r=app.points.LastOrDefault()??new Reading();
-   if(!aero.Checked&&!day.Checked)using(var fill=new SolidBrush(black.Checked?Color.FromArgb(30,31,38):Color.FromArgb(34,54,78)))Card(g,fill,preview.ClientRectangle,Px(12));
+   var tone=(LightStyle?dayAccents:GlassStyle?glassAccents:accents)[accent];var r=app.points.LastOrDefault()??new Reading();
+   if(!GlassStyle&&!LightStyle)using(var fill=new SolidBrush(BlackStyle?Color.FromArgb(30,31,38):Color.FromArgb(34,54,78)))Card(g,fill,preview.ClientRectangle,Px(12));
    int y=compact.Checked?48:20;
-   if(aero.Checked)using(var baseFill=new SolidBrush(Color.FromArgb((int)(alpha.Value*255/100),glassBases[accent])))Card(g,baseFill,new Rectangle(Px(16),Px(y),Px(337),Px(compact.Checked?57:112)),Px(9));
+   if(GlassStyle)using(var baseFill=new SolidBrush(Color.FromArgb((int)(alpha.Value*255/100),glassBases[accent])))Card(g,baseFill,new Rectangle(Px(16),Px(y),Px(337),Px(compact.Checked?57:112)),Px(9));
    else
-   using(var fill=new SolidBrush(Color.FromArgb((int)(alpha.Value*255/100),day.Checked?Color.White:black.Checked?Color.Black:Color.FromArgb(12,21,35))))Card(g,fill,new Rectangle(Px(16),Px(y),Px(337),Px(compact.Checked?57:112)),Px(9));
+   using(var fill=new SolidBrush(Color.FromArgb((int)(alpha.Value*255/100),LightStyle?Color.White:BlackStyle?Color.Black:Color.FromArgb(12,21,35))))Card(g,fill,new Rectangle(Px(16),Px(y),Px(337),Px(compact.Checked?57:112)),Px(9));
    using(var f=new Font("Consolas",10,FontStyle.Bold)){
-    Action<string,int,Color> row=(s,dy,c)=>TextRenderer.DrawText(g,s,f,new Point(Px(30),Px(y+dy)),c==textInk?(day.Checked?Color.FromArgb(24,41,64):Color.White):c,TextFormatFlags.NoPadding);
+    Action<string,int,Color> row=(s,dy,c)=>TextRenderer.DrawText(g,s,f,new Point(Px(30),Px(y+dy)),c==textInk?(LightStyle?Color.FromArgb(24,41,64):Color.White):c,TextFormatFlags.NoPadding);
     row("H A R E K A Z E            "+speed.Value+" s",8,tone);
     row("GPU   "+Harekaze.Value(r.Gpu,"%")+"    "+Harekaze.Value(r.Temp," °C")+"    "+Harekaze.Value(r.Watts," W"),31,textInk);
     if(!compact.Checked){
@@ -209,13 +207,19 @@ partial class Harekaze {
     }
    }
   }
-  public Preferences Value(){return new Preferences{CloseAction=closingChoice.SelectedIndex,Light=day.Checked,Aero=aero.Checked,Accent=accent,Black=black.Checked,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,AutoOverlay=automatic.Checked};}
+  public void CheckStyles(){
+   for(int i=0;i<4;i++){
+    appearance.SelectedIndex=i;var p=Value();
+    if(p.Black!=(i==1)||p.Aero!=(i==2)||p.Light!=(i==3)||p.Accent!=app.prefs.Accent)throw new Exception("Appearance selection");
+   }
+  }
+  public Preferences Value(){return new Preferences{CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,AutoOverlay=automatic.Checked};}
  }
  void TestSettings(){
   var saved=prefs;
   using(var dialog=new OptionsWindow(this)){
    dialog.Show(this);
-   using(var img=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(img,new Rectangle(0,0,img.Width,img.Height));img.Save("test-data/settings.png");}
+   using(var img=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(img,new Rectangle(0,0,img.Width,img.Height));img.Save("test-data/settings.png");}dialog.CheckStyles();
   }
   var custom=new Preferences{CloseAction=1,Black=true,Compact=true,Opacity=70,Seconds=1,Accent=1,AutoOverlay=true};
   WritePrefs(custom);SetPreferences(ReadPrefs());

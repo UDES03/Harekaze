@@ -83,7 +83,7 @@ partial class Harekaze {
  }
  void OpenPeripherals(){
   foreach(var c in diskControls)c.Visible=false;
-  health.Visible=false;network.Visible=monitor.Visible=pause.Visible=reset.Visible=false;hardwareActive=false;
+  health.Visible=false;monitor.Visible=pause.Visible=reset.Visible=false;hardwareActive=false;
   if(!hud.Visible&&running)Sampling(false);
   StyleButton(netButton,"Connection",panel);StyleButton(live,"Overview",panel);StyleButton(storage,"Storage",panel);StyleButton(gear,"Devices",mint);
   if(peripheralWindow!=null&&!peripheralWindow.IsDisposed){
