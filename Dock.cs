@@ -185,11 +185,11 @@ partial class Harekaze {
   protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hover=-1;RefreshSkin();}
   protected override void OnMouseDown(MouseEventArgs e){
    base.OnMouseDown(e);down=Hit(e.Location);start=e.Location;handled=false;
-   if(e.Button==MouseButtons.Left&&(down<0||ModifierKeys==Keys.Shift)){moving=true;Capture=true;grab=Cursor.Position;origin=Location;down=-1;}
+   if(e.Button==MouseButtons.Left&&(down<0||(ModifierKeys&Keys.Shift)!=0)){moving=true;Capture=true;grab=Cursor.Position;origin=Location;down=-1;}
   }
   protected override void OnMouseUp(MouseEventArgs e){
    base.OnMouseUp(e);int i=Hit(e.Location),from=down;down=-1;
-   if(moving){EndDrag();return;}
+   if(moving){if(e.Button==MouseButtons.Left)EndDrag();return;}
    if(e.Button==MouseButtons.Right&&i<0){Configure();return;}
    if(i<0||from<0)return;
    if(e.Button==MouseButtons.Right){Options(i);return;}

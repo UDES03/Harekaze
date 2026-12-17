@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.9
+
+- In Companion mode, dragging the handle or Shift-dragging a tile collapses the dock into a circle under the pointer.
+- Hold Shift when approaching the circle to prevent hover expansion. After dropping, move away and back to expand or click immediately.
+- Keep the circle inside the working area and preserve vertical expansion at the sides.
+
 ## v1.1.0-beta.8
 
 - Snap the dock to either side of the screen for vertical tiles. Drag away to restore the horizontal layout. Side placement persists across restarts.

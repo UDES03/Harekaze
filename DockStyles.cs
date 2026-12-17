@@ -95,6 +95,14 @@ partial class Harekaze {
    }
    return zone.Contains(p);
   }
+  bool waitingForExit;
+  bool HoverReady(Point p){
+   if(waitingForExit){
+    waitingForExit=Rectangle.Inflate(Bounds,Px(12),Px(12)).Contains(p);
+    return false;
+   }
+   return NearCircle(Bounds,p);
+  }
   void CheckEdge(){
    if(moving||busy||menu.Visible||InGame||!EnabledDock||Suspended||Capture)return;
    var p=Cursor.Position;long now=clock.ElapsedMilliseconds;
@@ -106,7 +114,7 @@ partial class Harekaze {
    if(p==lastPoint||MouseButtons!=MouseButtons.None)return;
    lastPoint=p;
    if(Visible&&circle){
-    if(NearCircle(Bounds,p))Reveal();
+    if(HoverReady(p)&&(ModifierKeys&Keys.Shift)==0)Reveal();
    }else if(mode==0&&InFootprint(Screen.FromPoint(custom?centre:p).WorkingArea,p)){
     Reveal();hideAt=now+650;
    }
@@ -121,7 +129,7 @@ partial class Harekaze {
   public void Reveal(){Present(false);}
   void Present(bool small){
    if(!EnabledDock||Suspended||InGame||busy||app.IsDisposed)return;
-   tick.Interval=small?40:150;circle=small;lastPoint=Cursor.Position;hover=down=-1;tip.RemoveAll();
+   waitingForExit=false;tick.Interval=small?40:150;circle=small;lastPoint=Cursor.Position;hover=down=-1;tip.RemoveAll();
    LayoutBar(app.testing?new Rectangle(-30000,-30000,1920,1040):Screen.FromPoint(custom||mode!=0?centre:Cursor.Position).WorkingArea);
    hideAt=clock.ElapsedMilliseconds+(mode==2?700:3200);
    RenderLayer();
@@ -131,16 +139,35 @@ partial class Harekaze {
    var p=Cursor.Position;
    if(!handled&&Math.Abs(p.X-grab.X)+Math.Abs(p.Y-grab.Y)<Px(4))return;
    handled=true;
-   Location=Limit(new Point(origin.X+p.X-grab.X,origin.Y+p.Y-grab.Y),Screen.FromPoint(p).WorkingArea,Width,Height);
+   MoveDrag(p,Screen.FromPoint(p).WorkingArea);
+  }
+  void MoveDrag(Point p,Rectangle work){
+   if(mode!=2){
+    Location=Limit(new Point(origin.X+p.X-grab.X,origin.Y+p.Y-grab.Y),work,Width,Height);
+    return;
+   }
+   int size=Px(58);
+   var at=Limit(new Point(p.X-size/2,p.Y-size/2),work,size,size);
+   if(circle){Location=at;return;}
+   circle=true;hover=down=-1;tip.RemoveAll();Cursor=Cursors.SizeAll;
+   tick.Interval=40;
+   Bounds=new Rectangle(at,new Size(size,size));
+   RenderLayer();
+  }
+  void DropAt(Point p,Rectangle work){
+   MoveDrag(p,work);
+   custom=true;side=SnapSide(Bounds,work);
+   centre=new Point(Left+Width/2,Top+Height/2);
+   LayoutBar(work);
+   waitingForExit=circle;
+   lastPoint=p;hideAt=clock.ElapsedMilliseconds+650;
+   RenderLayer();Save();
   }
   void EndDrag(){
-   moving=false;Capture=false;lastPoint=Cursor.Position;
-   if(handled){
-    var work=Screen.FromPoint(Cursor.Position).WorkingArea;
-    custom=true;side=SnapSide(Bounds,work);
-    centre=new Point(Left+Width/2,Top+Height/2);
-    LayoutBar(work);RenderLayer();Save();
-   }else if(circle)Reveal();
+   var p=Cursor.Position;
+   moving=false;Capture=false;
+   if(handled)DropAt(p,Screen.FromPoint(p).WorkingArea);
+   else if(circle)Reveal();
   }
   void PaintCircle(Graphics g){
    var r=new Rectangle(0,0,Width,Height);
@@ -251,6 +278,23 @@ partial class Harekaze {
    if(!Visible||circle||Width<=Height)throw new Exception("Dock expansion");
    Present(true);
    if(!Visible||!circle||Width!=Height)throw new Exception("Dock collapse");
+   var area=new Rectangle(-30000,-30000,1920,1040);
+   var mid=new Point(area.Left+960,area.Top+520);
+   foreach(int edge in new[]{-1,1}){
+    Reveal();MoveDrag(mid,area);
+    if(!circle||Width!=Px(58)||Left+Width/2!=mid.X||Top+Height/2!=mid.Y)throw new Exception("Drag centre");
+    var corner=new Point(edge<0?area.Left:area.Right-1,area.Top);
+    DropAt(corner,area);
+    if(side!=edge||!area.Contains(Bounds)||!circle)throw new Exception("Corner drop");
+    var near=new Point(Left+Width/2,Top+Height/2);
+    if(HoverReady(corner)||HoverReady(near))throw new Exception("Corner reopened");
+    DropAt(near,area);
+    if(HoverReady(near)||HoverReady(mid)||!HoverReady(near))throw new Exception("Companion re-entry");
+    Reveal();
+    if(circle||Height<=Width)throw new Exception("Side expansion");
+   }
+   DropAt(mid,area);
+   if(side!=0||!circle)throw new Exception("Companion undock");
    mode=1;ResumeMode(false);
    if(!Visible||circle||tick.Enabled)throw new Exception("Floating state");
    Toggle();Game(true);Game(false);Reveal();
