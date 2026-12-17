@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.5
+
+- Choose Automatic, Harekaze or Chibi under Settings > Floating dock. Automatic uses Chibi in Sakura Light and the compass elsewhere.
+- Choose a small, medium or large companion and switch expressions off for a still portrait.
+- Reactions use existing readings for low pinned batteries and GPU temperatures of 85 °C or higher. The companion also reacts to dragging, dock collapse and five minutes of inactivity.
+
 ## v1.1.0-rc.4
 
 - Paint the Sakura Light illustration behind Overview with a soft fade.

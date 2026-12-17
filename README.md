@@ -1,4 +1,4 @@
-﻿# Harekaze 1.1 RC4 | 晴風
+﻿# Harekaze 1.1 RC5 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
 ## Release candidate checks
@@ -19,7 +19,7 @@ X and Alt+F4 ask whether to minimise to the tray or exit. Select Don't ask again
 
 ## Floating dock
 Drag the grip to the left or right edge of the usable desktop and release to stack shortcuts vertically. Drag away to return to a horizontal bar. Settings > Dock also offers Left edge and Right edge. Short screens use icons with hover labels when needed.
-Choose Menu > Enable dock, then Menu > Settings > Dock. Edge hover opens the bar anywhere within its hidden footprint, including the gap to the top or bottom of the work area. Always floating keeps the bar visible. Companion circle expands on hover or click and shrinks when you leave. The flower is temporary artwork.
+Open Menu > Settings > Dock and enable the dock. Edge hover opens the bar anywhere within its hidden footprint, including the gap to the top or bottom of the work area. Always floating keeps the bar visible. Companion circle expands on hover or click and shrinks when you leave. Automatic shows the chibi for Sakura Light and the compass for other themes. Choose Harekaze or Chibi to keep a fixed appearance. Three sizes are available. Disable Animate chibi expressions for a still portrait.
 
 Drag the handle above the icons, Shift-drag a tile or drag the circle to move it. Position and mode are saved automatically. Choose Top centre or Bottom centre to reset a custom location. After a drag, hover over the saved location to reveal it. Companion hover extends 12 display-scaled pixels beyond the circle. Drag the expanded handle or Shift-drag a tile to move the companion as a small circle under the pointer. Hold Shift before approaching to drag the circle directly. After dropping, move away and back to expand it, or click immediately.
 

@@ -184,8 +184,8 @@ partial class Harekaze {
   readonly string[] pages={"General","Appearance","Monitoring","Gaming overlay","Dock"};
   readonly Button[] navigation=new Button[5];
   readonly System.Collections.Generic.Dictionary<Control,int> sections=new System.Collections.Generic.Dictionary<Control,int>();
-  readonly Picker netMode=new Picker(),dockMode=new Picker(),dockPosition=new Picker();
-  readonly CheckBox scheduled=new CheckBox(),dockOn=new CheckBox();
+  readonly Picker netMode=new Picker(),dockMode=new Picker(),dockPosition=new Picker(),companion=new Picker(),petSize=new Picker();
+  readonly CheckBox scheduled=new CheckBox(),dockOn=new CheckBox(),reactions=new CheckBox();
   int building=-1;
   void Page(int page){
    SuspendLayout();
@@ -200,7 +200,7 @@ partial class Harekaze {
   public void ApplyModules(){
    if(app.daily.Checked!=scheduled.Checked)app.daily.Checked=scheduled.Checked;
    if(app.healthMode!=netMode.SelectedIndex)app.policy.SelectedIndex=netMode.SelectedIndex;
-   app.launcher.ApplyOptions(dockOn.Checked,dockMode.SelectedIndex,dockPosition.SelectedIndex);
+   app.launcher.ApplyOptions(dockOn.Checked,dockMode.SelectedIndex,dockPosition.SelectedIndex,companion.SelectedIndex,petSize.SelectedIndex,reactions.Checked);
   }
   public OptionsWindow(Harekaze a){
    app=a;var p=a.prefs;
@@ -257,9 +257,11 @@ partial class Harekaze {
    Field(dockMode,"Behaviour",164,new[]{"Edge hover","Always floating","Companion circle"},a.launcher.ModeIndex);
    var placements=new[]{"Top centre","Bottom centre","Left edge","Right edge","Custom position"};
    Field(dockPosition,"Position",223,placements.Take(a.launcher.PlaceIndex==4?5:4).ToArray(),a.launcher.PlaceIndex);
-   TextAt("Drag the handle to place the dock. Side edges stack icons vertically.",246,285,520);
-   TextAt("Hold Shift to move the companion without opening it.",246,328,510);
-   TextAt("Ctrl + Alt + F9    Hide or resume the dock",246,393,510);
+   Field(companion,"Companion",278,new[]{"Automatic","Harekaze","Chibi"},a.launcher.AppearanceIndex);
+   Field(petSize,"Companion size",328,new[]{"Small","Medium","Large"},a.launcher.SizeIndex);
+   Toggle(reactions,"Animate chibi expressions",246,374,a.launcher.Animated);
+   TextAt("Shift + drag to move   /   Ctrl + Alt + F9 to hide or resume",246,420,540);
+
    building=-1;
    var cancel=new SoftButton{DialogResult=DialogResult.Cancel};app.StyleButton(cancel,"Cancel",panel);Place(this,cancel,484,478,118,42);
    var save=new SoftButton{DialogResult=DialogResult.OK};app.StyleButton(save,"Save settings",mint);Place(this,save,614,478,170,42);
