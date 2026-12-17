@@ -54,45 +54,58 @@ partial class Harekaze {
   public void ResumeMode(bool preview){
    if(!EnabledDock||Suspended||InGame||busy||app.IsDisposed)return;
    tick.Enabled=mode!=1&&!app.testing;
-   edgeSince=-1;hover=down=-1;
+   lastPoint=Cursor.Position;hover=down=-1;
    if(mode==2)Present(true);
    else if(mode==1||preview)Reveal();
    else Dismiss();
   }
-  public static bool AtEdge(Rectangle r,Point p){return p.Y>=r.Top&&p.Y<r.Top+Px(3)&&Math.Abs(p.X-(r.Left+r.Width/2))<=Px(110);}
+  static bool NearCircle(Rectangle r,Point p){
+   long dx=p.X-(r.Left+r.Width/2),dy=p.Y-(r.Top+r.Height/2),radius=r.Width/2+Px(12);
+   return dx*dx+dy*dy<=radius*radius;
+  }
+  int SlotWidth(Rectangle work){return Math.Min(Px(85),(work.Width-Px(36))/(entries.Count+1));}
+  Rectangle Target(Rectangle work,bool small){
+   int w=small?Px(58):SlotWidth(work)*(entries.Count+1)+Px(20);
+   int h=small?Px(58):Px(94);
+   var location=custom?new Point(centre.X-w/2,centre.Y-h/2):
+    new Point(work.Left+(work.Width-w)/2,bottom?work.Bottom-h-Px(9):work.Top+Px(9));
+   return new Rectangle(Limit(location,work,w,h),new Size(w,h));
+  }
+  bool InFootprint(Rectangle work,Point p){
+   var zone=Target(work,false);
+   if(!custom){
+    zone.Height+=Px(9);
+    if(!bottom)zone.Y-=Px(9);
+   }
+   return zone.Contains(p);
+  }
   void CheckEdge(){
    if(moving||busy||menu.Visible||InGame||!EnabledDock||Suspended||Capture)return;
    var p=Cursor.Position;long now=clock.ElapsedMilliseconds;
-   if(Visible&&circle){
-    if(!Bounds.Contains(p))edgeSince=-1;
-    else if(edgeSince<0)edgeSince=now;
-    else if(now-edgeSince>=300)Reveal();
-   }else if(Visible){
+   if(Visible&&!circle){
     if(Rectangle.Inflate(Bounds,Px(12),Px(24)).Contains(p))hideAt=now+650;
     else if(now>hideAt){if(mode==2)Present(true);else Dismiss();}
-   }else if(mode==0){
-    if(p==lastPoint&&edgeSince<0)return;
-    var r=Screen.FromPoint(p).Bounds;
-    if(bottom)p.Y=r.Top+r.Bottom-1-p.Y;
-    if(!AtEdge(r,p))edgeSince=-1;
-    else if(edgeSince<0)edgeSince=now;
-    else if(now-edgeSince>=300)Reveal();
+    return;
    }
-   lastPoint=Cursor.Position;
+   if(p==lastPoint||MouseButtons!=MouseButtons.None)return;
+   lastPoint=p;
+   if(Visible&&circle){
+    if(NearCircle(Bounds,p))Reveal();
+   }else if(mode==0&&InFootprint(Screen.FromPoint(custom?centre:p).WorkingArea,p)){
+    Reveal();hideAt=now+650;
+   }
   }
-  Point Limit(Point p,Rectangle r){
-   return new Point(Math.Max(r.Left,Math.Min(r.Right-Width,p.X)),Math.Max(r.Top,Math.Min(r.Bottom-Height,p.Y)));
+  static Point Limit(Point p,Rectangle r,int w,int h){
+   return new Point(Math.Max(r.Left,Math.Min(r.Right-w,p.X)),Math.Max(r.Top,Math.Min(r.Bottom-h,p.Y)));
   }
   void LayoutBar(Rectangle work){
-   slot=Math.Min(Px(85),(work.Width-Px(36))/(entries.Count+1));
-   ClientSize=circle?new Size(Px(58),Px(58)):new Size(slot*(entries.Count+1)+Px(20),Px(94));
-   Location=Limit(custom?new Point(centre.X-Width/2,centre.Y-Height/2):
-    new Point(work.Left+(work.Width-Width)/2,bottom?work.Bottom-Height-Px(9):work.Top+Px(9)),work);
+   slot=SlotWidth(work);
+   Bounds=Target(work,circle);
   }
   public void Reveal(){Present(false);}
   void Present(bool small){
    if(!EnabledDock||Suspended||InGame||busy||app.IsDisposed)return;
-   circle=small;edgeSince=-1;hover=down=-1;tip.RemoveAll();
+   tick.Interval=small?40:150;circle=small;lastPoint=Cursor.Position;hover=down=-1;tip.RemoveAll();
    LayoutBar(app.testing?new Rectangle(-30000,-30000,1920,1040):Screen.FromPoint(custom||mode!=0?centre:Cursor.Position).WorkingArea);
    hideAt=clock.ElapsedMilliseconds+(mode==2?700:3200);
    RenderLayer();
@@ -102,10 +115,10 @@ partial class Harekaze {
    var p=Cursor.Position;
    if(!handled&&Math.Abs(p.X-grab.X)+Math.Abs(p.Y-grab.Y)<Px(4))return;
    handled=true;
-   Location=Limit(new Point(origin.X+p.X-grab.X,origin.Y+p.Y-grab.Y),Screen.FromPoint(p).WorkingArea);
+   Location=Limit(new Point(origin.X+p.X-grab.X,origin.Y+p.Y-grab.Y),Screen.FromPoint(p).WorkingArea,Width,Height);
   }
   void EndDrag(){
-   moving=false;Capture=false;edgeSince=-1;
+   moving=false;Capture=false;lastPoint=Cursor.Position;
    if(handled){
     custom=true;centre=new Point(Left+Width/2,Top+Height/2);Save();
    }else if(circle)Reveal();
@@ -167,6 +180,20 @@ partial class Harekaze {
     if(!fresh.Visible||fresh.mode!=1||fresh.circle)throw new Exception("First floating switch");
     fresh.Hide();
    }
+  }
+  void CheckHoverZones(Rectangle work){
+   foreach(bool lower in new[]{false,true}){
+    bottom=lower;
+    var r=Target(work,false);
+    if(!InFootprint(work,new Point(r.Left+1,r.Bottom-1))||!InFootprint(work,new Point(r.Right-1,r.Top+1))||
+       !InFootprint(work,new Point(r.Left+4,lower?work.Bottom-1:work.Top))||
+       InFootprint(work,new Point(r.Right+1,r.Top)))throw new Exception("Dock hover footprint");
+   }
+   bottom=false;custom=true;centre=new Point(-700,510);
+   var bar=Target(work,false);var pet=Target(work,true);
+   if(!InFootprint(work,centre)||InFootprint(work,new Point(centre.X,work.Top))||
+      !NearCircle(pet,new Point(pet.Right+Px(9),centre.Y))||NearCircle(pet,new Point(pet.Right+Px(15),centre.Y)))throw new Exception("Custom dock hover");
+   custom=false;centre=Point.Empty;
   }
   void CheckStyles(Rectangle work){
    mode=1;bottom=true;LayoutBar(work);

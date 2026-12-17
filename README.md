@@ -1,10 +1,10 @@
-﻿# Harekaze 1.1 Beta 3 | 晴風
+﻿# Harekaze 1.1 Beta 4 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
 
 ## Floating dock
-Choose Menu > Enable dock, then Menu > Dock settings. Edge hover opens the bar at the top or bottom centre of the display. Always floating keeps the bar visible. Companion circle expands on hover or click and shrinks when you leave. The flower is temporary artwork.
+Choose Menu > Enable dock, then Menu > Dock settings. Edge hover opens the bar anywhere within its hidden footprint, including the gap to the top or bottom of the work area. Always floating keeps the bar visible. Companion circle expands on hover or click and shrinks when you leave. The flower is temporary artwork.
 
-Drag the handle above the icons, Shift-drag a tile or drag the circle to move it. Position and mode are saved automatically. Choose Top centre or Bottom centre to reset a custom location. Edge hover still uses the chosen screen edge after a drag.
+Drag the handle above the icons, Shift-drag a tile or drag the circle to move it. Position and mode are saved automatically. Choose Top centre or Bottom centre to reset a custom location. After a drag, hover over the saved location to reveal it. Companion hover extends 12 display-scaled pixels beyond the circle. Use the expanded bar handle to move the companion.
 
 Ctrl + Alt + F9 hides the entire dock until you resume it with the shortcut or menu, change modes or restart Harekaze. To stay off after restart, uncheck Enable dock. If the shortcut is taken, use Hide dock or Resume dock in the menu.
 

@@ -37,14 +37,14 @@ partial class Harekaze {
   readonly string path;
   readonly List<string> entries=new List<string>();
   readonly Dictionary<string,Icon> icons=new Dictionary<string,Icon>();
-  readonly Timer tick=new Timer{Interval=150};
+  readonly Timer tick=new Timer{Interval=40};
   readonly ContextMenuStrip menu=new ContextMenuStrip();
   readonly ToolTip tip=new ToolTip();
   readonly Stopwatch clock=Stopwatch.StartNew();
   public bool EnabledDock,InGame;
   public bool Bound{get{return keyHandle!=IntPtr.Zero;}}
   IntPtr keyHandle;
-  long hideAt,edgeSince=-1;
+  long hideAt;
   int hover=-1,slot,down=-1;
   bool busy,handled;
   Point start,lastPoint=new Point(int.MinValue,int.MinValue);
@@ -82,7 +82,7 @@ partial class Harekaze {
    InGame=found&&EnabledDock;
    if(InGame){tick.Stop();Dismiss();}else if(!app.testing)ResumeMode(false);
   }
-  void Dismiss(){moving=false;Capture=false;menu.Close();Hide();hover=down=-1;edgeSince=-1;tip.RemoveAll();}
+  void Dismiss(){moving=false;Capture=false;menu.Close();Hide();hover=down=-1;lastPoint=Cursor.Position;tick.Interval=40;tip.RemoveAll();}
   static bool Web(string s){
    Uri url;return Uri.TryCreate(s,UriKind.Absolute,out url)&&(url.Scheme=="https"||url.Scheme=="http")&&!string.IsNullOrEmpty(url.Host);
   }
@@ -247,7 +247,7 @@ partial class Harekaze {
   }
   public void Check(){CheckFirstSwitch();
    var work=new Rectangle(-1920,0,1920,1040);
-   if(!AtEdge(work,new Point(-960,1))||AtEdge(work,new Point(-5,0)))throw new Exception("Dock edge");
+   CheckHoverZones(work);
    if(Valid("javascript:alert(1)")||!Valid("https://example.org/"))throw new Exception("Dock links");
    EnableDock(true);
    AddItems(new[]{Application.ExecutablePath,Application.ExecutablePath,"https://example.org/"});

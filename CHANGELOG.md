@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.4
+
+- Edge hover now responds across the full hidden dock, including custom placements.
+- Companion hover extends beyond the circle by 12 display-scaled pixels.
+- Removed the deliberate hover wait. Check for movement every 40 ms while waiting to open and skip stationary pointers.
+
 ## v1.1.0-beta.3
 
 - Fixed a first-use error when switching from Edge hover to Always floating before the dock had appeared.
