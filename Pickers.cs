@@ -79,7 +79,14 @@ partial class Harekaze {
    pop.Show(this,0,Height+Px(4));
   }
   protected override void OnPaint(PaintEventArgs e){
-   var g=e.Graphics;g.Clear(bg);g.SmoothingMode=SmoothingMode.AntiAlias;
+   var g=e.Graphics;
+   if((glass||daylight)&&Parent is DialogFrame){
+    var state=g.Save();
+    g.TranslateTransform(-Left,-Top);
+    using(var args=new PaintEventArgs(g,Bounds))InvokePaintBackground(Parent,args);
+    g.Restore(state);
+   }else g.Clear(Parent==null?bg:Parent.BackColor);
+   g.SmoothingMode=SmoothingMode.AntiAlias;
    using(var shape=Curve(new Rectangle(1,1,Width-3,Height-3),Px(7)))
    using(var fill=new SolidBrush(panel))
    using(var edge=new Pen(ContainsFocus?mint:Tint(panel,textInk,15))){g.FillPath(fill,shape);g.DrawPath(edge,shape);}

@@ -1,5 +1,10 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.13
+
+- Blend rounded dropdown corners into Aero Glass and Sakura Light panels.
+- Match the When closing dropdown to the Appearance picker.
+
 ## v1.1.0-beta.12
 
 - Network tests opens in a separate window and leaves the current dashboard page intact.

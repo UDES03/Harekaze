@@ -125,7 +125,7 @@ partial class Harekaze {
   bool GlassStyle{get{return appearance.SelectedIndex==2;}}
   bool LightStyle{get{return appearance.SelectedIndex==3;}}
   public bool initialLogin;public CheckBox login=new CheckBox();
-  ComboBox closingChoice=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList};
+  readonly Picker closingChoice=new Picker{AccessibleName="When closing"};
   CheckBox automatic=new CheckBox();
   CheckBox compact=new CheckBox(),battery=new CheckBox();
   public CheckBox minimise=new CheckBox(),track=new CheckBox();
