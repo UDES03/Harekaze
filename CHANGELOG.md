@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.7
+
+- Add Chibi - Full Body to Settings > Dock with three sizes and a still option. Existing selections are preserved.
+- The seated companion swings her legs, blinks, waves, reacts to dragging and naps after five minutes of inactivity.
+- Use existing pinned battery and GPU temperature readings for worried and overheated poses.
+
 ## v1.1.0-rc.6
 
 - Draw the chibi directly on the desktop with transparent edges and no circular frame. Keep the compass badge and existing hover behaviour.

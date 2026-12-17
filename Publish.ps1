@@ -40,7 +40,7 @@ try {
     & $builder
     if(!(Test-Path Harekaze.exe)){throw 'Build did not create Harekaze.exe.'}
     $artifact=Join-Path $stage $zip
-    $files=@('Harekaze.exe','HarekazeSetup.exe','README.md','CHANGELOG.md','build.ps1','app.manifest','Sakura.png','Companion.png','BatteryCheck')
+    $files=@('Harekaze.exe','HarekazeSetup.exe','README.md','CHANGELOG.md','build.ps1','app.manifest','Sakura.png','Companion.png','Perch.png','BatteryCheck')
     $files+=@(Get-ChildItem -File -Filter '*.cs' | Select-Object -ExpandProperty Name)
     Compress-Archive -LiteralPath $files -DestinationPath $artifact
     $verify=Join-Path $stage 'verify'

@@ -21,7 +21,7 @@ partial class Harekaze {
     if(c&&a.Length>=7)side=a[6]=="-1"?-1:a[6]=="1"?1:0;
     int face,size;bool animate;
     AppearanceIndex=0;SizeIndex=1;Animated=true;
-    if(a.Length==10&&int.TryParse(a[7],out face)&&face>=0&&face<=2&&int.TryParse(a[8],out size)&&size>=0&&size<=2&&bool.TryParse(a[9],out animate)){
+    if(a.Length==10&&int.TryParse(a[7],out face)&&face>=0&&face<=3&&int.TryParse(a[8],out size)&&size>=0&&size<=2&&bool.TryParse(a[9],out animate)){
      AppearanceIndex=face;SizeIndex=size;Animated=animate;
     }
    }
@@ -135,12 +135,17 @@ partial class Harekaze {
    }
    if(Visible&&circle&&Chibi&&Animated&&now>=nextMood){
     int mood=Mood(now);
-    if(mood!=lastMood)RenderLayer();
+    if(mood!=lastMood||(FullBody&&lastPose!=BodyPose(mood,now,Animated)))RenderLayer();
    }
    if(p==lastPoint||MouseButtons!=MouseButtons.None)return;
    lastPoint=p;
    if(Visible&&circle){
     if(HoverReady(p)&&(ModifierKeys&Keys.Shift)==0)Reveal();
+    else if(FullBody&&Animated&&!waitingForExit&&now>=happyUntil&&
+            Rectangle.Inflate(Bounds,Px(32),Px(32)).Contains(p)&&!NearCircle(Bounds,p)){
+     happyUntil=now+1100;
+     RenderLayer();
+    }
    }else if(mode==0&&InFootprint(Screen.FromPoint(custom?centre:p).WorkingArea,p)){
     Reveal();hideAt=now+650;
    }
@@ -202,9 +207,21 @@ partial class Harekaze {
   }
   public int AppearanceIndex,SizeIndex=1;
   public bool Animated=true;
-  int PetPixels{get{return Px(SizeIndex==0?44:SizeIndex==1?58:80);}}
-  bool Chibi{get{return AppearanceIndex==2||AppearanceIndex==0&&daylight;}}
-  Bitmap sheet;
+  bool FullBody{get{return AppearanceIndex==3;}}
+  int PetPixels{get{return FullBody?Px(SizeIndex==0?100:SizeIndex==1?128:160):Px(SizeIndex==0?44:SizeIndex==1?58:80);}}
+  bool Chibi{get{return FullBody||AppearanceIndex==2||AppearanceIndex==0&&daylight;}}
+  Bitmap sheet,bodySheet;
+  int lastPose=-1;
+  static int BodyPose(int mood,long now,bool animate){
+   if(!animate)return 1;
+   if(mood!=0)return mood==6?3:mood+3;
+   // A short swing with a pause between cycles.
+   switch((now/360)%16){
+    case 1:return 0;
+    case 3:return 2;
+    default:return 1;
+   }
+  }
   int lastMood=-1,forcedMood=-1;
   long nextMood,happyUntil,blinkUntil,blinkAt=6000;
   [StructLayout(LayoutKind.Sequential)]struct LastInput{public uint size,time;}
@@ -228,10 +245,29 @@ partial class Harekaze {
    var info=new LastInput{size=8};
    if(GetLastInputInfo(ref info)&&unchecked((uint)Environment.TickCount-info.time)>=300000)return 5;
    if(now>=blinkAt){blinkAt=now+6500;blinkUntil=now+140;}
-   if(now<blinkUntil){nextMood=blinkUntil;return 5;}
+   if(now<blinkUntil){nextMood=blinkUntil;return FullBody?6:5;}
+   if(FullBody)nextMood=Math.Min(blinkAt,now+360-now%360);
    return 0;
   }
   void PaintChibi(Graphics g,Rectangle r){
+    if(FullBody){
+     if(bodySheet==null)using(var stream=typeof(Harekaze).Assembly.GetManifestResourceStream("Perch.png"))
+     using(var image=Image.FromStream(stream)){
+      int cell=Math.Min(image.Width/3,Math.Max(192,Px(160)));
+      bodySheet=new Bitmap(cell*3,cell*3,PixelFormat.Format32bppPArgb);
+      using(var draw=Graphics.FromImage(bodySheet)){
+       draw.InterpolationMode=InterpolationMode.HighQualityBicubic;
+       draw.DrawImage(image,new Rectangle(0,0,bodySheet.Width,bodySheet.Height));
+      }
+     }
+     long now=clock.ElapsedMilliseconds;
+     lastMood=Mood(now);
+     lastPose=BodyPose(lastMood,now,Animated);
+     int stride=bodySheet.Width/3;
+     g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+     g.DrawImage(bodySheet,r,new Rectangle(lastPose%3*stride,lastPose/3*stride,stride,stride),GraphicsUnit.Pixel);
+     return;
+    }
     if(sheet==null)using(var stream=typeof(Harekaze).Assembly.GetManifestResourceStream("Companion.png"))
     using(var image=Image.FromStream(stream)){
      int cell=Math.Min(image.Width/3,Math.Max(128,Px(96)));
@@ -376,7 +412,43 @@ partial class Harekaze {
       if(copy.side!=-1||copy.AppearanceIndex!=0||!copy.Animated||copy.SizeIndex!=1)throw new Exception("Legacy companion");
      }
     }
-   }finally{forcedMood=-1;ReadPosition(savedPet);app.SetPreferences(original);LayoutBar(work);}
+    AppearanceIndex=3;
+    for(SizeIndex=0;SizeIndex<3;SizeIndex++){
+     LayoutBar(work);
+     using(var copy=new LaunchBar(app)){
+      copy.ReadPosition(PositionLine());
+      if(!copy.FullBody||copy.PetPixels!=Width||!work.Contains(Bounds))throw new Exception("Full body restore");
+     }
+     using(var img=Skin()){
+      if(lastPose!=1||img.GetPixel(0,0).A!=0||img.GetPixel(Width/2,Height/2).A<200)throw new Exception("Full body alpha");
+      img.Save("test-data/perch-"+SizeIndex+".png");
+     }
+    }
+    SizeIndex=1;Animated=true;LayoutBar(work);
+    if(BodyPose(0,360,true)!=0||BodyPose(0,1080,true)!=2)throw new Exception("Leg swing");
+    using(var sample=new Bitmap(Width*3,Height*3))
+    using(var draw=Graphics.FromImage(sample)){
+     int i=0;
+     foreach(int mood in new[]{0,0,0,6,1,2,3,4,5}){
+      forcedMood=mood;
+      using(var img=Skin()){
+       if(i<3){
+        int stride=bodySheet.Width/3;
+        draw.InterpolationMode=InterpolationMode.HighQualityBicubic;
+        draw.DrawImage(bodySheet,new Rectangle(i*Width,0,Width,Height),new Rectangle(i*stride,0,stride,stride),GraphicsUnit.Pixel);
+       }else draw.DrawImageUnscaled(img,(i%3)*Width,(i/3)*Height);
+      }
+      i++;
+     }
+     sample.Save("test-data/perch.png");
+    }
+    forcedMood=-1;moving=true;
+    MoveDrag(new Point(work.Left+work.Width/2,work.Top+work.Height/2),work);
+    if(lastPose!=5||Width!=Px(128))throw new Exception("Full body drag");
+    MoveDrag(work.Location,work);
+    if(!work.Contains(Bounds)||SnapSide(Bounds,work)!=-1)throw new Exception("Full body corner");
+    moving=false;
+   }finally{moving=false;forcedMood=-1;ReadPosition(savedPet);app.SetPreferences(original);LayoutBar(work);}
    Save();
    using(var copy=new LaunchBar(app)){
     if(copy.mode!=2||!copy.custom||copy.centre!=centre||!copy.bottom)throw new Exception("Dock settings");

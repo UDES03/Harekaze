@@ -296,7 +296,7 @@ partial class Harekaze {
    }
   }
   protected override void Dispose(bool disposing){
-   if(disposing){if(sheet!=null)sheet.Dispose();Unbind();tick.Dispose();menu.Dispose();tip.Dispose();foreach(var icon in icons.Values)if(icon!=null)icon.Dispose();icons.Clear();}
+   if(disposing){if(sheet!=null)sheet.Dispose();if(bodySheet!=null)bodySheet.Dispose();Unbind();tick.Dispose();menu.Dispose();tip.Dispose();foreach(var icon in icons.Values)if(icon!=null)icon.Dispose();icons.Clear();}
    base.Dispose(disposing);
   }
   public void Check(){CheckFirstSwitch();

@@ -257,7 +257,7 @@ partial class Harekaze {
    Field(dockMode,"Behaviour",164,new[]{"Edge hover","Always floating","Companion mode"},a.launcher.ModeIndex);
    var placements=new[]{"Top centre","Bottom centre","Left edge","Right edge","Custom position"};
    Field(dockPosition,"Position",223,placements.Take(a.launcher.PlaceIndex==4?5:4).ToArray(),a.launcher.PlaceIndex);
-   Field(companion,"Companion",278,new[]{"Automatic","Harekaze","Chibi"},a.launcher.AppearanceIndex);
+   Field(companion,"Companion",278,new[]{"Automatic","Harekaze","Chibi","Chibi - Full Body"},a.launcher.AppearanceIndex);
    Field(petSize,"Companion size",328,new[]{"Small","Medium","Large"},a.launcher.SizeIndex);
    Toggle(reactions,"Animate chibi expressions",246,374,a.launcher.Animated);
    TextAt("Shift + drag to move   /   Ctrl + Alt + F9 to hide or resume",246,420,540);
