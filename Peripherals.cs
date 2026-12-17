@@ -20,7 +20,7 @@ partial class Harekaze {
  class Peripheral {
   public string Key,Name,Status;
   public int Count,Level=-1;
-  public bool Readable;
+  public bool Readable; public DateTime ReadAt;
  }
  readonly Dictionary<string,Peripheral> devices=new Dictionary<string,Peripheral>();
  readonly List<BatterySample> recent=new List<BatterySample>();
@@ -33,7 +33,13 @@ partial class Harekaze {
  Label help,batteryLog;
  Button readScreen;
  NumericUpDown manual;
- bool scanning;
+ bool scanning,refreshPending;
+ Label scanNote;
+ string lastCheck="";
+ void ScanNote(string text){
+  lastCheck=text;
+  if(scanNote!=null&&!scanNote.IsDisposed)scanNote.Text=text;
+ }
  string deviceFolder {get{return Path.Combine(home,"Peripherals");}}
  string samplesFile {get{return Path.Combine(deviceFolder,"history.xml");}}
  static readonly XmlSerializer batteryXml=new XmlSerializer(typeof(List<BatterySample>));
@@ -87,7 +93,9 @@ partial class Harekaze {
   Place(this,f,4,79,1112,638,AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom);
   Place(f,new Label{Text="Peripherals",Font=new Font("Segoe UI Semibold",19)},22,17,300,45);
   var refresh=new SoftButton();StyleButton(refresh,"Refresh",panel);Place(f,refresh,870,20,136,38);
-  refresh.Click+=delegate{ScanDevices();};
+  scanNote=new Label{Text=lastCheck,ForeColor=muted,TextAlign=ContentAlignment.MiddleRight};
+  Place(f,scanNote,322,20,253,38);
+  refresh.Click+=delegate{ScanDevices(true);};
   var hide=new CheckBox{Text="Hide empty Omni channels",Checked=hideEmpty};Place(f,hide,593,20,270,38);
   hide.CheckedChanged+=delegate{hideEmpty=hide.Checked;SavePreferences();RenderDevices(SelectedKey());};
   Place(f,new Label{Text="Click the star in the Taskbar column to pin a live battery reading next to the tray arrow.",ForeColor=muted},24,67,880,30);
@@ -153,8 +161,13 @@ partial class Harekaze {
   var m=Regex.Match(info,@"Battery (\d{1,3})%");
   if(m.Success&&int.Parse(m.Groups[1].Value)<=100)d.Level=int.Parse(m.Groups[1].Value);
  }
- async void ScanDevices(){
-  if(scanning||testing)return;scanning=true;
+ async void ScanDevices(bool manualRefresh=false){
+  if(testing||IsDisposed)return;
+  if(scanning){
+   if(manualRefresh){refreshPending=true;ScanNote("Scanning · refresh queued");}
+   return;
+  }
+  scanning=true;ScanNote("Checking batteries…");
   try{
    var found=new Dictionary<string,Peripheral>();
    var report=await Task.Run(()=>Devices.Scan((k,t,i)=>Observe(found,k,t,i),(id,path,title,info)=>{
@@ -163,10 +176,17 @@ partial class Harekaze {
      int value=Devices.ReadBeast(path,out result);
      var mouse=found[Beast];
      mouse.Status=result;
-     if(value>=0)mouse.Level=value;
+     if(value>=0){mouse.Level=value;mouse.ReadAt=DateTime.Now;}
      return;
     }
-    var channel=Devices.MatchChannel(id,info);if(channel==null)return;
+    var channel=Devices.MatchChannel(id,info);
+    if(channel==null){
+     if(id=="VID_0B05&PID_1ACE&MI_02&COL03"){
+      string k=id.Substring(0,17)+"/"+Devices.ReceiverKey(path);
+      if(HarpeChannel(k))found[k]=new Peripheral{Key=k,Name=HarpeName,Status=info.StartsWith("metadata unavailable")?"Access limited":"HID mismatch"};
+     }
+     return;
+    }
     string key=id.Substring(0,17),state;
     int pct=Devices.QueryBattery(path,channel,out state);
     if(channel.Id==2||channel.Id==3){
@@ -174,7 +194,12 @@ partial class Harekaze {
      key+="/"+token;
      found[key]=new Peripheral{Key=key,Name=channel.Name+"  ·  "+token.Substring(0,4),Count=1,Readable=true};
     }
+    if(HarpeChannel(key)&&pct<0){
+     System.Threading.Thread.Sleep(180);
+     pct=Devices.QueryBattery(path,channel,out state);
+    }
     var device=found[key];device.Status=state;
+    if(pct>0)device.ReadAt=DateTime.Now;
     if(channel.Id!=2&&channel.Id!=3)device.Name=channel.Name;
     if(pct>0)device.Level=pct;
    }));
@@ -185,13 +210,18 @@ partial class Harekaze {
    foreach(var d in found.Values){
     devices[d.Key]=d;
     if(d.Level<0)continue;
+    if(d.ReadAt==default(DateTime))d.ReadAt=DateTime.Now;
     Remember(d.Key,d.Level,"Live HID");
     if(d.Level>threshold+5)warned.Remove(d.Key);
     if(threshold>0&&d.Level<=threshold&&tray.Visible&&warned.Add(d.Key))tray.ShowBalloonTip(5000,"Low battery",pretty(d)+"   "+d.Level+"%",ToolTipIcon.Warning);
    }
+   ScanNote("Checked "+DateTime.Now.ToString("HH:mm:ss"));
    RenderDevices(SelectedKey());
-  }catch(Exception){if(!IsDisposed){devices.Clear();RenderDevices(null);if(help!=null&&!help.IsDisposed)help.Text="Device check unavailable. Click Refresh to retry.";}}
-  finally{scanning=false;}
+  }catch(Exception){if(!IsDisposed){ScanNote("Scan failed");devices.Clear();RenderDevices(null);if(help!=null&&!help.IsDisposed)help.Text="Device check unavailable. Click Refresh to retry.";}}
+  finally{
+   scanning=false;
+   if(refreshPending&&!IsDisposed){refreshPending=false;ScanDevices();}
+  }
  }
  string SelectedKey(){return deviceList==null||deviceList.IsDisposed||deviceList.CurrentRow==null?null:deviceList.CurrentRow.Tag as string;}
  void UpdateLog(){
@@ -208,8 +238,8 @@ partial class Harekaze {
   foreach(var d in visible.OrderByDescending(x=>x.Key==Beast).ThenBy(x=>x.Name)){
    var last=recent.LastOrDefault(x=>x.Key==d.Key);
    string value=d.Level>=0?d.Level+"%":last==null?"—":last.Level+"% (saved)";
-   int i=deviceList.Rows.Add(pretty(d),d.Key.Substring(4,4)+":"+d.Key.Substring(13,4),value,d.Level>=0?(d.Status=="ROG live"?"ROG live":"Live HID"):last==null?(d.Status??(d.Readable?"Not reported":"Access limited")):last.Source+" · saved",d.Level>=0?DateTime.Now.ToString("HH:mm"):last==null?"—":last.When.ToString("dd/MM HH:mm"));
-   if(d.Key==Beast&&d.Status!=null)deviceList.Rows[i].Cells[3].Value=d.Status;
+   int i=deviceList.Rows.Add(pretty(d),d.Key.Substring(4,4)+":"+d.Key.Substring(13,4),value,d.Level>=0?(d.Status=="ROG live"?"ROG live":"Live HID"):last==null?(d.Status??(d.Readable?"Not reported":"Access limited")):last.Source+" · saved",d.Level>=0?d.ReadAt.ToString("HH:mm:ss"):last==null?"—":last.When.ToString("dd/MM HH:mm"));
+   if((d.Key==Beast||HarpeChannel(d.Key))&&d.Status!=null)deviceList.Rows[i].Cells[3].Value=d.Status;
    var star=deviceList.Rows[i].Cells[5];star.Value=pins.Contains(d.Key)?"★  Pinned":"☆  Pin";
    star.Style.ForeColor=star.Style.SelectionForeColor=pins.Contains(d.Key)?mint:muted;
    deviceList.Rows[i].Tag=d.Key;deviceList.Rows[i].Cells[0].ToolTipText=d.Count+" HID interfaces";
@@ -271,6 +301,16 @@ partial class Harekaze {
   devices[Beast].Level=71;devices[Beast].Status="Beast X live";RenderDevices(Beast);
   var beastRow=deviceList.Rows.Cast<DataGridViewRow>().Single(row=>(string)row.Tag==Beast);
   if((string)beastRow.Cells[2].Value!="71%"||(string)beastRow.Cells[3].Value!="Beast X live")throw new Exception("Beast X display");
+  const string harpe="VID_0B05&PID_1ACE/31D2E527";
+  Remember(harpe,62,"Live HID");
+  var h=devices[harpe]=new Peripheral{Key=harpe,Name=HarpeName,Status="No valid reply"};
+  RenderDevices(harpe);
+  Func<DataGridViewRow> rowForMouse=()=>deviceList.Rows.Cast<DataGridViewRow>().Single(row=>(string)row.Tag==harpe);
+  if((string)rowForMouse().Cells[2].Value!="62% (saved)"||(string)rowForMouse().Cells[3].Value!="No valid reply")throw new Exception("Saved mouse status");
+  h.Status="ROG live";h.Level=61;h.ReadAt=DateTime.Today.AddHours(15).AddMinutes(47);
+  RenderDevices(harpe);
+  if((string)rowForMouse().Cells[2].Value!="61%"||(string)rowForMouse().Cells[4].Value!="15:47:00")throw new Exception("Live mouse timestamp");
+  devices.Remove(harpe);recent.RemoveAll(x=>x.Key==harpe);RenderDevices(Beast);
   TestPins();HidePeripherals();devices.Clear();
  }
 }

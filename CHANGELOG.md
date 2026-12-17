@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.5
+
+- Retry a missed Harpe Ace Mini read once on the known Omni channel.
+- Queue one manual refresh when a scan is already busy. Show scan status and completion time.
+- Preserve the live sample time across redraws and display receiver errors alongside saved Harpe percentages.
+
 ## v1.1.0-beta.4
 
 - Edge hover now responds across the full hidden dock, including custom placements.
