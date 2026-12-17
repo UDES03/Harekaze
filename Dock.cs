@@ -24,7 +24,7 @@ partial class Harekaze {
    if(DockEnabled)launcher.ResumeMode(true);
   };
   trayMenu.Opening+=delegate{
-   show.Enabled=DockEnabled&&!launcher.InGame;
+   toggle.Checked=DockEnabled;show.Enabled=DockEnabled&&!launcher.InGame;
    show.Text=launcher.InGame&&DockEnabled?"Dock paused in game":(launcher.Suspended?"Resume dock":"Hide dock")+(launcher.Bound?"    Ctrl + Alt + F9":"");
   };
   Shown+=delegate{if(!testing)launcher.Bind();};

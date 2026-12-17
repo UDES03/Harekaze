@@ -49,6 +49,23 @@ partial class Harekaze {
    option("Top centre",!custom&&!bottom,()=>{custom=false;side=0;bottom=false;centre=Cursor.Position;});
    option("Bottom centre",!custom&&bottom,()=>{custom=false;side=0;bottom=true;centre=Cursor.Position;});
   }
+  public int ModeIndex{get{return mode;}}
+  public int PlaceIndex{get{return side<0?2:side>0?3:custom?4:bottom?1:0;}}
+  public void ApplyOptions(bool enabled,int style,int placement){
+   if(enabled==EnabledDock&&style==mode&&placement==PlaceIndex)return;
+   string prior=PositionLine();
+   bool previous=EnabledDock;
+   mode=style;
+   if(placement!=PlaceIndex&&placement!=4){
+    if(placement>=2)SetSide(placement==2?-1:1);
+    else{custom=false;side=0;bottom=placement==1;centre=Cursor.Position;}
+   }
+   EnabledDock=enabled;
+   if(!Save()){EnabledDock=previous;ReadPosition(prior);return;}
+   Suspended=false;
+   if(enabled){Bind();ResumeMode(true);}
+   else{Unbind();Dismiss();InGame=false;}
+  }
   void SetSide(int edge){
    var r=Screen.FromPoint(Cursor.Position).WorkingArea;
    side=edge;custom=true;centre=new Point(r.Left+r.Width/2,r.Top+r.Height/2);
@@ -272,6 +289,9 @@ partial class Harekaze {
    using(var copy=new LaunchBar(app)){
     if(copy.mode!=2||!copy.custom||copy.centre!=centre||!copy.bottom)throw new Exception("Dock settings");
    }
+   var prior=PositionLine();
+   ApplyOptions(EnabledDock,ModeIndex,PlaceIndex);
+   if(prior!=PositionLine()||PlaceIndex!=4)throw new Exception("Custom placement changed");
    EnabledDock=true;ResumeMode(false);
    if(!Visible||!circle||Width!=Height)throw new Exception("Dock companion startup");
    Reveal();

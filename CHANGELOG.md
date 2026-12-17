@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.14
+
+- Organised Settings into General, Appearance, Monitoring, Gaming overlay and Dock.
+- Added shared connection, storage and dock controls while keeping existing shortcuts and saved custom positions.
+- Reset style changes only the appearance and accent.
+
 ## v1.1.0-beta.13
 
 - Blend rounded dropdown corners into Aero Glass and Sakura Light panels.

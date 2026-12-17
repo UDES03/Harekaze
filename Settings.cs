@@ -107,7 +107,7 @@ partial class Harekaze {
      toTray.Checked=dialog.minimise.Checked;
     }
    }catch(Exception e){MessageBox.Show(this,e.Message,"Could not save preferences");return;}
-   SetPreferences(value);
+   SetPreferences(value);dialog.ApplyModules();
    if(value.AutoBattery)EnableBattery();
    else if(deviceTimer.Enabled&&pins.Count==0&&(peripheralWindow==null||peripheralWindow.IsDisposed)){
     deviceTimer.Stop();devices.Clear();recent.Clear();peripheralMenu.Text="Peripherals…";
@@ -148,45 +148,89 @@ partial class Harekaze {
    }
    preview.Invalidate();
   }
+  readonly string[] pages={"General","Appearance","Monitoring","Gaming overlay","Dock"};
+  readonly Button[] navigation=new Button[5];
+  readonly System.Collections.Generic.Dictionary<Control,int> sections=new System.Collections.Generic.Dictionary<Control,int>();
+  readonly Picker netMode=new Picker(),dockMode=new Picker(),dockPosition=new Picker();
+  readonly CheckBox scheduled=new CheckBox(),dockOn=new CheckBox();
+  int building=-1;
+  void Page(int page){
+   SuspendLayout();
+   foreach(var pair in sections)pair.Key.Visible=pair.Value==page;
+   for(int i=0;i<pages.Length;i++)app.StyleButton(navigation[i],pages[i],i==page?mint:panel);
+   ResumeLayout();Invalidate(true);
+  }
+  void Field(Picker field,string label,int y,string[] options,int index){
+   TextAt(label,246,y+4,220);field.AccessibleName=label;field.Items.AddRange(options);
+   field.SelectedIndex=index;Place(this,field,476,y,275,34);
+  }
+  public void ApplyModules(){
+   if(app.daily.Checked!=scheduled.Checked)app.daily.Checked=scheduled.Checked;
+   if(app.healthMode!=netMode.SelectedIndex)app.policy.SelectedIndex=netMode.SelectedIndex;
+   app.launcher.ApplyOptions(dockOn.Checked,dockMode.SelectedIndex,dockPosition.SelectedIndex);
+  }
   public OptionsWindow(Harekaze a){
    app=a;var p=a.prefs;
    Text="Harekaze   /   Settings";BackColor=bg;ForeColor=textInk;Font=a.Font;
    StartPosition=FormStartPosition.CenterParent;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=MinimizeBox=false;
-   ClientSize=new Size(Px(820),Px(608));
-   Place(this,new Label{Text="Settings",Font=new Font("Segoe UI Semibold",21)},26,16,378,50);
-   TextAt("Appearance",28,82,320,true);
+   ClientSize=new Size(Px(806),Px(542));
+   Place(this,new Label{Text="Settings",Font=new Font("Segoe UI Semibold",20)},22,26,182,50);
+   for(int j=0;j<pages.Length;j++){
+    int index=j;var b=navigation[j]=new SoftButton();Place(this,b,20,95+54*j,176,43);
+    b.Click+=delegate{Page(index);};
+   }
+   ControlAdded+=delegate(object sender,ControlEventArgs e){if(building>=0)sections[e.Control]=building;};
+   building=0;
+   TextAt("Startup and window behaviour",246,45,500,true);
+   Toggle(login,"Start in tray at Windows sign-in",246,111,initialLogin=!a.testing&&LoginEnabled());
+   Toggle(minimise,"Minimise to the system tray",246,161,a.toTray.Checked);
+   Field(closingChoice,"When closing",223,new[]{"Ask every time","Minimise to tray","Exit Harekaze"},p.CloseAction);
+   TextAt("The minimise button and the close button work independently.",246,290,510);
+   TextAt("Use Menu > Exit to quit from the tray.",246,326,510);
+   building=1;
+   TextAt("Appearance",246,45,500,true);
    for(int j=0;j<4;j++){
     int i=j;var b=tones[j]=new SoftButton();
     app.StyleButton(b,new[]{"Cyan","Lilac","Mint","Coral"}[j],panel);
-    Place(this,b,28+j*91,170,84,38);b.Click+=delegate{SelectTone(i);};
+    Place(this,b,246+j*129,177,118,40);b.Click+=delegate{SelectTone(i);};
    }
-   appearance.AccessibleName="Appearance style";
-   appearance.Items.AddRange(new[]{"Modern Metro","OLED Black","Aero Glass","Sakura Light"});
-   appearance.SelectedIndex=p.Light?3:p.Aero?2:p.Black?1:0;
-   Place(this,appearance,28,121,357,34);
+   Field(appearance,"Style",105,new[]{"Modern Metro","OLED Black","Aero Glass","Sakura Light"},p.Light?3:p.Aero?2:p.Black?1:0);
    appearance.SelectedIndexChanged+=delegate{SelectTone(accent);};
-   TextAt("Gaming overlay",28,231,330,true);
-   Toggle(compact,"Compact layout",28,272,p.Compact);
-   TextAt("Overlay opacity (%)",28,320,255);Number(alpha,301,317,40,100,p.Opacity);
-   TextAt("Sensor interval (seconds)",28,369,270);Number(speed,301,366,1,3,p.Seconds);
-   TextAt("Preview",423,82,340,true);
-   preview.BackColor=Color.Transparent;Place(this,preview,423,124,369,153);preview.Paint+=DrawPreview;
-   TextAt("Background activity",423,296,378,true);
-   Toggle(minimise,"Minimise to the system tray",423,330,a.toTray.Checked);
-   Toggle(battery,"Start battery monitoring on launch",423,362,p.AutoBattery);
-   Toggle(track,"Track listed games automatically",423,394,a.book.Enabled);track.Enabled=!a.bookLocked;
-   Toggle(login,"Start in tray at Windows sign-in",423,426,initialLogin=!a.testing&&LoginEnabled());
-   TextAt("When closing",423,467,158);
-   closingChoice.Items.AddRange(new[]{"Ask every time","Minimise to tray","Exit Harekaze"});
-   closingChoice.SelectedIndex=p.CloseAction;
-   Place(this,closingChoice,583,463,205,32);
-   Toggle(automatic,"Show overlay when a listed game starts",28,414,p.AutoOverlay);
-   TextAt("Game detection works without session logging.",28,464,393);
-   var reset=new SoftButton();app.StyleButton(reset,"Reset appearance",panel);Place(this,reset,28,540,192,42);
-   reset.Click+=delegate{appearance.SelectedIndex=0;SelectTone(0);compact.Checked=false;alpha.Value=94;};
-   var cancel=new SoftButton{DialogResult=DialogResult.Cancel};app.StyleButton(cancel,"Cancel",panel);Place(this,cancel,512,540,118,42);
-   var save=new SoftButton{DialogResult=DialogResult.OK};app.StyleButton(save,"Save settings",mint);Place(this,save,642,540,150,42);
-   AcceptButton=save;CancelButton=cancel;SelectTone(p.Accent);
+   TextAt("Overlay preview",246,249,250);
+   preview.BackColor=Color.Transparent;Place(this,preview,246,281,369,153);preview.Paint+=DrawPreview;
+   var reset=new SoftButton();app.StyleButton(reset,"Reset style",panel);Place(this,reset,618,338,133,39);
+   reset.Click+=delegate{appearance.SelectedIndex=0;SelectTone(0);};
+   building=2;
+   TextAt("Monitoring",246,45,500,true);
+   TextAt("Sensor interval (seconds)",246,108,320);Number(speed,671,105,1,3,p.Seconds);
+   Field(netMode,"Connection checks",164,new[]{"Games + Connection tab","Always","Off"},a.healthMode);
+   TextAt("Automatic checks ping 1.1.1.1 and the available router every 2 s.",246,209,522);
+   Toggle(battery,"Start battery monitoring on launch",246,264,p.AutoBattery);
+   TextAt("Pinned devices always refresh while Harekaze is running.",246,302,512);
+   Toggle(scheduled,"Daily folder scan",246,358,a.daily.Checked);
+   TextAt("Scheduled scans wait while a listed game is running.",246,394,512);
+   building=3;
+   TextAt("Gaming overlay",246,45,500,true);
+   Toggle(track,"Track listed games automatically",246,101,a.book.Enabled);track.Enabled=!a.bookLocked;
+   Toggle(automatic,"Show overlay when a listed game starts",246,145,p.AutoOverlay);
+   Toggle(compact,"Compact layout",246,189,p.Compact);
+   TextAt("Overlay opacity (%)",246,246,300);Number(alpha,671,241,40,100,p.Opacity);
+   TextAt("Ctrl + Alt + F10    Toggle overlay",246,310,500);
+   TextAt("Ctrl + Alt + F11    Move to the next corner",246,348,500);
+   TextAt("Check Appearance for a preview of your changes.",246,397,512);
+   building=4;
+   TextAt("Floating dock",246,45,500,true);
+   Toggle(dockOn,"Enable dock",246,102,a.DockEnabled);
+   Field(dockMode,"Behaviour",164,new[]{"Edge hover","Always floating","Companion circle"},a.launcher.ModeIndex);
+   var placements=new[]{"Top centre","Bottom centre","Left edge","Right edge","Custom position"};
+   Field(dockPosition,"Position",223,placements.Take(a.launcher.PlaceIndex==4?5:4).ToArray(),a.launcher.PlaceIndex);
+   TextAt("Drag the handle to place the dock. Side edges stack icons vertically.",246,285,520);
+   TextAt("Hold Shift to move the companion without opening it.",246,328,510);
+   TextAt("Ctrl + Alt + F9    Hide or resume the dock",246,393,510);
+   building=-1;
+   var cancel=new SoftButton{DialogResult=DialogResult.Cancel};app.StyleButton(cancel,"Cancel",panel);Place(this,cancel,484,478,118,42);
+   var save=new SoftButton{DialogResult=DialogResult.OK};app.StyleButton(save,"Save settings",mint);Place(this,save,614,478,170,42);
+   AcceptButton=save;CancelButton=cancel;SelectTone(p.Accent);Page(0);
    if(a.testing){StartPosition=FormStartPosition.Manual;Location=new Point(-26000,-26000);ShowInTaskbar=false;}
   }
   void DrawPreview(object sender,PaintEventArgs e){
@@ -208,6 +252,14 @@ partial class Harekaze {
    }
   }
   public void CheckStyles(){
+   for(int page=0;page<pages.Length;page++){Page(page);if(sections.Any(pair=>pair.Key.Visible!=(pair.Value==page)))throw new Exception("Settings navigation");using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size));bmp.Save("test-data/settings-"+page+".png");}}
+   Page(1);
+   var before=app.launcher.PlaceIndex;
+   bool enabled=app.DockEnabled;
+   dockOn.Checked=!enabled;dockPosition.SelectedIndex=before==0?1:0;
+   Page(4);Page(1);
+   if(app.DockEnabled!=enabled||app.launcher.PlaceIndex!=before)throw new Exception("Unsaved dock settings");
+   dockOn.Checked=enabled;dockPosition.SelectedIndex=before;
    for(int i=0;i<4;i++){
     appearance.SelectedIndex=i;var p=Value();
     if(p.Black!=(i==1)||p.Aero!=(i==2)||p.Light!=(i==3)||p.Accent!=app.prefs.Accent)throw new Exception("Appearance selection");

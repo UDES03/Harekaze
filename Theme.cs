@@ -40,11 +40,10 @@ partial class Harekaze {
    base.OnPaintBackground(e);
    if(!glass&&!daylight)return;
    int w=ClientSize.Width;
-   if(daylight){if(this is OptionsWindow){DayCard(e.Graphics,new Rectangle(Px(14),Px(73),Px(387),Px(435)));DayCard(e.Graphics,new Rectangle(Px(410),Px(73),Px(396),Px(435)));}return;}
    if(this is OptionsWindow){
-    Pane(e.Graphics,new Rectangle(Px(14),Px(73),Px(387),Px(435)),panel,true);
-    Pane(e.Graphics,new Rectangle(Px(410),Px(73),Px(396),Px(435)),panel,true);
-   }else{
+    var body=new Rectangle(Px(216),Px(20),Px(568),Px(439));
+    if(daylight)DayCard(e.Graphics,body);else Pane(e.Graphics,body,panel,true);
+   }else if(!daylight){
     int h=Math.Min(Px(72),ClientSize.Height);
     if(w<2||h<2)return;
     var r=new Rectangle(0,0,w,h);

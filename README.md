@@ -1,8 +1,11 @@
-﻿# Harekaze 1.1 Beta 13 | 晴風
+﻿# Harekaze 1.1 Beta 14 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
+## Settings
+Open Menu > Settings. General covers startup, minimising and closing. Appearance includes the style selector, accent and overlay preview. Monitoring controls sensor timing, connection checks, battery monitoring and daily folder scans. Gaming overlay controls session tracking, compact mode, automatic display and opacity. Dock controls activation, behaviour and placement. Save settings applies changes across pages. Cancel discards them. The existing dock and dashboard shortcuts remain available.
+
 ## Closing the dashboard
-X and Alt+F4 ask whether to minimise to the tray or exit. Select Don't ask again to remember either action. Cancel leaves the dashboard open. Change the choice in Menu > Settings > When closing. The minimise button has its own setting. Menu > Exit still exits directly unless a recording needs saving.
+X and Alt+F4 ask whether to minimise to the tray or exit. Select Don't ask again to remember either action. Cancel leaves the dashboard open. Change the choice in Menu > Settings > General > When closing. The minimise button has its own setting. Menu > Exit still exits directly unless a recording needs saving.
 
 ## Floating dock
 Drag the grip to the left or right edge of the usable desktop and release to stack shortcuts vertically. Drag away to return to a horizontal bar. Dock settings also offers Left edge and Right edge. Short screens use icons with hover labels when needed.
