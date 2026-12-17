@@ -41,7 +41,7 @@ partial class Harekaze {
   Place(network,box,x,25,w,30);
  }
  void SetupNetwork(){
-  Place(this,netButton,435,24,106,38);
+  Place(this,netButton,485,13,123,52);
   networkWindow=new DialogFrame{Text="Harekaze   /   Network tests",Font=Font,BackColor=bg,ForeColor=textInk,
    StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(1056),Px(656)),MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedSingle};
   AddOwnedForm(networkWindow);

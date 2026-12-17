@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.16
+
+- Separated navigation tabs, the overlay switch, placement arrow and Menu. Moved chart controls and storage actions into their own pages.
+- Added an on-demand Sound mixer on the Dock and Menu with device selection, volume and mute controls for output, microphone and playback sessions.
+- The Windows Sound shortcut remains available inside the mixer.
+
 ## v1.1.0-beta.15
 
 - Removed the duplicate Dock settings entry from the main and tray menu. Settings > Dock and dock right-click controls remain.

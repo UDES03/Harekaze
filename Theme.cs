@@ -93,7 +93,11 @@ partial class Harekaze {
   protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);pressed=false;Invalidate();}
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;
-   if((glass||daylight)&&Parent is DialogFrame){
+   var dashboard=Parent==null?null:Parent.Parent as Harekaze;
+   if(dashboard!=null&&dashboard.monitor==Parent){
+    if(glass&&dashboard.glassLayer!=null)g.DrawImageUnscaled(dashboard.glassLayer,-Left,-Top);
+    else g.Clear(daylight?panel:dashboard.prefs.Black?Color.FromArgb(12,13,16):Color.FromArgb(16,30,48));
+   }else if((glass||daylight)&&Parent is DialogFrame){
     var state=g.Save();
     g.TranslateTransform(-Left,-Top);
     using(var args=new PaintEventArgs(g,Bounds))InvokePaintBackground(Parent,args);
@@ -102,19 +106,40 @@ partial class Harekaze {
    g.SmoothingMode=SmoothingMode.AntiAlias;
    bool tab=Text=="Overview"||Text=="Storage"||Text=="Connection"||Text=="Devices";
    bool accent=BackColor==mint;
-   var face=tab?(accent?Color.FromArgb((panel.R*4+mint.R)/5,(panel.G*4+mint.G)/5,(panel.B*4+mint.B)/5):bg):BackColor;
-   var ink=tab?(accent?mint:daylight?textInk:Color.FromArgb(182,201,221)):ForeColor;
-   if(glass&&tab&&accent)ink=Tint(mint,textInk,67);
+   string role=Tag as string;
+   if(tab||role=="toggle"||role=="position"||role=="menu"){
+    var flags=TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding;
+    var colour=hover||pressed?mint:textInk;
+    if(tab){
+     if(accent)using(var line=new SolidBrush(mint))Card(g,line,new Rectangle(Px(16),Height-Px(4),Width-Px(32),Px(3)),Px(2));
+     TextRenderer.DrawText(g,Text,Font,ClientRectangle,accent?mint:colour,flags);
+    }else if(role=="toggle"){
+     TextRenderer.DrawText(g,"Overlay",Font,new Rectangle(0,0,Px(73),Height),colour,flags);
+     var track=new Rectangle(Px(77),(Height-Px(21))/2,Px(40),Px(21));
+     using(var fill=new SolidBrush(accent?mint:Tint(bg,textInk,28)))Card(g,fill,track,track.Height/2);
+     using(var dot=new SolidBrush(accent?bg:Color.White))g.FillEllipse(dot,track.Left+Px(accent?22:3),track.Top+Px(3),Px(15),Px(15));
+    }else{
+     if(role=="menu"){
+      using(var fill=new SolidBrush(hover?Tint(panel,mint,12):panel))Card(g,fill,new Rectangle(1,1,Width-2,Height-2),Px(10));
+      TextRenderer.DrawText(g,"Menu",Font,new Rectangle(0,0,Width-Px(20),Height),colour,flags);
+     }
+     int x=role=="menu"?Width-Px(21):Width/2,y=Height/2;
+     using(var pen=new Pen(colour,1.6f*scale))g.DrawLines(pen,new[]{new Point(x-Px(5),y-Px(2)),new Point(x,y+Px(3)),new Point(x+Px(5),y-Px(2))});
+    }
+    if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-3,-3),textInk,bg);
+    return;
+   }
+   var face=daylight&&dashboard!=null&&dashboard.monitor==Parent&&!accent?Tint(panel,mint,10):BackColor;var ink=ForeColor;
    if(!Enabled){face=panel;ink=Color.SlateGray;}
    else if(pressed)face=ControlPaint.Dark(face,.12f);
-   else if(hover)face=tab&&!accent?panel:ControlPaint.Light(face,.12f);
+   else if(hover)face=ControlPaint.Light(face,.12f);
    using(var path=Curve(new Rectangle(1,1,Width-2,Height-2),Px(8)))
    using(var fill=new SolidBrush(face)){
-    if(glass&&Enabled&&(!tab||accent||hover))GlassFace(g,new Rectangle(1,1,Width-3,Height-3),accent?mint:ForeColor==bg?BackColor:Tint(face,mint,33),true,(accent||ForeColor==bg)&&!tab);
+    if(glass&&Enabled)GlassFace(g,new Rectangle(1,1,Width-3,Height-3),accent?mint:ForeColor==bg?BackColor:Tint(face,mint,33),true,(accent||ForeColor==bg));
     else g.FillPath(fill,path);
     if(Focused&&ShowFocusCues)using(var pen=new Pen(textInk,Px(2)))g.DrawPath(pen,path);
    }
-   if(Enabled&&!tab&&ink.GetBrightness()<.3f&&face.GetBrightness()>.45f){
+   if(Enabled&&ink.GetBrightness()<.3f&&face.GetBrightness()>.45f){
     g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
     using(var textBrush=new SolidBrush(ink))
     using(var format=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap,Trimming=StringTrimming.EllipsisCharacter})

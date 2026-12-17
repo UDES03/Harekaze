@@ -97,10 +97,11 @@ partial class Harekaze {
   SetupInsights(test);
   diskControls=Controls.Cast<Control>().Where(c=>c.Top>=80||c==scan||c==folders).ToArray();
   try{processor=((string)Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString","Processor")).Trim().Replace(" 8-Core Processor","");}catch(System.Security.SecurityException){}
-  Place(this,live,250,24,95,38);Place(this,storage,348,24,84,38);SetupNetwork();SetupHealth(test);
+  Place(this,live,269,13,112,52);Place(this,storage,381,13,104,52);SetupNetwork();SetupHealth(test);
   var right=AnchorStyles.Right|AnchorStyles.Top;
-  Place(this,pause,995,24,98,38,right);Place(this,reset,891,24,96,38,right);
+
   Place(this,monitor,28,86,1064,537,right|AnchorStyles.Bottom|AnchorStyles.Left);
+  Place(monitor,pause,958,197,91,32,right);Place(monitor,reset,847,197,104,32,right);
   SetupOverview();
   monitor.Paint+=DrawMonitor;
   monitor.Disposed+=delegate{FreeGlass();};
@@ -126,7 +127,7 @@ partial class Harekaze {
  }
  void Sampling(bool on){
   if(!on&&recording)return;
-  generation++;running=on;timer.Enabled=on||playing.Count>0;StyleButton(pause,on?"Pause":"Resume",mint);
+  generation++;running=on;timer.Enabled=on||playing.Count>0;StyleButton(pause,on?"Pause":"Resume",on?panel:mint);
   if(on&&!busy){Sensors.Reset();Poll();}
   RefreshDisplay();
  }
@@ -173,7 +174,7 @@ partial class Harekaze {
    int top=244,low=h-152;
    if(!glass)using(var chartFill=new SolidBrush(daylight?panel:prefs.Black?Color.FromArgb(12,13,16):Color.FromArgb(16,30,48)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
    double span=points.Count==0?10:Math.Min(120,Math.Max(10,Math.Ceiling((r.Time-points[0].Time).TotalSeconds/10)*10));
-   label("Utilisation",16,198,med,textInk);label("●  CPU",w-198,201,small,mint);label("●  GPU",w-94,201,small,gold);
+   label("Utilisation",16,198,med,textInk);label("●  CPU",w-418,201,small,mint);label("●  GPU",w-330,201,small,gold);
    for(int j=0;j<=4;j++){
     int y=top+(low-top)*j/4;g.DrawLine(line,58,y,w-16,y);label((100-25*j)+"%",7,y-10,small,muted);
    }
@@ -220,7 +221,8 @@ partial class Harekaze {
   TestAero();TestSettings();TestOverlay();TestTray();TestFrames();
   pause.PerformClick();if(running||timer.Enabled)throw new Exception("Pause");
   reset.PerformClick();if(points.Count!=0)throw new Exception("Reset");
-  TestSessions();TestAnalytics();TestPeripherals();TestEnergy();TestNetwork();CheckHeader();Switch(false,true);CheckHeader();if(network.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");
+  if(monitor.GetChildAtPoint(new Point(pause.Left+2,pause.Top+2))!=pause||monitor.GetChildAtPoint(new Point(reset.Left+2,reset.Top+2))!=reset)throw new Exception("Chart actions");
+  TestMixer();TestSessions();TestAnalytics();TestPeripherals();TestEnergy();TestNetwork();CheckHeader();Switch(false,true);CheckHeader();if(network.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");
   live.PerformClick();if(!monitor.Visible)throw new Exception("Hardware navigation");
   CheckHeader();var original=Size;Size=MinimumSize;CheckHeader();Size=original;
  }

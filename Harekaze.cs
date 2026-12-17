@@ -124,12 +124,13 @@ partial class Harekaze : Form {
  }
  Harekaze(bool test=false){
   Frame(this);ThemeMenu(trayMenu);ThemeMenu(positions);
-  Text="Harekaze   /   1.1 Beta 15";BackColor=bg;ForeColor=textInk;
+  Text="Harekaze   /   1.1 Beta 16";BackColor=bg;ForeColor=textInk;
   AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1090),Px(640));
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
   var wide=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right;
   var bottom=AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right;
+  Paint+=delegate(object sender,PaintEventArgs e){using(var rule=new Pen(Tint(bg,textInk,16)))e.Graphics.DrawLine(rule,Px(28),Px(69),ClientSize.Width-Px(28),Px(69));};
   Place(this,header,23,15,50,50);
   header.Paint+=(o,a)=>{
    var g=a.Graphics;g.ScaleTransform(scale,scale);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -139,10 +140,10 @@ partial class Harekaze : Form {
    }
   };
   Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,165,31);
-  Place(this,new Label{Text="晴風  /  1.1 Beta 15",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
+  Place(this,new Label{Text="晴風  /  1.1 Beta 16",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
-  Place(this,scan,995,24,98,38,right);Place(this,folders,891,24,96,38,right);
-  Place(this,drives,28,84,815,30,wide);drives.ForeColor=muted;
+  Place(this,scan,985,81,108,34,right);Place(this,folders,883,81,93,34,right);
+  Place(this,drives,28,84,620,30,wide);drives.ForeColor=muted;
   headline.Font=new Font("Segoe UI Semibold",16);Place(this,headline,26,147,505,39);
   foreach(var box in new[]{baseline,filter}){
    box.BackColor=panel;box.ForeColor=textInk;

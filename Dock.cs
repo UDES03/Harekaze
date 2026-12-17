@@ -159,7 +159,7 @@ partial class Harekaze {
      case "@Batteries":app.RestoreWindow();app.OpenPeripherals();break;
      case "@Overlay":app.ToggleOverlay();RefreshSkin();break;
      case "@Explorer":Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"));break;
-     case "@Sound":Process.Start("ms-settings:sound");break;
+     case "@Sound":app.OpenMixer();break;
      default:
       if(!Valid(s)||(!Web(s)&&!File.Exists(s)&&!Directory.Exists(s)))throw new FileNotFoundException();
       var info=new ProcessStartInfo(s){UseShellExecute=true};

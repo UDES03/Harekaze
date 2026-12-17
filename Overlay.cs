@@ -76,7 +76,10 @@ partial class Harekaze {
  string settings {get{return Path.Combine(home,"overlay.txt");}}
  void SetupOverlay(bool test){
   testing=test;
-  Place(this,overlayButton,650,24,94,38);Place(this,positionButton,745,24,30,38);
+  var right=AnchorStyles.Top|AnchorStyles.Right;
+  Place(this,overlayButton,802,20,123,38,right);Place(this,positionButton,925,20,40,38,right);
+  overlayButton.Tag="toggle";positionButton.Tag="position";positionButton.AccessibleName="Overlay position";
+  overlayButton.AccessibleRole=AccessibleRole.CheckButton;
   StyleButton(positionButton,"▼",panel);
   overlayButton.Click+=delegate{ToggleOverlay();};
   positionButton.Click+=delegate{
@@ -142,7 +145,7 @@ partial class Harekaze {
   if(hud.IsDisposed)return;
   hud.Sample=points.LastOrDefault();hud.ActiveSample=running;hud.Invalidate();
   string t=hud.Visible?"Overlay on":"Overlay";
-  if(overlayButton.Text!=t)StyleButton(overlayButton,t,hud.Visible?mint:panel);
+  if(overlayButton.Text!=t){StyleButton(overlayButton,t,hud.Visible?mint:panel);overlayButton.AccessibleName=hud.Visible?"Overlay on":"Overlay off";}
  }
  protected override bool ProcessCmdKey(ref Message msg,Keys keyData){
   if(!showBound&&keyData==(Keys.Control|Keys.Alt|Keys.F10)){ToggleOverlay();return true;}

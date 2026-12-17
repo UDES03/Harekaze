@@ -72,7 +72,7 @@ partial class Harekaze {
   }
  }
  void SetupDesktop(){
-  Place(this,options,781,24,61,38);
+  Place(this,options,995,20,98,38,AnchorStyles.Top|AnchorStyles.Right);options.Tag="menu";
   StyleButton(options,"Menu",panel);
   tray.Text="Harekaze";Icon=Compass();tray.Icon=Icon;
   var restore=trayMenu.Items.Add("Restore Harekaze",null,delegate{RestoreWindow();});
@@ -80,6 +80,7 @@ partial class Harekaze {
   trayMenu.Items.Add("Toggle overlay",null,delegate{ToggleOverlay();});
 
   trayMenu.Items.Add(new ToolStripSeparator());
+  trayMenu.Items.Add("Sound mixer",null,delegate{OpenMixer();});
   trayMenu.Items.Add("Activity",null,delegate{RestoreWindow();OpenAnalytics();});
   SetupSessions();SetupPeripherals();
   var tools=new ToolStripMenuItem("Advanced tools");

@@ -1,5 +1,10 @@
-﻿# Harekaze 1.1 Beta 15 | 晴風
+﻿# Harekaze 1.1 Beta 16 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
+
+## Navigation and sound
+The active dashboard tab is underlined. Use the Overlay switch to show or hide the gaming display and its adjacent arrow to choose a screen and corner. Pause and Reset chart sit inside Overview. Scan again and Folders appear on Storage.
+
+Open Sound from the dock or Sound mixer from Menu. The mixer reads devices and sessions when opened or refreshed. Level and mute changes apply immediately. Choosing an input or output requests the Windows console and multimedia defaults, leaving the communications role alone. Apps may use their own device overrides. The mixer lists sessions on the selected default playback endpoint and may show multiple rows for one application. Use Refresh after changing devices or starting an app. If device switching or session access is unavailable, use Windows Sound. The mixer does not record audio.
 
 ## Settings
 Open Menu > Settings. General covers startup, minimising and closing. Appearance includes the style selector, accent and overlay preview. Monitoring controls sensor timing, connection checks, battery monitoring and daily folder scans. Gaming overlay controls session tracking, compact mode, automatic display and opacity. Dock controls activation, behaviour and placement. Save settings applies changes across pages. Cancel discards them. The existing dock and dashboard shortcuts remain available.
@@ -40,6 +45,11 @@ Close older releases before starting this build. Launching a second copy of 0.9.
 The NVIDIA connection is reused between readings. Failed initialisation and loss of core GPU sensors trigger delayed retries. The tray and overlay keep the chosen sampling rate. Hidden analytics windows skip refreshes and the manual benchmark list is cached until its directory changes.
 
 After a second successful session save, games.xml.bak contains the prior checkpoint. If games.xml becomes unreadable, Harekaze tries the backup with tracking disabled. Review it before enabling tracking again. The next save preserves the damaged original under a timestamped name. If both copies are unreadable, session writes are blocked to protect them.
+
+## Navigation and sound
+The active dashboard tab is underlined. Use the Overlay switch to show or hide the gaming display and its adjacent arrow to choose a screen and corner. Pause and Reset chart sit inside Overview. Scan again and Folders appear on Storage.
+
+Open Sound from the dock or Sound mixer from Menu. The mixer reads devices and sessions when opened or refreshed. Level and mute changes apply immediately. Choosing an input or output requests the Windows console and multimedia defaults, leaving the communications role alone. Apps may use their own device overrides. The mixer lists sessions on the selected default playback endpoint and may show multiple rows for one application. Use Refresh after changing devices or starting an app. If device switching or session access is unavailable, use Windows Sound. The mixer does not record audio.
 
 ## Settings
 Open Menu > Settings from the dashboard or the tray. Choose cyan, lilac, mint or coral, optionally switch to a black background, and preview the gaming overlay. Compact mode keeps GPU load, temperature and watts. Opacity ranges from 40 to 100 percent. Sensor timing is shared by the dashboard, GPU session logging and the overlay. It does not change the network probe or game detection schedule.

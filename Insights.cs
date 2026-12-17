@@ -123,7 +123,7 @@ partial class Harekaze {
  }
  static bool Due(DateTime now,DateTime latest){return latest==default(DateTime)||now-latest>=TimeSpan.FromHours(24);}
  void SetupInsights(bool test){
-  Place(this,daily,876,81,215,32,AnchorStyles.Top|AnchorStyles.Right);
+  Place(this,daily,684,81,192,34,AnchorStyles.Top|AnchorStyles.Right);
   Place(this,growth,28,115,1055,28,AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right);
   daily.Checked=test||!File.Exists(manualOnly);
   if(test)return;

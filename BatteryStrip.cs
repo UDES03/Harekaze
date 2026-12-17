@@ -19,7 +19,7 @@ partial class Harekaze {
   StyleButton(gear,"Devices",panel);
  }
  void SetupPins(){
-  Place(this,gear,544,24,97,38);StyleButton(gear,"Devices",panel);
+  Place(this,gear,608,13,107,52);StyleButton(gear,"Devices",panel);
   gear.Click+=delegate{OpenPeripherals();};
   if(!testing){
    LoadPins();
