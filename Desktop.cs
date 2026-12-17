@@ -12,7 +12,51 @@ partial class Harekaze {
  ContextMenuStrip trayMenu=new ContextMenuStrip();
  ToolStripMenuItem toTray=new ToolStripMenuItem("Minimise to tray"){CheckOnClick=true};
  Button options=new SoftButton();
- bool hiddenInTray;
+ bool hiddenInTray,explicitExit;
+ void HideDashboard(){
+  hiddenInTray=true;TraceRun("Minimised to tray");
+  if(!testing)tray.Visible=true;
+  Hide();
+ }
+ class CloseChoice:DialogFrame {
+  public CheckBox remember=new CheckBox{Text="Don't ask again"};
+  public CloseChoice(Harekaze app){
+   Text="Harekaze";BackColor=bg;ForeColor=textInk;Font=app.Font;
+   ClientSize=new Size(Px(470),Px(207));StartPosition=FormStartPosition.CenterParent;
+   FormBorderStyle=FormBorderStyle.FixedDialog;ShowInTaskbar=false;MinimizeBox=MaximizeBox=false;
+   Place(this,new Label{Text="Close Harekaze?",Font=new Font("Segoe UI Semibold",16)},22,16,420,40);
+   Place(this,new Label{Text="Minimise to keep the dock and monitoring running.",ForeColor=app.muted},23,63,430,34);
+   Place(this,remember,23,99,320,30);
+   var cancel=new SoftButton{DialogResult=DialogResult.Cancel};
+   var quit=new SoftButton{DialogResult=DialogResult.No};
+   var hide=new SoftButton{DialogResult=DialogResult.Yes};
+   app.StyleButton(cancel,"Cancel",panel);app.StyleButton(quit,"Exit",panel);app.StyleButton(hide,"Minimise to tray",mint);
+   Place(this,cancel,22,146,111,40);Place(this,quit,144,146,106,40);Place(this,hide,261,146,187,40);
+   CancelButton=cancel;AcceptButton=hide;
+  }
+ }
+ void ClosingDashboard(object sender,FormClosingEventArgs args){
+  if(args.CloseReason!=CloseReason.UserClosing||args.Cancel)return;
+  int action=explicitExit?2:prefs.CloseAction;
+  bool remember=false;
+  if(action==0&&!testing){
+   using(var dialog=new CloseChoice(this)){
+    var choice=dialog.ShowDialog(this);
+    if(choice!=DialogResult.Yes&&choice!=DialogResult.No){args.Cancel=true;return;}
+    action=choice==DialogResult.Yes?1:2;
+    remember=dialog.remember.Checked;
+   }
+  }
+  if(action==2&&recording){
+   args.Cancel=true;RestoreWindow();OpenEnergy();
+   insight.Text="Recording in progress. Stop and save the session before exiting.";return;
+  }
+  if(remember){
+   prefs.CloseAction=action;
+   try{WritePrefs(prefs);}catch(Exception){prefs.CloseAction=0;MessageBox.Show(this,"Could not save your close preference. Harekaze will ask again.");}
+  }
+  if(action==1){args.Cancel=true;HideDashboard();}
+ }
  string pref{get{return Path.Combine(home,"minimise-to-tray.flag");}}
  [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
  static Icon Compass(){
@@ -44,7 +88,7 @@ partial class Harekaze {
   trayMenu.Items.Add(new ToolStripSeparator());
   toTray.Checked=!testing&&File.Exists(pref);
   trayMenu.Items.Add(toTray);
-  trayMenu.Items.Add("Exit",null,delegate{TraceRun("Exit selected from menu");Close();});
+  trayMenu.Items.Add("Exit",null,delegate{TraceRun("Exit selected from menu");explicitExit=true;try{Close();}finally{explicitExit=false;}});
   options.Click+=delegate{
    restore.Available=false;trayMenu.PerformLayout();
    trayMenu.Show(options,options.Width-trayMenu.GetPreferredSize(Size.Empty).Width,options.Height+Px(5));
@@ -60,15 +104,9 @@ partial class Harekaze {
   };
   Resize+=delegate{
    if(WindowState!=FormWindowState.Minimized||!toTray.Checked||hiddenInTray)return;
-   hiddenInTray=true;TraceRun("Minimised to tray");
-   if(!testing)tray.Visible=true;
-   Hide();
+   HideDashboard();
   };
-  FormClosing+=delegate(object sender,FormClosingEventArgs args){
-   if(!recording||args.CloseReason!=CloseReason.UserClosing)return;
-   args.Cancel=true;RestoreWindow();OpenEnergy();
-   insight.Text="Recording in progress. Stop and save the session before exiting.";
-  };
+  FormClosing+=ClosingDashboard;
   Disposed+=delegate{tray.Visible=false;tray.Dispose();trayMenu.Dispose();Icon.Dispose();};
  }
  void RestoreWindow(){
@@ -79,6 +117,17 @@ partial class Harekaze {
   toTray.Checked=true;WindowState=FormWindowState.Minimized;
   if(!hiddenInTray||Visible)throw new Exception("Tray hide");
   RestoreWindow();if(!Visible||hiddenInTray)throw new Exception("Tray restore");
+  using(var dialog=new CloseChoice(this)){
+   dialog.StartPosition=FormStartPosition.Manual;dialog.Location=new Point(-30000,-30000);dialog.Show(this);
+   using(var img=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(img,new Rectangle(Point.Empty,img.Size));img.Save("test-data/close.png");}
+  }
+  int saved=prefs.CloseAction;prefs.CloseAction=1;toTray.Checked=false;
+  var close=new FormClosingEventArgs(CloseReason.UserClosing,false);ClosingDashboard(this,close);
+  if(!close.Cancel||!hiddenInTray||Visible)throw new Exception("Tray close");
+  RestoreWindow();explicitExit=true;
+  close=new FormClosingEventArgs(CloseReason.UserClosing,false);ClosingDashboard(this,close);explicitExit=false;
+  if(close.Cancel)throw new Exception("Explicit exit");
+  prefs.CloseAction=saved;toTray.Checked=true;
   File.WriteAllText("test-data/dpi.txt",scale.ToString());
  }
 }

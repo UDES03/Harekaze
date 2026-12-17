@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.8
+
+- Snap the dock to either side of the screen for vertical tiles. Drag away to restore the horizontal layout. Side placement persists across restarts.
+- Choose whether closing the dashboard minimises to tray or exits. Remember the choice or reset it in Settings.
+- Explicit Exit retains recording protection.
+
 ## v1.1.0-beta.7
 
 - List pinned peripherals immediately and display saved percentages separately from live readings.

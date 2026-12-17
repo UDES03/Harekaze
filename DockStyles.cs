@@ -8,16 +8,17 @@ using System.Runtime.InteropServices;
 partial class Harekaze {
  sealed partial class LaunchBar {
   // Modes: edge, floating, companion. Position is the centre on the virtual desktop.
-  int mode;
+  int mode,side;
   bool bottom,custom,circle,moving;
   public bool Suspended;
   Point centre,grab,origin;
-  string PositionLine(){return string.Join("|","dock2",mode,bottom,custom,centre.X,centre.Y);}
+  string PositionLine(){return string.Join("|","dock2",mode,bottom,custom,centre.X,centre.Y,side);}
   void ReadPosition(string line){
    var a=(line??"").Split('|');
    int m,x,y;bool b,c;
-   if(a.Length==6&&a[0]=="dock2"&&int.TryParse(a[1],out m)&&m>=0&&m<=2&&bool.TryParse(a[2],out b)&&bool.TryParse(a[3],out c)&&int.TryParse(a[4],out x)&&int.TryParse(a[5],out y)&&Math.Abs((long)x)<100000&&Math.Abs((long)y)<100000){
-    mode=m;bottom=b;custom=c;centre=new Point(x,y);
+   if((a.Length==6||a.Length==7)&&a[0]=="dock2"&&int.TryParse(a[1],out m)&&m>=0&&m<=2&&bool.TryParse(a[2],out b)&&bool.TryParse(a[3],out c)&&int.TryParse(a[4],out x)&&int.TryParse(a[5],out y)&&Math.Abs((long)x)<100000&&Math.Abs((long)y)<100000){
+    mode=m;bottom=b;custom=c;centre=new Point(x,y);side=0;
+    if(c&&a.Length==7)side=a[6]=="-1"?-1:a[6]=="1"?1:0;
    }
   }
   public void Configure(){
@@ -43,8 +44,18 @@ partial class Harekaze {
    option("Always floating",mode==1,()=>mode=1);
    option("Companion circle",mode==2,()=>mode=2);
    menu.Items.Add(new ToolStripSeparator());
-   option("Top centre",!custom&&!bottom,()=>{custom=false;bottom=false;centre=Cursor.Position;});
-   option("Bottom centre",!custom&&bottom,()=>{custom=false;bottom=true;centre=Cursor.Position;});
+   option("Left edge",side<0,()=>SetSide(-1));
+   option("Right edge",side>0,()=>SetSide(1));
+   option("Top centre",!custom&&!bottom,()=>{custom=false;side=0;bottom=false;centre=Cursor.Position;});
+   option("Bottom centre",!custom&&bottom,()=>{custom=false;side=0;bottom=true;centre=Cursor.Position;});
+  }
+  void SetSide(int edge){
+   var r=Screen.FromPoint(Cursor.Position).WorkingArea;
+   side=edge;custom=true;centre=new Point(r.Left+r.Width/2,r.Top+r.Height/2);
+  }
+  static int SnapSide(Rectangle bar,Rectangle work){
+   int left=bar.Left-work.Left,right=work.Right-bar.Right;
+   return Math.Min(left,right)>Px(16)?0:left<=right?-1:1;
   }
   public void Toggle(){
    if(busy||!EnabledDock)return;
@@ -63,8 +74,13 @@ partial class Harekaze {
    long dx=p.X-(r.Left+r.Width/2),dy=p.Y-(r.Top+r.Height/2),radius=r.Width/2+Px(12);
    return dx*dx+dy*dy<=radius*radius;
   }
-  int SlotWidth(Rectangle work){return Math.Min(Px(85),(work.Width-Px(36))/(entries.Count+1));}
+  int SlotWidth(Rectangle work){if(side!=0)return Math.Min(Px(72),(work.Height-Px(44))/(entries.Count+1));return Math.Min(Px(85),(work.Width-Px(36))/(entries.Count+1));}
   Rectangle Target(Rectangle work,bool small){
+   if(side!=0){
+    int width=small?Px(58):Px(94),height=small?width:SlotWidth(work)*(entries.Count+1)+Px(26);
+    var anchor=new Point(side<0?work.Left+Px(9):work.Right-width-Px(9),centre.Y-height/2);
+    return new Rectangle(Limit(anchor,work,width,height),new Size(width,height));
+   }
    int w=small?Px(58):SlotWidth(work)*(entries.Count+1)+Px(20);
    int h=small?Px(58):Px(94);
    var location=custom?new Point(centre.X-w/2,centre.Y-h/2):
@@ -73,7 +89,7 @@ partial class Harekaze {
   }
   bool InFootprint(Rectangle work,Point p){
    var zone=Target(work,false);
-   if(!custom){
+   if(side!=0){zone.Width+=Px(9);if(side<0)zone.X-=Px(9);}else if(!custom){
     zone.Height+=Px(9);
     if(!bottom)zone.Y-=Px(9);
    }
@@ -120,7 +136,10 @@ partial class Harekaze {
   void EndDrag(){
    moving=false;Capture=false;lastPoint=Cursor.Position;
    if(handled){
-    custom=true;centre=new Point(Left+Width/2,Top+Height/2);Save();
+    var work=Screen.FromPoint(Cursor.Position).WorkingArea;
+    custom=true;side=SnapSide(Bounds,work);
+    centre=new Point(Left+Width/2,Top+Height/2);
+    LayoutBar(work);RenderLayer();Save();
    }else if(circle)Reveal();
   }
   void PaintCircle(Graphics g){
@@ -209,6 +228,15 @@ partial class Harekaze {
      using(var img=Skin())img.Save("test-data/dock-light-"+i+".png");
     }
    }finally{app.SetPreferences(original);}
+   foreach(int edge in new[]{-1,1}){
+    side=edge;custom=true;centre=new Point(-900,500);LayoutBar(work);
+    if(SnapSide(Bounds,work)!=edge||Height<=Width||!work.Contains(Bounds)||Hit(new Point(Width/2,Px(18)+slot))!=1)throw new Exception("Side dock");
+    if(!InFootprint(work,new Point(edge<0?work.Left:work.Right-1,500)))throw new Exception("Side hover");
+    using(var image=Skin())image.Save("test-data/vertical.png");
+    using(var copy=new LaunchBar(app)){copy.ReadPosition(PositionLine());if(copy.side!=side)throw new Exception("Side restore");}
+   }
+   side=0;custom=false;LayoutBar(work);
+   if(SnapSide(Bounds,work)!=0)throw new Exception("Undock");
    Location=new Point(-30000,-30000);RenderLayer();
    mode=2;custom=true;centre=new Point(-1900,999);circle=true;LayoutBar(work);
    if(!work.Contains(Bounds)||Width!=Height)throw new Exception("Circle layout");

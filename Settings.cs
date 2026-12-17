@@ -6,9 +6,10 @@ using System.Windows.Forms;
 using System.Xml.Serialization;
 
 public class Preferences {
- public int Accent,Seconds=2,Opacity=94;
+ public int CloseAction,Accent,Seconds=2,Opacity=94;
  public bool Light,Aero,Black,Compact,AutoBattery,AutoOverlay;
  public void Validate(){
+  if(CloseAction<0||CloseAction>2)CloseAction=0;
   if(Light)Black=Aero=false;
   if(Accent<0||Accent>=4)Accent=0;
   if(Seconds<1||Seconds>3)Seconds=2;
@@ -120,6 +121,7 @@ partial class Harekaze {
   int accent;
   Button[] tones=new Button[4];
   CheckBox aero=new CheckBox(),day=new CheckBox(); public bool initialLogin;public CheckBox login=new CheckBox();
+  ComboBox closingChoice=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList};
   CheckBox automatic=new CheckBox();
   CheckBox black=new CheckBox(),compact=new CheckBox(),battery=new CheckBox();
   public CheckBox minimise=new CheckBox(),track=new CheckBox();
@@ -172,10 +174,14 @@ partial class Harekaze {
    TextAt("Preview",423,82,340,true);
    preview.BackColor=Color.Transparent;Place(this,preview,423,124,369,153);preview.Paint+=DrawPreview;
    TextAt("Background activity",423,296,378,true);
-   Toggle(minimise,"Minimise to the system tray",423,338,a.toTray.Checked);
-   Toggle(battery,"Start battery monitoring on launch",423,375,p.AutoBattery);
-   Toggle(track,"Track listed games automatically",423,412,a.book.Enabled);track.Enabled=!a.bookLocked;
-   Toggle(login,"Start in tray at Windows sign-in",423,450,initialLogin=!a.testing&&LoginEnabled());
+   Toggle(minimise,"Minimise to the system tray",423,330,a.toTray.Checked);
+   Toggle(battery,"Start battery monitoring on launch",423,362,p.AutoBattery);
+   Toggle(track,"Track listed games automatically",423,394,a.book.Enabled);track.Enabled=!a.bookLocked;
+   Toggle(login,"Start in tray at Windows sign-in",423,426,initialLogin=!a.testing&&LoginEnabled());
+   TextAt("When closing",423,467,158);
+   closingChoice.Items.AddRange(new[]{"Ask every time","Minimise to tray","Exit Harekaze"});
+   closingChoice.SelectedIndex=p.CloseAction;
+   Place(this,closingChoice,583,463,205,32);
    Toggle(automatic,"Show overlay when a listed game starts",28,414,p.AutoOverlay);
    TextAt("Game detection works without session logging.",28,464,393);
    var reset=new SoftButton();app.StyleButton(reset,"Reset appearance",panel);Place(this,reset,28,540,192,42);
@@ -203,7 +209,7 @@ partial class Harekaze {
     }
    }
   }
-  public Preferences Value(){return new Preferences{Light=day.Checked,Aero=aero.Checked,Accent=accent,Black=black.Checked,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,AutoOverlay=automatic.Checked};}
+  public Preferences Value(){return new Preferences{CloseAction=closingChoice.SelectedIndex,Light=day.Checked,Aero=aero.Checked,Accent=accent,Black=black.Checked,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,AutoOverlay=automatic.Checked};}
  }
  void TestSettings(){
   var saved=prefs;
@@ -211,9 +217,9 @@ partial class Harekaze {
    dialog.Show(this);
    using(var img=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(img,new Rectangle(0,0,img.Width,img.Height));img.Save("test-data/settings.png");}
   }
-  var custom=new Preferences{Black=true,Compact=true,Opacity=70,Seconds=1,Accent=1,AutoOverlay=true};
+  var custom=new Preferences{CloseAction=1,Black=true,Compact=true,Opacity=70,Seconds=1,Accent=1,AutoOverlay=true};
   WritePrefs(custom);SetPreferences(ReadPrefs());
-  if(!prefs.AutoOverlay||bg!=Color.Black||timer.Interval!=1000||hud.Height!=Px(53)||mint!=accents[1])throw new Exception("Preferences");
+  if(prefs.CloseAction!=1||!prefs.AutoOverlay||bg!=Color.Black||timer.Interval!=1000||hud.Height!=Px(53)||mint!=accents[1])throw new Exception("Preferences");
   CheckHeader();
   using(var img=new Bitmap(Width,Height)){DrawToBitmap(img,new Rectangle(0,0,Width,Height));img.Save("test-data/oled.png");}
   WritePrefs(saved);SetPreferences(ReadPrefs());CheckHeader();

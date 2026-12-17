@@ -139,8 +139,8 @@ partial class Harekaze {
   void Options(int i){
    while(menu.Items.Count>0)menu.Items[0].Dispose();
    if(i>=0&&i<entries.Count){
-    menu.Items.Add("Move left",null,delegate{MoveItem(i,i-1);}).Enabled=i>0;
-    menu.Items.Add("Move right",null,delegate{MoveItem(i,i+1);}).Enabled=i+1<entries.Count;
+    menu.Items.Add(side==0?"Move left":"Move up",null,delegate{MoveItem(i,i-1);}).Enabled=i>0;
+    menu.Items.Add(side==0?"Move right":"Move down",null,delegate{MoveItem(i,i+1);}).Enabled=i+1<entries.Count;
     menu.Items.Add("Remove from dock",null,delegate{Change(()=>entries.RemoveAt(i));});
     menu.Items.Add(new ToolStripSeparator());
    }
@@ -170,7 +170,7 @@ partial class Harekaze {
   }
   int Hit(Point p){
    if(circle||p.Y<Px(13))return -1;
-   int x=p.X-Px(10);
+   int x=side==0?p.X-Px(10):p.Y-Px(18);
    return slot>0&&x>=0&&x/slot<=entries.Count&&ClientRectangle.Contains(p)?x/slot:-1;
   }
   protected override void OnMouseMove(MouseEventArgs e){
@@ -252,9 +252,32 @@ partial class Harekaze {
     }
    }
   }
+  void DrawSide(Graphics g){
+   var area=ClientRectangle;
+   if(glass)Pane(g,area,panel,true,Px(16));
+   if(daylight)using(var wash=new LinearGradientBrush(area,Color.FromArgb(255,242,247),Color.FromArgb(230,247,255),90f))g.FillRectangle(wash,area);
+   using(var grip=new Pen(Tint(panel,daylight?mint:textInk,40),Px(3)){StartCap=LineCap.Round,EndCap=LineCap.Round})
+    g.DrawLine(grip,Width/2-Px(16),Px(9),Width/2+Px(16),Px(9));
+   g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+   using(var font=new Font(daylight?"Segoe UI":"Segoe UI Semibold",9))
+   using(var format=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap,Trimming=StringTrimming.EllipsisCharacter}){
+    for(int i=0;i<=entries.Count;i++){
+     string item=i==entries.Count?"@Add":entries[i];
+     int y=Px(18)+i*slot;
+     bool active=i==hover||item=="@Overlay"&&app.hud.Visible;
+     if(active)using(var fill=new SolidBrush(Tint(panel,mint,daylight?11:16)))Card(g,fill,new Rectangle(Px(6),y+1,Width-Px(12),slot-2),Px(11));
+     bool compact=slot<Px(48);
+     int size=Math.Min(Px(28),compact?slot-Px(6):slot-Px(29));
+     Glyph(g,item,new Rectangle((Width-size)/2,y+(slot-size-(compact?0:Px(20)))/2,size,size));
+     if(!compact)using(var ink=new SolidBrush(active?mint:textInk))
+      g.DrawString(Title(item),font,ink,new RectangleF(Px(4),y+(slot+size-Px(20))/2,Width-Px(8),Px(21)),format);
+    }
+   }
+  }
   void DrawFace(PaintEventArgs e){
    var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(bg);
    if(circle){PaintCircle(g);return;}
+   if(side!=0){DrawSide(g);return;}
    if(daylight){DrawLightBar(g);return;}
    var rect=new Rectangle(0,0,Width,Height);
    if(glass)Pane(g,rect,panel,true,Px(16));
