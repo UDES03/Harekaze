@@ -1,5 +1,10 @@
-﻿# Harekaze 1.0 RC2 | 晴風
+﻿# Harekaze 1.0 RC3 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
+
+## Local diagnostics
+Open Menu > Diagnostics to review the latest ten runs, newest first. Copy report only when you want to share the text. Nothing is submitted automatically. The reports are in %LOCALAPPDATA%\Harekaze\Storage\Diagnostics. They include local timestamps, window and tray transitions, taskbar recreation broadcasts, long UI timer gaps, and managed exception types, codes and method names. Exception messages and source paths are omitted.
+
+A run without a normal exit record is flagged at the next start. Forced termination, power loss or logging failures may leave no exception details. A timer gap can include sleep. A taskbar broadcast alone does not identify the cause of an interruption.
 
 ## Windows setup
 Exit earlier copies through the tray before updating. Extract the ZIP and run HarekazeSetup.exe to install under your user profile and add a Start menu shortcut. Run setup again for updates or choose No and confirm removal. Settings and history stay in your profile. For portable use, run Harekaze.exe directly.

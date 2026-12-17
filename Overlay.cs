@@ -134,6 +134,7 @@ partial class Harekaze {
   return base.ProcessCmdKey(ref msg,keyData);
  }
  protected override void WndProc(ref Message m){
+  if(taskbarCreated!=0&&m.Msg==taskbarCreated)TraceRun("Windows broadcast TaskbarCreated");
   if(m.Msg==0x312){
    if(m.WParam.ToInt32()==ShowKey){ToggleOverlay();return;}
    if(m.WParam.ToInt32()==MoveKey){corner=(corner+1)%4;PositionHud(true);return;}

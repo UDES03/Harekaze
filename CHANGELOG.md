@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.0.0-rc.3
+
+- Menu > Diagnostics shows local reports for the latest ten runs. Copy a report manually for troubleshooting.
+- Record normal exits, tray transitions, managed exceptions, UI timer gaps and Windows taskbar recreation notices.
+- Flag missing exit records on the next launch. No automatic uploads.
+
 ## v1.0.0-rc.2
 
 - Light theme with pastel blossoms, dark text and four accent options across Harekaze.

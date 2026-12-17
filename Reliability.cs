@@ -13,10 +13,11 @@ partial class Harekaze {
   bool first;
   using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,InstanceName("activate"),out first)){
    if(!first){signal.Set();return;}
+   StartDiagnostics();
    using(var app=new Harekaze()){
     if(Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0){
      app.Opacity=0;
-     app.Shown+=delegate{app.hiddenInTray=true;app.tray.Visible=true;app.Hide();app.Opacity=1;};
+     app.Shown+=delegate{app.hiddenInTray=true;app.tray.Visible=true;app.Hide();TraceRun("Started in tray");app.Opacity=1;};
     }
     var context=new WindowsFormsSynchronizationContext();
     var waiter=ThreadPool.RegisterWaitForSingleObject(signal,delegate(object state,bool timeout){
@@ -30,6 +31,7 @@ partial class Harekaze {
     try{Application.Run(app);}
     finally{waiter.Unregister(null);Sensors.Disconnect();}
    }
+   TraceRun("Normal exit");
   }
  }
  static void SignalTest(string suffix){
@@ -38,7 +40,7 @@ partial class Harekaze {
    if(first)Environment.ExitCode=1;else signal.Set();
   }
  }
- void TestReliability(){
+ void TestReliability(){TestJournal();
   string id=Guid.NewGuid().ToString("N");
   using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,InstanceName(id)))
   using(var child=Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--signal-test "+id){UseShellExecute=false,CreateNoWindow=true})){

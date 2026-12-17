@@ -40,11 +40,11 @@ partial class Harekaze {
   trayMenu.Items.Add("GPU efficiency…",null,delegate{RestoreWindow();OpenEnergy();});
   trayMenu.Items.Add("Frame test (60 s)…",null,delegate{RestoreWindow();ChooseGame();});
   trayMenu.Items.Add(new ToolStripSeparator());
-  SetupPreferences();
+  SetupPreferences();DiagnosticMenu();
   trayMenu.Items.Add(new ToolStripSeparator());
   toTray.Checked=!testing&&File.Exists(pref);
   trayMenu.Items.Add(toTray);
-  trayMenu.Items.Add("Exit",null,delegate{Close();});
+  trayMenu.Items.Add("Exit",null,delegate{TraceRun("Exit selected from menu");Close();});
   options.Click+=delegate{
    restore.Available=false;trayMenu.PerformLayout();
    trayMenu.Show(options,options.Width-trayMenu.GetPreferredSize(Size.Empty).Width,options.Height+Px(5));
@@ -60,7 +60,7 @@ partial class Harekaze {
   };
   Resize+=delegate{
    if(WindowState!=FormWindowState.Minimized||!toTray.Checked||hiddenInTray)return;
-   hiddenInTray=true;
+   hiddenInTray=true;TraceRun("Minimised to tray");
    if(!testing)tray.Visible=true;
    Hide();
   };
@@ -72,7 +72,7 @@ partial class Harekaze {
   Disposed+=delegate{tray.Visible=false;tray.Dispose();trayMenu.Dispose();Icon.Dispose();};
  }
  void RestoreWindow(){
-  hiddenInTray=false;Show();WindowState=FormWindowState.Normal;
+  if(hiddenInTray)TraceRun("Restored from tray");hiddenInTray=false;Show();WindowState=FormWindowState.Normal;
   tray.Visible=false;if(!testing){Activate();if(running&&!busy)Poll();}
  }
  void TestTray(){
