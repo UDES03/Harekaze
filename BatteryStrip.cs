@@ -19,7 +19,7 @@ partial class Harekaze {
   StyleButton(gear,"Devices",panel);
  }
  void SetupPins(){
-  Place(this,gear,497,24,72,38);StyleButton(gear,"Devices",panel);
+  Place(this,gear,544,24,97,38);StyleButton(gear,"Devices",panel);
   gear.Click+=delegate{OpenPeripherals();};
   if(!testing){
    LoadPins();
@@ -66,6 +66,7 @@ partial class Harekaze {
   return key.Substring(Math.Max(0,key.Length-4));
  }
  void UpdateStrip(){
+  UpdateOverview();
   if(testing||IsDisposed)return;
   if(pins.Count==0){align.Stop();if(badges!=null)badges.Hide();return;}
   if(badges==null)badges=new Strip();

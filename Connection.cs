@@ -33,8 +33,8 @@ partial class Harekaze {
  bool WatchConnection{get{return healthMode==0;}}
  bool ShouldCheck{get{return healthMode==1||WatchConnection&&(detected!=""||health.Visible&&WindowState!=FormWindowState.Minimized);}}
  void SetupHealth(bool test){
-  var activity=new SoftButton();StyleButton(activity,"Activity",panel);
-  Place(this,activity,570,24,73,38);activity.Click+=delegate{OpenAnalytics();};
+
+
   Place(this,health,28,86,1064,616,AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Bottom|AnchorStyles.Right);
   health.Visible=false;
   Place(health,new Label{Text="Connection health",Font=new Font("Segoe UI Semibold",19)},0,0,362,49);
@@ -103,7 +103,7 @@ partial class Harekaze {
   health.Visible=true;RenderHealth();
  }
  void HealthGames(HashSet<string> games){
-  detected=string.Join(", ",games.OrderBy(s=>s));SyncHealth();
+  detected=string.Join(", ",games.OrderBy(s=>s));if(detected!=""&&autoScan!=null)autoScan.Cancel();SyncHealth();UpdateOverview();
  }
  void SyncHealth(){
   if(!readyHealth||healthClosing||IsDisposed)return;
@@ -158,6 +158,7 @@ partial class Harekaze {
    currentWindow.Remote.Add(pair[0]);if(link.Router!=null)currentWindow.Local.Add(pair[1]);
    linkLine.Text=LinkText(lastLink,link);lastLink=link;
    if(health.Visible)RenderHealth();
+   UpdateOverview();
    if(currentWindow.Remote.Count>=Samples)FinishWindow();
   }catch(Exception){if(!IsDisposed&&!healthClosing)statusLine.Text="Probe unavailable. Retrying automatically.";}
   finally{busyPing=false;}

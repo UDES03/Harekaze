@@ -26,17 +26,19 @@ partial class Harekaze : Form {
  static string FormatBytes(long n) {
   return Math.Abs(n)>=1073741824 ? (n/1073741824d).ToString("N2")+" GiB" : (n/1048576d).ToString("N2")+" MiB";
  }
- static void Measure(DirectoryInfo d, Entry e) {
+ static void Measure(DirectoryInfo d, Entry e,System.Threading.CancellationToken token) {
+  token.ThrowIfCancellationRequested();
   try {
    if((d.Attributes & FileAttributes.ReparsePoint)!=0){e.Skipped++;return;}
    foreach(var f in d.EnumerateFiles()){
+    token.ThrowIfCancellationRequested();
     if((f.Attributes & FileAttributes.ReparsePoint)==0)e.Bytes+=f.Length;
     else e.Skipped++;
    }
-   foreach(var sub in d.EnumerateDirectories()) Measure(sub,e);
+   foreach(var sub in d.EnumerateDirectories()) Measure(sub,e,token);
   } catch(UnauthorizedAccessException){e.Skipped++;} catch(IOException){e.Skipped++;}
  }
- static Snapshot Collect() {
+ static Snapshot Collect(System.Threading.CancellationToken token=default(System.Threading.CancellationToken)) {
   var s=new Snapshot{Time=DateTime.Now};
   var paths=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   var local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -60,7 +62,7 @@ partial class Harekaze : Form {
   }
   foreach(var custom in Extras()) if(!paths.Any(p=>Overlap(custom,p)))paths.Add(custom);
   foreach(var p in paths.Where(Directory.Exists)){
-   var e=new Entry{Path=p};Measure(new DirectoryInfo(p),e);s.Items.Add(e);
+   var e=new Entry{Path=p};Measure(new DirectoryInfo(p),e,token);s.Items.Add(e);
   }
   return s;
  }
@@ -122,7 +124,7 @@ partial class Harekaze : Form {
  }
  Harekaze(bool test=false){
   Frame(this);ThemeMenu(trayMenu);ThemeMenu(positions);
-  Text="Harekaze   /   1.1 Beta 10";BackColor=bg;ForeColor=textInk;
+  Text="Harekaze   /   1.1 Beta 11";BackColor=bg;ForeColor=textInk;
   AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1090),Px(640));
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
@@ -137,19 +139,19 @@ partial class Harekaze : Form {
    }
   };
   Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,165,31);
-  Place(this,new Label{Text="晴風  /  1.1 Beta 10",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
+  Place(this,new Label{Text="晴風  /  1.1 Beta 11",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
   Place(this,scan,995,24,98,38,right);Place(this,folders,891,24,96,38,right);
-  Place(this,drives,28,84,1065,36,wide);drives.ForeColor=muted;
-  headline.Font=new Font("Segoe UI Semibold",16);Place(this,headline,26,123,505,39);
+  Place(this,drives,28,84,815,30,wide);drives.ForeColor=muted;
+  headline.Font=new Font("Segoe UI Semibold",16);Place(this,headline,26,147,505,39);
   foreach(var box in new[]{baseline,filter}){
    box.BackColor=panel;box.ForeColor=textInk;
   }
   filter.Items.AddRange(new[]{"All drives","C:","D:"});filter.SelectedIndex=0;
-  Place(this,filter,570,130,112,29,right);
-  Place(this,new Label{Text="Compare with",ForeColor=muted},702,132,111,28,right);
-  Place(this,baseline,814,130,279,29,right);
-  Place(this,map,26,176,1068,214,wide);map.Cursor=Cursors.Hand;
+  Place(this,filter,570,154,112,29,right);
+  Place(this,new Label{Text="Compare with",ForeColor=muted},702,156,111,28,right);
+  Place(this,baseline,814,154,279,29,right);
+  Place(this,map,26,198,1068,192,wide);map.Cursor=Cursors.Hand;
   map.Paint+=PaintMap;grid.CellPainting+=PaintGlassTable;
   map.MouseClick+=(o,a)=>{
    var hit=tiles.FirstOrDefault(t=>t.Value.Contains(a.Location)).Key;
@@ -245,9 +247,9 @@ partial class Harekaze : Form {
   }
   headline.Text="Largest folders   /   Top "+Math.Min(12,rows.Count(e=>e.Bytes>0));
   status.ForeColor=alerts>0?amber:muted;
-  status.Text=history[0].Time.ToString("HH:mm:ss")+"    /    "+rows.Count+" tracked    ·    "+FormatBytes(rows.Sum(e=>e.Bytes))+" measured    /    "+
+  status.Text=history[0].Time.ToString("dd MMM HH:mm")+"    /    "+rows.Count+" tracked    ·    "+FormatBytes(rows.Sum(e=>e.Bytes))+" measured    /    "+
     (history.Count<2?"Baseline saved":alerts+" grew by at least 1 GiB")+"    /    "+rows.Count(e=>e.Skipped>0)+" partial";
-  SelectRow();
+  ShowGrowth(old);SelectRow();
  }
  void LoadHistory(){
   history.Clear();baseline.Items.Clear();baseline.SelectedIndex=-1;
@@ -258,15 +260,6 @@ partial class Harekaze : Form {
   foreach(var s in history.Skip(1))baseline.Items.Add(s.Time.ToString("dd MMM yyyy   HH:mm:ss"));
   if(history.Count<2)baseline.Items.Add("First scan");
   baseline.Enabled=history.Count>1;baseline.SelectedIndex=0;
- }
- async void Run(){
-  scan.Enabled=folders.Enabled=false;status.Text="Scanning game libraries and caches...";
-  try{
-   drives.Text=String.Join("              ",DriveInfo.GetDrives().Where(d=>(d.Name=="C:\\"||d.Name=="D:\\")&&d.IsReady).Select(d=>d.Name+"   "+FormatBytes(d.AvailableFreeSpace)+" free   /   "+(1-d.AvailableFreeSpace/(double)d.TotalSize).ToString("P0")+" used"));
-   var s=await Task.Run(()=>Collect());if(IsDisposed)return;
-   Save(s);LoadHistory();
-  }catch(Exception ex){status.Text=ex.Message;}
-  finally{if(!IsDisposed)scan.Enabled=folders.Enabled=true;}
  }
  void CheckHeader(){
   foreach(var button in Controls.OfType<Button>().Where(b=>b.Visible&&b.Top<Px(70))){
@@ -286,7 +279,7 @@ partial class Harekaze : Form {
     home=Path.Combine(Environment.CurrentDirectory,"test-data",Guid.NewGuid().ToString());
     var s=Collect();Save(s);Save(s);Save(s);
     using(var app=new Harekaze(true)){app.ShowInTaskbar=false;app.StartPosition=FormStartPosition.Manual;app.Location=new Point(-30000,-30000);app.Show();
-     app.drives.Text=String.Join("              ",DriveInfo.GetDrives().Where(d=>(d.Name=="C:\\"||d.Name=="D:\\")&&d.IsReady).Select(d=>d.Name+"   "+FormatBytes(d.AvailableFreeSpace)+" free   /   "+(1-d.AvailableFreeSpace/(double)d.TotalSize).ToString("P0")+" used"));
+     app.ApplySpace(Volumes());
      app.Switch(false,true);app.LoadHistory();
      if(app.history.Count!=3||app.grid.Rows.Count!=s.Items.Count)throw new Exception("History");
      app.baseline.SelectedIndex=1; if(app.baseline.Items.Count!=2)throw new Exception("Compare");

@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.11
+
+- Overview now links to free space, connection readings and live batteries. Activity moved to Menu alongside Game sessions.
+- Check fixed C and D drive capacity every five minutes. Warn below 10% or 10 GiB free.
+- Scheduled folder snapshots defer during detected games. Turn off Daily folder scan in Storage.
+- Highlight the largest measured increase of at least 1 GiB against the chosen baseline.
+
 ## v1.1.0-beta.10
 
 - Added Connection health with automatic gateway and public latency checks, jitter, timeout rate, adapter throughput and 20 recent local windows.

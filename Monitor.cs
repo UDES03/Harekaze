@@ -94,12 +94,14 @@ partial class Harekaze {
  int generation;
  string processor="Processor";
  void SetupMonitor(bool test){
+  SetupInsights(test);
   diskControls=Controls.Cast<Control>().Where(c=>c.Top>=80||c==scan||c==folders).ToArray();
   try{processor=((string)Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString","Processor")).Trim().Replace(" 8-Core Processor","");}catch(System.Security.SecurityException){}
-  Place(this,live,249,24,81,38);Place(this,storage,331,24,70,38);SetupNetwork();SetupHealth(test);
+  Place(this,live,250,24,95,38);Place(this,storage,348,24,84,38);SetupNetwork();SetupHealth(test);
   var right=AnchorStyles.Right|AnchorStyles.Top;
   Place(this,pause,995,24,98,38,right);Place(this,reset,891,24,96,38,right);
-  Place(this,monitor,28,86,1064,610,right|AnchorStyles.Bottom|AnchorStyles.Left);
+  Place(this,monitor,28,86,1064,537,right|AnchorStyles.Bottom|AnchorStyles.Left);
+  SetupOverview();
   monitor.Paint+=DrawMonitor;
   monitor.Disposed+=delegate{FreeGlass();};
   StyleButton(reset,"Reset chart",panel);
@@ -120,7 +122,7 @@ partial class Harekaze {
   StyleButton(live,"Overview",show?mint:panel);StyleButton(storage,"Storage",show?panel:mint);
   hardwareActive=show;
   if(!test && !hud.Visible)Sampling(show);
-  if(!show&&!test&&!started){started=true;Run();}
+  if(!show&&!test&&!started){started=true;if(history.Count==0)Run();else ReadSpace();}
  }
  void Sampling(bool on){
   if(!on&&recording)return;
@@ -201,11 +203,11 @@ partial class Harekaze {
     int x=j*(cell+12);if(daylight)DayCard(g,new Rectangle(x,h-103,cell,72));else if(!glass)Card(g,navy,new Rectangle(x,h-103,cell,72),12);
     label(labels[j],x+13,h-94,small,muted);label(metrics[j],x+13,h-71,med,textInk);
    }
-   label((running?"LIVE    /    "+prefs.Seconds+" s interval":"PAUSED")+"      ·      Up to 2 minutes     /     Memory only",0,h-21,small,muted);
+   label((running?"LIVE    /    "+prefs.Seconds+" s interval":"PAUSED")+"      ·      "+(detected==""?"Up to 2 minutes     /     Memory only":"Playing   /   "+detected),0,h-21,small,muted);
   }
  }
  void TestMonitor(){
-  Switch(true,true);
+  TestInsights();Switch(true,true);
   Sensors.Reset();
   Sampling(true);
   var watch=System.Diagnostics.Stopwatch.StartNew();

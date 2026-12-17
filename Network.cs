@@ -41,7 +41,7 @@ partial class Harekaze {
   Place(network,box,x,25,w,30);
  }
  void SetupNetwork(){
-  Place(this,netButton,402,24,94,38);
+  Place(this,netButton,435,24,106,38);
   Place(this,network,28,85,1064,615,AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom);
   network.Visible=false;
   netButton.Click+=delegate{OpenHealth();};

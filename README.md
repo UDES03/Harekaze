@@ -1,5 +1,5 @@
-﻿# Harekaze 1.1 Beta 10 | 晴風
-Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Hardware opens first. Select Storage for the first disk scan and Scan again to refresh it.
+﻿# Harekaze 1.1 Beta 11 | 晴風
+Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
 ## Closing the dashboard
 X and Alt+F4 ask whether to minimise to the tray or exit. Select Don't ask again to remember either action. Cancel leaves the dashboard open. Change the choice in Menu > Settings > When closing. The minimise button has its own setting. Menu > Exit still exits directly unless a recording needs saving.
@@ -78,10 +78,15 @@ Compare with selects a previous scan, including v0.1 XML history. Orange means g
 
 History and custom paths stay in %LOCALAPPDATA%\Harekaze\Storage. Storage makes no network calls and performs no cleanup. Large folder scans and long histories can take time.
 
+## Overview and daily storage
+Click the Storage, Connection and Devices cards to open their tabs. The connection card labels historical readings. The devices card shows live readings with the lowest batteries first. Hover for longer lists.
+
+Fixed C and D drive space is checked every five minutes. A drive is flagged below 10% free or 10 GiB free. Daily folder scan is enabled by default while Harekaze is running. It checks once a minute for a snapshot at least 24 hours old and defers during detected games or recording. Switch it off on Storage. Opening Storage with no baseline starts the first scan. Scan again updates it manually. Changes of 1 GiB or more are highlighted against the selected snapshot, skipping incomplete measurements. No files are moved or deleted.
+
 ## Connection health
 Overview opens the hardware monitor. Connection checks the public IPv4 endpoint 1.1.1.1 and, when available, the gateway on the preferred route every two seconds. The default Games + this tab runs during detected games or while Connection is visible. This uses the game list even with session tracking disabled. Select Always for background checks or Off to stop automatic probes. Off does not disable explicit manual tests.
 
-Jitter averages absolute changes between successive replies. No reply counts ICMP timeouts and excludes probe errors. Neither confirms packet loss at a game server. The chart flags changing latency when jitter exceeds 10 ms or public P95 exceeds the median by over 30 ms. Adapter traffic includes other apps. The latest 20 windows of up to 60 samples, including activity names, are saved locally under Storage\Network\Health. Activity opens gaming analytics.
+Jitter averages absolute changes between successive replies. No reply counts ICMP timeouts and excludes probe errors. Neither confirms packet loss at a game server. The chart flags changing latency when jitter exceeds 10 ms or public P95 exceeds the median by over 30 ms. Adapter traffic includes other apps. The latest 20 windows of up to 60 samples, including activity names, are saved locally under Storage\Network\Health. Menu > Activity opens gaming analytics.
 
 ## Manual network tests
 Open Menu > Advanced tools > Network tests.
