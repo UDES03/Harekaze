@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.15
+
+- Removed the duplicate Dock settings entry from the main and tray menu. Settings > Dock and dock right-click controls remain.
+- Appearance previews the gaming overlay and battery strip together without an extra background rectangle.
+- Applied Aero Glass to both desktop overlays and smoothed Sakura Light text.
+
 ## v1.1.0-beta.14
 
 - Organised Settings into General, Appearance, Monitoring, Gaming overlay and Dock.

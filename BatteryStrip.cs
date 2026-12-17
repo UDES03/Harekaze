@@ -92,9 +92,7 @@ partial class Harekaze {
   protected override void WndProc(ref Message m){if(m.Msg==0x84){m.Result=new IntPtr(-1);return;}base.WndProc(ref m);}
   public void SetData(string[] names,int[] values,int offset,int alert){
    labels=names;levels=values;low=alert;gap=offset;BackColor=bg;
-   using(var f=new Font("Segoe UI Semibold",9)){
-    widths=labels.Select(x=>Math.Min(Px(186),TextRenderer.MeasureText(x,f).Width+Px(57))).ToArray();
-   }
+   widths=MeasureLabels(labels);
    ClientSize=new Size(widths.Sum(),Px(26));Invalidate();
   }
   public static Rectangle Position(Rectangle bar,Rectangle tray,Size size,int gap){
@@ -122,14 +120,23 @@ partial class Harekaze {
    SetWindowPos(Handle,new IntPtr(-1),0,0,0,0,0x0013);
   }
   protected override void OnPaint(PaintEventArgs e){
-   var g=e.Graphics;int x=0;
+   PaintLevels(e.Graphics,ClientSize,appliedStyle,labels,levels,widths,low);
+  }
+  public static int[] MeasureLabels(string[] names){
+   using(var f=new Font("Segoe UI Semibold",9))
+    return names.Select(x=>Math.Min(Px(186),TextRenderer.MeasureText(x,f).Width+Px(57))).ToArray();
+  }
+  public static void PaintLevels(Graphics g,Size size,OverlayStyle style,string[] labels,int[] levels,int[] widths,int low){
+   style.Background(g,size,7);
+   Color textInk=style.Ink,mint=style.Accent,amber=style.Warning,panel=style.Panel;
+   int x=0,Height=size.Height;
    using(var f=new Font("Segoe UI Semibold",9))
    using(var pen=new Pen(Tint(panel,textInk,18))){
     var flags=TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
     for(int i=0;i<labels.Length;i++){
      if(i>0)g.DrawLine(pen,x,Px(6),x,Height-Px(6));
-     TextRenderer.DrawText(g,labels[i],f,new Rectangle(x+Px(8),0,widths[i]-Px(53),Height),textInk,flags);
-     TextRenderer.DrawText(g,levels[i]<0?"—":levels[i]+"%",f,new Rectangle(x+widths[i]-Px(48),0,Px(40),Height),levels[i]<0?Color.Gray:levels[i]<=low?amber:mint,flags|TextFormatFlags.Right);
+     OverlayText(g,style,labels[i],f,new Rectangle(x+Px(8),0,widths[i]-Px(53),Height),textInk,flags);
+     OverlayText(g,style,levels[i]<0?"—":levels[i]+"%",f,new Rectangle(x+widths[i]-Px(48),0,Px(40),Height),levels[i]<0?Color.Gray:levels[i]<=low?amber:mint,flags|TextFormatFlags.Right);
      x+=widths[i];
     }
    }

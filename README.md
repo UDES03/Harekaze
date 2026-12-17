@@ -1,4 +1,4 @@
-﻿# Harekaze 1.1 Beta 14 | 晴風
+﻿# Harekaze 1.1 Beta 15 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
 ## Settings
@@ -8,8 +8,8 @@ Open Menu > Settings. General covers startup, minimising and closing. Appearance
 X and Alt+F4 ask whether to minimise to the tray or exit. Select Don't ask again to remember either action. Cancel leaves the dashboard open. Change the choice in Menu > Settings > General > When closing. The minimise button has its own setting. Menu > Exit still exits directly unless a recording needs saving.
 
 ## Floating dock
-Drag the grip to the left or right edge of the usable desktop and release to stack shortcuts vertically. Drag away to return to a horizontal bar. Dock settings also offers Left edge and Right edge. Short screens use icons with hover labels when needed.
-Choose Menu > Enable dock, then Menu > Dock settings. Edge hover opens the bar anywhere within its hidden footprint, including the gap to the top or bottom of the work area. Always floating keeps the bar visible. Companion circle expands on hover or click and shrinks when you leave. The flower is temporary artwork.
+Drag the grip to the left or right edge of the usable desktop and release to stack shortcuts vertically. Drag away to return to a horizontal bar. Settings > Dock also offers Left edge and Right edge. Short screens use icons with hover labels when needed.
+Choose Menu > Enable dock, then Menu > Settings > Dock. Edge hover opens the bar anywhere within its hidden footprint, including the gap to the top or bottom of the work area. Always floating keeps the bar visible. Companion circle expands on hover or click and shrinks when you leave. The flower is temporary artwork.
 
 Drag the handle above the icons, Shift-drag a tile or drag the circle to move it. Position and mode are saved automatically. Choose Top centre or Bottom centre to reset a custom location. After a drag, hover over the saved location to reveal it. Companion hover extends 12 display-scaled pixels beyond the circle. Drag the expanded handle or Shift-drag a tile to move the companion as a small circle under the pointer. Hold Shift before approaching to drag the circle directly. After dropping, move away and back to expand it, or click immediately.
 
@@ -32,7 +32,7 @@ Choose Menu > Settings > Appearance. The styles are Modern Metro (default), OLED
 Start in tray at Windows sign-in is optional. Enable it from your preferred installed or portable copy. Disable it before moving a portable copy. While hidden in the tray, dashboard sensor polling pauses unless the overlay, a recording or an active game session needs it. Battery monitoring runs independently.
 
 ## Aero Glass preview
-Select Aero Glass in Appearance to keep your current accent with a glass finish. The preview styles all four main tabs and shared buttons. Battery meters use live readings only. Glass reflections are drawn locally with a cached bitmap, not a live view of the desktop. The gaming overlay and battery strip stay flat. No additional animation timers or software are required.
+Select Aero Glass in Appearance to keep your current accent with a glass finish. The preview styles all four main tabs and shared buttons. Battery meters use live readings only. Glass reflections are drawn locally with a cached bitmap, not a live view of the desktop. Aero Glass also styles the gaming overlay and battery strip. Appearance previews your pinned devices or a labelled example when none are pinned. No additional animation timers or software are required.
 
 ## Reliability
 Close older releases before starting this build. Launching a second copy of 0.9.5 in the same Windows session signals the existing window to return. Exit from the tray before changing builds. The isolated --test command can still run when the main app is open.

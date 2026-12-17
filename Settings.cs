@@ -39,14 +39,28 @@ partial class Harekaze {
  static Color textInk=Color.White;
  static readonly Color[] dayAccents={Color.FromArgb(0,98,144),Color.FromArgb(99,68,161),Color.FromArgb(0,106,88),Color.FromArgb(166,51,77)};
  static readonly Color dayBase=Color.FromArgb(231,243,251);
+ struct OverlayStyle {
+  public Color Base,Panel,Accent,Ink,Warning;
+  public bool Glass,Light;
+  public OverlayStyle(Preferences p){
+   Glass=p.Aero;Light=p.Light;
+   Ink=Light?Color.FromArgb(24,41,64):Color.White;
+   Warning=Light?Color.FromArgb(168,62,48):Color.FromArgb(255,184,103);
+   Base=Light?dayBase:Glass?glassBases[p.Accent]:p.Black?Color.Black:Color.FromArgb(12,21,35);
+   Panel=Light?Color.FromArgb(255,254,253):Glass?glassPanels[p.Accent]:p.Black?Color.FromArgb(22,24,29):Color.FromArgb(23,39,60);
+   Accent=(Light?dayAccents:Glass?glassAccents:accents)[p.Accent];
+  }
+  public void Background(Graphics g,Size size,int radius){
+   g.Clear(Base);
+   if(Glass)PaintPane(g,new Rectangle(1,1,size.Width-3,size.Height-3),Panel,true,Px(radius),Base,Accent);
+  }
+ }
+ static OverlayStyle appliedStyle=new OverlayStyle(new Preferences());
  static void Palette(Preferences p){
-  daylight=p.Light;glass=p.Aero;
-  textInk=daylight?Color.FromArgb(24,41,64):Color.White;
-  amber=daylight?Color.FromArgb(168,62,48):Color.FromArgb(255,184,103);
-  if(daylight){bg=dayBase;panel=Color.FromArgb(255,254,253);mint=dayAccents[p.Accent];return;}
-  bg=p.Aero?glassBases[p.Accent]:p.Black?Color.Black:Color.FromArgb(12,21,35);
-  panel=p.Aero?glassPanels[p.Accent]:p.Black?Color.FromArgb(22,24,29):Color.FromArgb(23,39,60);
-  mint=(glass?glassAccents:accents)[p.Accent];
+  appliedStyle=new OverlayStyle(p);
+  daylight=appliedStyle.Light;glass=appliedStyle.Glass;
+  textInk=appliedStyle.Ink;amber=appliedStyle.Warning;
+  bg=appliedStyle.Base;panel=appliedStyle.Panel;mint=appliedStyle.Accent;
  }
  static Color ReplaceTone(Color c,Color[] old){
   if(c==old[3])return textInk;if(c==old[4])return daylight?Color.FromArgb(68,90,113):Color.FromArgb(151,184,207);if(c==old[5])return amber;if(c==old[0])return bg;if(c==old[1])return panel;if(c==old[2])return mint;return c;
@@ -196,9 +210,9 @@ partial class Harekaze {
    }
    Field(appearance,"Style",105,new[]{"Modern Metro","OLED Black","Aero Glass","Sakura Light"},p.Light?3:p.Aero?2:p.Black?1:0);
    appearance.SelectedIndexChanged+=delegate{SelectTone(accent);};
-   TextAt("Overlay preview",246,249,250);
-   preview.BackColor=Color.Transparent;Place(this,preview,246,281,369,153);preview.Paint+=DrawPreview;
-   var reset=new SoftButton();app.StyleButton(reset,"Reset style",panel);Place(this,reset,618,338,133,39);
+   TextAt("Overlay preview",246,232,250);
+   preview.BackColor=Color.Transparent;Place(this,preview,246,273,506,165);preview.Paint+=DrawPreview;
+   var reset=new SoftButton();app.StyleButton(reset,"Reset style",panel);Place(this,reset,618,37,133,39);
    reset.Click+=delegate{appearance.SelectedIndex=0;SelectTone(0);};
    building=2;
    TextAt("Monitoring",246,45,500,true);
@@ -233,23 +247,31 @@ partial class Harekaze {
    AcceptButton=save;CancelButton=cancel;SelectTone(p.Accent);Page(0);
    if(a.testing){StartPosition=FormStartPosition.Manual;Location=new Point(-26000,-26000);ShowInTaskbar=false;}
   }
-  void DrawPreview(object sender,PaintEventArgs e){
-   var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-   var tone=(LightStyle?dayAccents:GlassStyle?glassAccents:accents)[accent];var r=app.points.LastOrDefault()??new Reading();
-   if(!GlassStyle&&!LightStyle)using(var fill=new SolidBrush(BlackStyle?Color.FromArgb(30,31,38):Color.FromArgb(34,54,78)))Card(g,fill,preview.ClientRectangle,Px(12));
-   int y=compact.Checked?48:20;
-   if(GlassStyle)using(var baseFill=new SolidBrush(Color.FromArgb((int)(alpha.Value*255/100),glassBases[accent])))Card(g,baseFill,new Rectangle(Px(16),Px(y),Px(337),Px(compact.Checked?57:112)),Px(9));
-   else
-   using(var fill=new SolidBrush(Color.FromArgb((int)(alpha.Value*255/100),LightStyle?Color.White:BlackStyle?Color.Black:Color.FromArgb(12,21,35))))Card(g,fill,new Rectangle(Px(16),Px(y),Px(337),Px(compact.Checked?57:112)),Px(9));
-   using(var f=new Font("Consolas",10,FontStyle.Bold)){
-    Action<string,int,Color> row=(s,dy,c)=>TextRenderer.DrawText(g,s,f,new Point(Px(30),Px(y+dy)),c==textInk?(LightStyle?Color.FromArgb(24,41,64):Color.White):c,TextFormatFlags.NoPadding);
-    row("H A R E K A Z E            "+speed.Value+" s",8,tone);
-    row("GPU   "+Harekaze.Value(r.Gpu,"%")+"    "+Harekaze.Value(r.Temp," °C")+"    "+Harekaze.Value(r.Watts," W"),31,textInk);
-    if(!compact.Checked){
-     row("CPU   "+Harekaze.Value(r.Cpu,"%")+"    RAM   "+Harekaze.Value(r.Ram," GiB"),57,textInk);
-     row("VRAM  "+Harekaze.Value(r.Vram," GiB")+"    "+Harekaze.Value(r.Clock," MHz"),83,textInk);
-    }
+  static void PreviewLayer(Graphics target,Size size,int y,int radius,float opacity,Action<Graphics> paint){
+   using(var image=new Bitmap(size.Width,size.Height,System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+   using(var attr=new System.Drawing.Imaging.ImageAttributes()){
+    using(var layer=Graphics.FromImage(image))paint(layer);
+    float ratio=Math.Min(1f,Px(504)/(float)size.Width);
+    var dest=new Rectangle(0,y,(int)(size.Width*ratio),(int)(size.Height*ratio));
+    var state=target.Save();
+    using(var shape=Curve(dest,Px(radius)))target.SetClip(shape,System.Drawing.Drawing2D.CombineMode.Intersect);
+    attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix{Matrix33=opacity});
+    target.DrawImage(image,dest,0,0,size.Width,size.Height,GraphicsUnit.Pixel,attr);
+    target.Restore(state);
    }
+  }
+  void DrawPreview(object sender,PaintEventArgs e){
+   var settings=Value();var style=new OverlayStyle(settings);
+   var size=new Size(Px(320),Px(settings.Compact?53:100));
+   PreviewLayer(e.Graphics,size,0,9,settings.Opacity/100f,g=>Hud.PaintReadings(g,size,style,app.points.LastOrDefault(),app.running,settings.Compact,settings.Seconds));
+   bool demo=app.pins.Count==0;
+   var labels=demo?new[]{"Mouse","Keyboard","Headset"}:app.pins.Select(app.PinName).ToArray();
+   var levels=demo?new[]{68,100,42}:app.pins.Select(k=>app.devices.ContainsKey(k)?app.devices[k].Level:-1).ToArray();
+   var widths=Strip.MeasureLabels(labels);
+   var stripSize=new Size(widths.Sum(),Px(26));
+   int y=size.Height+Px(6);
+   TextRenderer.DrawText(e.Graphics,demo?"Battery strip   ·   Example":"Battery strip   ·   Pinned devices",Font,new Point(0,y),app.muted,TextFormatFlags.NoPadding);
+   PreviewLayer(e.Graphics,stripSize,y+Px(24),7,.97f,g=>Strip.PaintLevels(g,stripSize,style,labels,levels,widths,app.threshold));
   }
   public void CheckStyles(){
    for(int page=0;page<pages.Length;page++){Page(page);if(sections.Any(pair=>pair.Key.Visible!=(pair.Value==page)))throw new Exception("Settings navigation");using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size));bmp.Save("test-data/settings-"+page+".png");}}
@@ -262,6 +284,7 @@ partial class Harekaze {
    dockOn.Checked=enabled;dockPosition.SelectedIndex=before;
    for(int i=0;i<4;i++){
     appearance.SelectedIndex=i;var p=Value();
+    using(var bmp=new Bitmap(preview.Width,preview.Height)){preview.DrawToBitmap(bmp,preview.ClientRectangle);bmp.Save("test-data/overlay-preview-"+i+".png");}
     if(p.Black!=(i==1)||p.Aero!=(i==2)||p.Light!=(i==3)||p.Accent!=app.prefs.Accent)throw new Exception("Appearance selection");
    }
   }

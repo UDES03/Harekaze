@@ -16,7 +16,7 @@ partial class Harekaze {
   var toggle=new ToolStripMenuItem("Enable dock"){CheckOnClick=true,Checked=DockEnabled};
   var show=trayMenu.Items.Add("Show dock",null,delegate{launcher.Toggle();});
   trayMenu.Items.Add(toggle);
-  trayMenu.Items.Add("Dock settings",null,delegate{BeginInvoke((Action)launcher.Configure);});
+
   toggle.Click+=delegate{
    launcher.EnableDock(toggle.Checked);
    toggle.Checked=DockEnabled;

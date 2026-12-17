@@ -28,17 +28,21 @@ partial class Harekaze {
    base.WndProc(ref m);
   }
   protected override void OnPaint(PaintEventArgs a){
-   var g=a.Graphics;
+   PaintReadings(a.Graphics,ClientSize,appliedStyle,Sample,ActiveSample,Compact,Seconds);
+  }
+  public static void PaintReadings(Graphics g,Size size,OverlayStyle style,Reading Sample,bool ActiveSample,bool Compact,int Seconds){
+   style.Background(g,size,9);
+   var mint=style.Accent;var textInk=style.Ink;
    var r=Sample??new Reading();
-   Color amber=daylight?Harekaze.amber:Color.FromArgb(255,190,105);
+   Color amber=style.Light?style.Warning:Color.FromArgb(255,190,105);
    using(var f=new Font("Consolas",Px(14),FontStyle.Bold,GraphicsUnit.Pixel))
    using(var small=new Font("Segoe UI",Px(11),FontStyle.Bold,GraphicsUnit.Pixel))
    using(var brush=new SolidBrush(mint)){
-    Action<string,int,int,Color> text=(t,x,y,c)=>TextRenderer.DrawText(g,t,f,new Point(Px(x),Px(y)),c,TextFormatFlags.NoPadding);
-    g.FillRectangle(brush,0,0,Px(3),Height);
-    TextRenderer.DrawText(g,"H A R E K A Z E",small,new Point(Px(11),Px(5)),mint);
+    Action<string,int,int,Color> text=(t,x,y,c)=>OverlayText(g,style,t,f,new Rectangle(Px(x),Px(y),size.Width-Px(x),Px(20)),c,TextFormatFlags.NoPadding);
+    if(!style.Glass)g.FillRectangle(brush,0,0,Px(3),size.Height);
+    OverlayText(g,style,"H A R E K A Z E",small,new Rectangle(Px(14),Px(5),Px(155),Px(18)),mint,TextFormatFlags.NoPadding);
     string state=!ActiveSample?"PAUSED":Sample==null?"WAITING":"LIVE   /   "+Seconds+" s";
-    TextRenderer.DrawText(g,state,small,new Rectangle(Px(180),Px(5),Px(128),Px(16)),ActiveSample?mint:amber,TextFormatFlags.Right);
+    OverlayText(g,style,state,small,new Rectangle(Px(180),Px(5),Px(128),Px(16)),ActiveSample?mint:amber,TextFormatFlags.Right);
     text("GPU",14,27,amber);text(Value(r.Gpu,"%"),64,27,textInk);
     text(Value(r.Temp," °C"),128,27,textInk);text(Value(r.Watts," W"),226,27,textInk);
     if(Compact)return;
@@ -47,6 +51,18 @@ partial class Harekaze {
     text("VRAM",14,73,amber);text(Value(r.Vram," GiB"),64,73,textInk);
     text(Value(r.Clock," MHz"),184,73,textInk);
    }
+  }
+ }
+ static void OverlayText(Graphics g,OverlayStyle style,string text,Font font,Rectangle box,Color ink,TextFormatFlags flags){
+  if(!style.Light){TextRenderer.DrawText(g,text,font,box,ink,flags);return;}
+  g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+  using(var brush=new SolidBrush(ink))
+  using(var fmt=new StringFormat(StringFormat.GenericTypographic)){
+   fmt.FormatFlags|=StringFormatFlags.NoWrap;
+   fmt.Trimming=StringTrimming.EllipsisCharacter;
+   if((flags&TextFormatFlags.Right)!=0)fmt.Alignment=StringAlignment.Far;
+   if((flags&TextFormatFlags.VerticalCenter)!=0)fmt.LineAlignment=StringAlignment.Center;
+   g.DrawString(text,font,brush,box,fmt);
   }
  }
  Hud hud=new Hud();

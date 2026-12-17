@@ -5,6 +5,9 @@ using System.Windows.Forms;
 
 partial class Harekaze {
  static void Pane(Graphics g,Rectangle rect,Color tone,bool chart=false,int radius=0){
+  PaintPane(g,rect,tone,chart,radius,bg,mint);
+ }
+ static void PaintPane(Graphics g,Rectangle rect,Color tone,bool chart,int radius,Color bg,Color mint){
   if(rect.Width<6||rect.Height<6)return;
   var state=g.Save();
   g.SmoothingMode=SmoothingMode.AntiAlias;
