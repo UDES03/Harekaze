@@ -209,7 +209,7 @@ partial class Harekaze {
     item="@Explorer";
    }
    var state=g.Save();g.TranslateTransform(box.X,box.Y);g.ScaleTransform(box.Width/32f,box.Height/32f);
-   using(var pen=new Pen(mint,2.2f){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round}){
+   using(var pen=new Pen(mint,daylight?1.85f:2.2f){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round}){
     switch(item){
      case "@Hardware":g.DrawRectangle(pen,2,4,28,20);g.DrawLine(pen,16,24,16,29);g.DrawLine(pen,10,29,22,29);g.DrawLines(pen,new[]{new Point(6,15),new Point(10,15),new Point(13,10),new Point(17,19),new Point(20,14),new Point(26,14)});break;
      case "@Batteries":g.DrawRectangle(pen,2,8,25,16);g.DrawLine(pen,30,14,30,18);for(int k=7;k<21;k+=5)g.DrawLine(pen,k,12,k,20);break;
@@ -222,9 +222,40 @@ partial class Harekaze {
    }
    g.Restore(state);
   }
+  void DrawLightBar(Graphics g){
+   var rect=ClientRectangle;
+   using(var wash=new LinearGradientBrush(rect,Color.FromArgb(255,243,247),Color.FromArgb(231,247,255),15f)){
+    wash.InterpolationColors=new ColorBlend{Positions=new[]{0f,.43f,1f},Colors=new[]{Color.FromArgb(255,242,247),Color.White,Color.FromArgb(230,247,255)}};
+    g.FillRectangle(wash,rect);
+   }
+   using(var grip=new Pen(Tint(Color.White,mint,36),Px(3)){StartCap=LineCap.Round,EndCap=LineCap.Round})
+    g.DrawLine(grip,Width/2-Px(16),Px(6),Width/2+Px(16),Px(6));
+   g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+   using(var font=new Font("Segoe UI",9))
+   using(var format=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap,Trimming=StringTrimming.EllipsisCharacter}){
+    for(int i=0;i<=entries.Count;i++){
+     string item=i==entries.Count?"@Add":entries[i];
+     int x=Px(10)+i*slot;
+     bool active=i==hover||item=="@Overlay"&&app.hud.Visible;
+     if(active){
+      var cell=new Rectangle(x+Px(2),Px(12),slot-Px(4),Height-Px(20));
+      using(var shape=Curve(cell,Px(13)))
+      using(var wash=new LinearGradientBrush(cell,Tint(Color.White,mint,5),Tint(Color.White,mint,13),90f))
+      using(var edge=new Pen(Tint(Color.White,mint,23))){
+       g.FillPath(wash,shape);g.DrawPath(edge,shape);
+      }
+     }
+     int size=Math.Min(slot-Px(6),Px(28));
+     Glyph(g,item,new Rectangle(x+(slot-size)/2,Px(21),size,size));
+     using(var ink=new SolidBrush(active?mint:textInk))
+      g.DrawString(Title(item),font,ink,new RectangleF(x+1,Px(52),slot-2,Px(25)),format);
+    }
+   }
+  }
   void DrawFace(PaintEventArgs e){
    var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(bg);
    if(circle){PaintCircle(g);return;}
+   if(daylight){DrawLightBar(g);return;}
    var rect=new Rectangle(0,0,Width,Height);
    if(glass)Pane(g,rect,panel,true,Px(16));
    else using(var path=Curve(rect,Px(16)))using(var edge=new Pen(Tint(panel,mint,32)))g.DrawPath(edge,path);

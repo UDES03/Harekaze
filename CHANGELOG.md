@@ -1,5 +1,10 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.6
+
+- Refined the Light dock with antialiased regular-weight labels, lighter icon strokes and a pastel background.
+- Softened hover highlights and kept the icons aligned while hovering. Other dock themes retain their existing rendering.
+
 ## v1.1.0-beta.5
 
 - Retry a missed Harpe Ace Mini read once on the known Omni channel.

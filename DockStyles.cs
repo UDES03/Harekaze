@@ -150,7 +150,7 @@ partial class Harekaze {
     g.SmoothingMode=SmoothingMode.AntiAlias;
     using(var shape=Curve(new Rectangle(1,1,Width-2,Height-2),circle?Width/2:Px(16)))
     using(var fill=new TextureBrush(face))
-    using(var rim=new Pen(Tint(panel,glass?Color.White:mint,glass?36:42),1)){
+    using(var rim=new Pen(Tint(panel,glass?Color.White:mint,glass?36:daylight?20:42),1)){
      g.FillPath(fill,shape);g.DrawPath(rim,shape);
     }
    }
@@ -202,6 +202,13 @@ partial class Harekaze {
     if(img.GetPixel(0,0).A!=0||img.GetPixel(Width/2,Height/2).A!=255)throw new Exception("Dock alpha");
     img.Save("test-data/dock.png");
    }
+   var original=app.prefs;
+   try{
+    for(int i=0;i<4;i++){
+     app.SetPreferences(new Preferences{Light=true,Accent=i});
+     using(var img=Skin())img.Save("test-data/dock-light-"+i+".png");
+    }
+   }finally{app.SetPreferences(original);}
    Location=new Point(-30000,-30000);RenderLayer();
    mode=2;custom=true;centre=new Point(-1900,999);circle=true;LayoutBar(work);
    if(!work.Contains(Bounds)||Width!=Height)throw new Exception("Circle layout");
