@@ -96,7 +96,7 @@ partial class Harekaze {
  void SetupMonitor(bool test){
   diskControls=Controls.Cast<Control>().Where(c=>c.Top>=80||c==scan||c==folders).ToArray();
   try{processor=((string)Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString","Processor")).Trim().Replace(" 8-Core Processor","");}catch(System.Security.SecurityException){}
-  Place(this,live,250,24,95,38);Place(this,storage,348,24,84,38);SetupNetwork();
+  Place(this,live,249,24,81,38);Place(this,storage,331,24,70,38);SetupNetwork();SetupHealth(test);
   var right=AnchorStyles.Right|AnchorStyles.Top;
   Place(this,pause,995,24,98,38,right);Place(this,reset,891,24,96,38,right);
   Place(this,monitor,28,86,1064,610,right|AnchorStyles.Bottom|AnchorStyles.Left);
@@ -114,10 +114,10 @@ partial class Harekaze {
  }
  void Switch(bool show,bool test){
   HidePeripherals();
-  network.Visible=false;StyleButton(netButton,"Network",panel);
+  health.Visible=false;network.Visible=false;StyleButton(netButton,"Connection",panel);
   foreach(var c in diskControls)c.Visible=!show;
   monitor.Visible=pause.Visible=reset.Visible=show;
-  StyleButton(live,"Hardware",show?mint:panel);StyleButton(storage,"Storage",show?panel:mint);
+  StyleButton(live,"Overview",show?mint:panel);StyleButton(storage,"Storage",show?panel:mint);
   hardwareActive=show;
   if(!test && !hud.Visible)Sampling(show);
   if(!show&&!test&&!started){started=true;Run();}

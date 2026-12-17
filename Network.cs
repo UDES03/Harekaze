@@ -41,10 +41,10 @@ partial class Harekaze {
   Place(network,box,x,25,w,30);
  }
  void SetupNetwork(){
-  Place(this,netButton,435,24,90,38);
+  Place(this,netButton,402,24,94,38);
   Place(this,network,28,85,1064,615,AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom);
   network.Visible=false;
-  netButton.Click+=delegate{OpenNetwork();};
+  netButton.Click+=delegate{OpenHealth();};
   NetField(game,"Game / region",0,195,"General","Genshin Asia","Delta Force CN","Apex Sydney","War Thunder","Star Rail Asia");
   NetField(destination,"Ping target",205,208,"In-game readings","1.1.1.1","8.8.8.8");
   NetField(route,"Active connection",423,172,"Direct","Mudfish","UU","VeryKuai","SoftEther");
@@ -91,7 +91,7 @@ partial class Harekaze {
   foreach(var c in diskControls)c.Visible=false;
   monitor.Visible=pause.Visible=reset.Visible=false;hardwareActive=false;
   if(!hud.Visible&&running)Sampling(false);
-  network.Visible=true;StyleButton(netButton,"Network",mint);StyleButton(live,"Hardware",panel);StyleButton(storage,"Storage",panel);
+  health.Visible=false;network.Visible=true;StyleButton(netButton,"Connection",mint);StyleButton(live,"Overview",panel);StyleButton(storage,"Storage",panel);
   if(!loadedRuns){LoadRuns();loadedRuns=true;}if(!probing)UpdateMode();
  }
  bool Manual {get{return destination.Text.Trim()=="In-game readings";}}
@@ -152,7 +152,9 @@ partial class Harekaze {
   plot.Invalidate();
  }
  void DrawPings(object sender,PaintEventArgs e){
-  var g=e.Graphics;
+  PaintLatency(e.Graphics,plot,shownRun);
+ }
+ void PaintLatency(Graphics g,Surface plot,RouteRun shownRun){
   g.Clear(bg);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
   if(glass)Pane(g,new Rectangle(1,1,plot.Width-3,plot.Height-3),panel,true);
   else using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(0,0,plot.Width-1,plot.Height-1),Px(10));
@@ -166,7 +168,7 @@ partial class Harekaze {
    using(var pen=new Pen(remote?mint:amber,Px(2))){
     for(int i=0;i<data.Count;i++){
      int x=left+i*w/(shownRun.Address=="In-game"?Math.Max(1,data.Count-1):Samples-1);
-     if(data[i]<0){prev=null;if(remote)g.FillRectangle(Brushes.Salmon,x-2,2,4,9);continue;}
+     if(data[i]<0){prev=null;if(remote)g.FillRectangle(data[i]==-2?Brushes.Gray:Brushes.Salmon,x-2,2,4,9);continue;}
      var p=new Point(x,Px(12)+height-(int)(height*(double)data[i]/top));
      if(prev.HasValue)g.DrawLine(pen,prev.Value,p);else g.DrawEllipse(pen,p.X-1,p.Y-1,2,2);
      prev=p;
@@ -238,7 +240,7 @@ partial class Harekaze {
   }
  }
  void TestNetwork(){
-  OpenNetwork();
+  TestHealth();OpenNetwork();
   if(ParseReadings("1 2 3")!=null||ParseReadings("11 12 13 14 15 16 17 18 19 20").Length!=10)throw new Exception("Manual input");
   game.Text="Demo";route.Text="Mudfish";destination.Text="192.0.2.1";gateway.SelectedIndex=0;
   var a=new List<int>{10,12,-1,20,24};

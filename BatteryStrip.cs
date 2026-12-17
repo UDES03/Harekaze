@@ -16,10 +16,10 @@ partial class Harekaze {
  readonly Timer align=new Timer{Interval=1200};
  void HidePeripherals(){
   if(peripheralWindow!=null)peripheralWindow.Hide();
-  StyleButton(gear,"Peripherals",panel);
+  StyleButton(gear,"Devices",panel);
  }
  void SetupPins(){
-  Place(this,gear,528,24,113,38);StyleButton(gear,"Peripherals",panel);
+  Place(this,gear,497,24,72,38);StyleButton(gear,"Devices",panel);
   gear.Click+=delegate{OpenPeripherals();};
   if(!testing){
    LoadPins();

@@ -83,15 +83,15 @@ partial class Harekaze {
  }
  void OpenPeripherals(){
   foreach(var c in diskControls)c.Visible=false;
-  network.Visible=monitor.Visible=pause.Visible=reset.Visible=false;hardwareActive=false;
+  health.Visible=false;network.Visible=monitor.Visible=pause.Visible=reset.Visible=false;hardwareActive=false;
   if(!hud.Visible&&running)Sampling(false);
-  StyleButton(netButton,"Network",panel);StyleButton(live,"Hardware",panel);StyleButton(storage,"Storage",panel);StyleButton(gear,"Peripherals",mint);
+  StyleButton(netButton,"Connection",panel);StyleButton(live,"Overview",panel);StyleButton(storage,"Storage",panel);StyleButton(gear,"Devices",mint);
   if(peripheralWindow!=null&&!peripheralWindow.IsDisposed){
    peripheralWindow.Show();if(!deviceTimer.Enabled)EnableBattery();else ScanDevices();RenderDevices(SelectedKey());return;
   }
   var f=peripheralWindow=new Panel{BackColor=bg,ForeColor=textInk,AutoScroll=true};
   Place(this,f,4,79,1112,638,AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom);
-  Place(f,new Label{Text="Peripherals",Font=new Font("Segoe UI Semibold",19)},22,17,300,45);
+  Place(f,new Label{Text="Devices",Font=new Font("Segoe UI Semibold",19)},22,17,300,45);
   var refresh=new SoftButton();StyleButton(refresh,"Refresh",panel);Place(f,refresh,870,20,136,38);
   scanNote=new Label{Text=lastCheck,ForeColor=muted,TextAlign=ContentAlignment.MiddleRight};
   Place(f,scanNote,322,20,253,38);
@@ -117,14 +117,24 @@ partial class Harekaze {
   deviceList.CellPainting+=PaintGlassTable;
   deviceList.SelectionChanged+=delegate{UpdateLog();};
   manual=new NumericUpDown{Minimum=0,Maximum=100,Value=50,BackColor=panel,ForeColor=textInk};
-  Place(f,manual,24,412,84,33);
-  var add=new SoftButton();StyleButton(add,"Log selected %",panel);Place(f,add,119,405,178,40);
+  Place(f,manual,24,570,84,33);
+  var add=new SoftButton();StyleButton(add,"Log selected %",panel);Place(f,add,119,565,178,40);
   add.Click+=delegate{var key=SelectedKey();if(key!=null){Remember(key,(int)manual.Value,"Manual");RenderDevices(key);}};
-  var rename=new SoftButton();StyleButton(rename,"Rename",panel);Place(f,rename,310,405,116,40);rename.Click+=delegate{RenameDevice();};
-  readScreen=new SoftButton();StyleButton(readScreen,"Read WLmouse display",mint);Place(f,readScreen,729,405,277,40);
+  var rename=new SoftButton();StyleButton(rename,"Rename",panel);Place(f,rename,24,405,116,40);rename.Click+=delegate{RenameDevice();};
+  readScreen=new SoftButton();StyleButton(readScreen,"Read WLmouse display",mint);Place(f,readScreen,312,565,277,40);
   readScreen.Click+=async delegate{await ReadDisplay();};
   help=new Label{ForeColor=muted,Text="Manual readings are saved locally. Display capture checks only the visible WLmouse percentage area after a 5-second delay."};
-  Place(f,help,24,462,878,45);
+  string instructions=help.Text;help.Text="";
+  Place(f,help,24,462,976,45);
+  var advanced=new SoftButton();StyleButton(advanced,"Troubleshooting",panel);Place(f,advanced,165,405,215,40);
+  bool extra=false;
+  manual.Visible=add.Visible=readScreen.Visible=false;
+  advanced.Click+=delegate{
+   extra=!extra;manual.Visible=add.Visible=readScreen.Visible=extra;
+   advanced.Text=extra?"Hide troubleshooting":"Troubleshooting";
+   help.Text=extra?instructions:"";
+   if(extra)f.ScrollControlIntoView(readScreen);
+  };
   Place(f,new Label{Text="Tray alert at",ForeColor=muted},24,524,110,30);
   var limit=new NumericUpDown{Minimum=0,Maximum=100,Value=threshold,BackColor=panel,ForeColor=textInk};
   Place(f,limit,140,522,80,34);limit.ValueChanged+=delegate{threshold=(int)limit.Value;warned.Clear();SavePreferences();deviceList.Invalidate();UpdateStrip();};

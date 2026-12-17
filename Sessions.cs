@@ -111,7 +111,7 @@ partial class Harekaze {
   Disposed+=delegate{sessionTimer.Dispose();};
  }
  async void DetectGames(){
-  if(checking||(!book.Enabled&&!prefs.AutoOverlay&&!DockEnabled)||closingSession)return;
+  if(checking||(!book.Enabled&&!prefs.AutoOverlay&&!DockEnabled&&!WatchConnection)||closingSession)return;
   checking=true;
   int epoch=watchGeneration;
   try{
@@ -119,7 +119,7 @@ partial class Harekaze {
    var found=await Task.Run(()=>MatchedGames(Processes(),extras));
    if(IsDisposed||closingSession||epoch!=watchGeneration)return;
    if(DockEnabled)launcher.Game(found.Count>0);
-   SyncGameOverlay(found.Count>0);
+   SyncGameOverlay(found.Count>0);HealthGames(found);
    if(book.Enabled)AdvanceGames(found,gameClock.ElapsedMilliseconds,"Ended");
   }catch(Exception){sessionNotice="Could not check running games. Retrying in five seconds.";}
   finally{checking=false;}
@@ -153,7 +153,7 @@ partial class Harekaze {
  void SetTracking(bool enabled){
   book.Enabled=enabled;watchGeneration++;
   if(book.Enabled){lastSeen=-1;sessionTimer.Start();DetectGames();}
-  else{sessionTimer.Enabled=prefs.AutoOverlay||DockEnabled;AdvanceGames(new HashSet<string>(),gameClock.ElapsedMilliseconds,"Stopped");}
+  else{sessionTimer.Enabled=prefs.AutoOverlay||DockEnabled||WatchConnection;AdvanceGames(new HashSet<string>(),gameClock.ElapsedMilliseconds,"Stopped");}
   SaveBook();if(journal!=null&&!journal.IsDisposed)RenderJournal();
  }
  void OpenJournal(){

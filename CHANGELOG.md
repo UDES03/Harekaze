@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.10
+
+- Added Connection health with automatic gateway and public latency checks, jitter, timeout rate, adapter throughput and 20 recent local windows.
+- By default, ping 1.1.1.1 and the available router during listed games and when Connection is open. Select Always or Off on the tab.
+- Added a direct Activity shortcut. Manual network tests, GPU efficiency and frame testing are under Advanced tools. Manual battery entry and WLmouse screen reading are under Devices > Troubleshooting.
+
 ## v1.1.0-beta.9
 
 - In Companion mode, dragging the handle or Shift-dragging a tile collapses the dock into a circle under the pointer.

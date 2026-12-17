@@ -78,11 +78,15 @@ partial class Harekaze {
   var restore=trayMenu.Items.Add("Restore Harekaze",null,delegate{RestoreWindow();});
   trayMenu.Opening+=delegate{restore.Available=trayMenu.SourceControl!=options;};
   trayMenu.Items.Add("Toggle overlay",null,delegate{ToggleOverlay();});
-  trayMenu.Items.Add("Analytics",null,delegate{RestoreWindow();OpenAnalytics();});
+
   trayMenu.Items.Add(new ToolStripSeparator());
   SetupSessions();SetupPeripherals();
-  trayMenu.Items.Add("GPU efficiency…",null,delegate{RestoreWindow();OpenEnergy();});
-  trayMenu.Items.Add("Frame test (60 s)…",null,delegate{RestoreWindow();ChooseGame();});
+  var tools=new ToolStripMenuItem("Advanced tools");
+  var advanced=new ContextMenuStrip();ThemeMenu(advanced);tools.DropDown=advanced;
+  advanced.Items.Add("Network tests",null,delegate{RestoreWindow();OpenNetwork();});
+  advanced.Items.Add("GPU efficiency",null,delegate{RestoreWindow();OpenEnergy();});
+  advanced.Items.Add("Frame test (60 s)",null,delegate{RestoreWindow();ChooseGame();});
+  trayMenu.Items.Add(tools);
   trayMenu.Items.Add(new ToolStripSeparator());
   SetupLauncher();SetupPreferences();DiagnosticMenu();
   trayMenu.Items.Add(new ToolStripSeparator());
