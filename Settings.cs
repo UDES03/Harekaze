@@ -107,7 +107,7 @@ partial class Harekaze {
   p.Validate();prefs=p;
   Color[] old={bg,panel,mint,textInk,muted,amber};Palette(p);muted=ReplaceTone(muted,old);
   if(!glass)FreeGlass();
-  RepaintTheme(this,old);RepaintTheme(hud,old);
+  RepaintTheme(this,old);RepaintTheme(hud,old);LayoutSakura();
   foreach(var f in OwnedForms)if(!(f is OptionsWindow))RepaintTheme(f,old);
   trayMenu.BackColor=positions.BackColor=panel;
   timer.Interval=p.Seconds*1000;hud.Opacity=p.Opacity/100d;hud.Compact=p.Compact;hud.Seconds=p.Seconds;

@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.3
+
+- Add an illustrated portrait beside the Sakura Light Overview, embedded for offline use.
+- Reserve space for the readings and chart when resizing. Other pages and themes retain their full width.
+- Test portrait spacing at minimum and wide window sizes.
+
 ## v1.1.0-rc.2
 
 - Use grayscale antialiasing and semibold text for small interface labels, tabs and summary cards.

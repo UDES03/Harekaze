@@ -32,6 +32,35 @@ partial class Harekaze {
   }
   g.Restore(state);
  }
+ readonly Surface sakura=new Surface{Visible=false};
+ Bitmap portrait;
+ void LayoutSakura(){
+  if(sakura.Parent==null||IsDisposed||Disposing||WindowState==FormWindowState.Minimized)return;
+  int width=ClientSize.Width-2*Px(28),height=overview.Bottom-monitor.Top;
+  int inset=daylight?Math.Min(width-Px(808),Math.Min(width/4,(int)(height*.51)+Px(16))):0;
+  if(inset<Px(160))inset=0;
+  foreach(Control c in new Control[]{monitor,overview})
+   if(c.Left!=Px(28)+inset||c.Width!=width-inset)c.SetBounds(Px(28)+inset,c.Top,width-inset,c.Height);
+  if(inset==0||!monitor.Visible||height<1){sakura.Visible=false;return;}
+  if(portrait==null){
+   using(var stream=typeof(Harekaze).Assembly.GetManifestResourceStream("Sakura.png"))
+   using(var source=Image.FromStream(stream))
+    portrait=new Bitmap(source);
+   sakura.Disposed+=delegate{portrait.Dispose();};
+   sakura.Paint+=delegate(object sender,PaintEventArgs e){
+    var g=e.Graphics;
+    int h=Math.Min(sakura.Height-Px(44),(int)(sakura.Width/.42));
+    var rect=new Rectangle(0,sakura.Height-h,sakura.Width,h);
+    using(var path=Curve(rect,Px(14))){
+     g.SetClip(path,CombineMode.Intersect);
+     g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+     g.DrawImage(portrait,new Rectangle(0,rect.Y,(int)Math.Round(h*portrait.Width/(double)portrait.Height),h));
+    }
+   };
+  }
+  sakura.SetBounds(Px(28),monitor.Top,inset-Px(16),height);
+  sakura.Visible=true;
+ }
  void LightShot(string name){
   var previous=prefs;
   try{
@@ -39,6 +68,7 @@ partial class Harekaze {
    CheckHeader();
    using(var image=new Bitmap(Width,Height)){
     DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));if(name=="hardware"){
+     if(!sakura.Visible||sakura.Right>=monitor.Left||overview.Left!=monitor.Left)throw new Exception("Sakura layout");
      var origin=PointToClient(monitor.PointToScreen(Point.Empty));
      int cell=(monitor.Width-Px(36))/4;
      for(int i=0;i<4;i++){
@@ -50,6 +80,16 @@ partial class Harekaze {
      }
     }
     image.Save("test-data/light-"+name+".png");
+   }
+   if(name=="hardware"){
+    var saved=Size;
+    try{
+     foreach(var size in new[]{MinimumSize,new Size(Px(1500),Px(820))}){
+      Size=size;
+      if(!sakura.Visible||sakura.Right>=monitor.Left||overview.Left!=monitor.Left||monitor.Width<Px(808)||monitor.Right>ClientSize.Width)
+       throw new Exception("Sakura resize");
+     }
+    }finally{Size=saved;}
    }
    if(name=="hardware")using(var d=new OptionsWindow(this)){
     d.Show(this);
