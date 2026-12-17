@@ -19,6 +19,7 @@ public class Preferences {
 partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(172,151,255),Color.FromArgb(93,233,182),Color.FromArgb(255,157,127)};
  static readonly XmlSerializer prefsXml=new XmlSerializer(typeof(Preferences));
+ const string DisplayVersion="1.1 RC9";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -110,7 +111,7 @@ partial class Harekaze {
   RepaintTheme(this,old);RepaintTheme(hud,old);if(!daylight)ClearSakura();Invalidate();
   foreach(var f in OwnedForms)if(!(f is OptionsWindow))RepaintTheme(f,old);
   trayMenu.BackColor=positions.BackColor=panel;
-  timer.Interval=p.Seconds*1000;hud.Opacity=p.Opacity/100d;hud.Compact=p.Compact;hud.Seconds=p.Seconds;
+  timer.Interval=p.Seconds*1000;hud.Opacity=p.Opacity/100d;hud.Compact=p.Compact;
   hud.ClientSize=new Size(Px(320),Px(p.Compact?53:100));
   if(hud.Visible)PositionHud(false);
   map.Invalidate();
@@ -181,8 +182,8 @@ partial class Harekaze {
    }
    preview.Invalidate();
   }
-  readonly string[] pages={"General","Appearance","Monitoring","Gaming overlay","Dock","Backup"};
-  readonly Button[] navigation=new Button[6];
+  readonly string[] pages={"General","Appearance","Monitoring","Gaming overlay","Dock","Backup","About"};
+  readonly Button[] navigation=new Button[7];
   readonly System.Collections.Generic.Dictionary<Control,int> sections=new System.Collections.Generic.Dictionary<Control,int>();
   readonly Picker netMode=new Picker(),dockMode=new Picker(),dockPosition=new Picker(),companion=new Picker(),petSize=new Picker();
   readonly CheckBox scheduled=new CheckBox(),dockOn=new CheckBox(),reactions=new CheckBox();
@@ -214,12 +215,10 @@ partial class Harekaze {
    }
    ControlAdded+=delegate(object sender,ControlEventArgs e){if(building>=0)sections[e.Control]=building;};
    building=0;
-   TextAt("Startup and window behaviour",246,45,500,true);
+   TextAt("Startup and window",246,45,500,true);
    Toggle(login,"Start in tray at Windows sign-in",246,111,initialLogin=!a.testing&&LoginEnabled());
    Toggle(minimise,"Minimise to the system tray",246,161,a.toTray.Checked);
    Field(closingChoice,"When closing",223,new[]{"Ask every time","Minimise to tray","Exit Harekaze"},p.CloseAction);
-   TextAt("The minimise button and the close button work independently.",246,290,510);
-   TextAt("Use Menu > Exit to quit from the tray.",246,326,510);
    building=1;
    TextAt("Appearance",246,45,500,true);
    for(int j=0;j<4;j++){
@@ -235,22 +234,16 @@ partial class Harekaze {
    reset.Click+=delegate{appearance.SelectedIndex=0;SelectTone(0);};
    building=2;
    TextAt("Monitoring",246,45,500,true);
-   TextAt("Sensor interval (seconds)",246,108,320);Number(speed,671,105,1,3,p.Seconds);
+   TextAt("Refresh interval (s)",246,108,320);Number(speed,671,105,1,3,p.Seconds);
    Field(netMode,"Connection checks",164,new[]{"Games + Connection tab","Always","Off"},a.healthMode);
-   TextAt("Automatic checks ping 1.1.1.1 and the available router every 2 s.",246,209,522);
-   Toggle(battery,"Start battery monitoring on launch",246,264,p.AutoBattery);
-   TextAt("Pinned devices always refresh while Harekaze is running.",246,302,512);
-   Toggle(scheduled,"Daily folder scan",246,358,a.daily.Checked);
-   TextAt("Scheduled scans wait while a listed game is running.",246,394,512);
+   Toggle(battery,"Monitor batteries at startup",246,223,p.AutoBattery);
+   Toggle(scheduled,"Daily folder scan",246,282,a.daily.Checked);
    building=3;
    TextAt("Gaming overlay",246,45,500,true);
    Toggle(track,"Track listed games automatically",246,101,a.book.Enabled);track.Enabled=!a.bookLocked;
-   Toggle(automatic,"Show overlay when a listed game starts",246,145,p.AutoOverlay);
+   Toggle(automatic,"Show overlay for tracked games",246,145,p.AutoOverlay);
    Toggle(compact,"Compact layout",246,189,p.Compact);
-   TextAt("Overlay opacity (%)",246,246,300);Number(alpha,671,241,40,100,p.Opacity);
-   TextAt("Ctrl + Alt + F10    Toggle overlay",246,310,500);
-   TextAt("Ctrl + Alt + F11    Move to the next corner",246,348,500);
-   TextAt("Check Appearance for a preview of your changes.",246,397,512);
+   TextAt("Opacity (%)",246,246,300);Number(alpha,671,241,40,100,p.Opacity);
    building=4;
    TextAt("Floating dock",246,45,500,true);
    Toggle(dockOn,"Enable dock",246,102,a.DockEnabled);
@@ -260,22 +253,29 @@ partial class Harekaze {
    Field(companion,"Companion",278,new[]{"Automatic","Harekaze","Chibi","Chibi - Full Body"},a.launcher.AppearanceIndex);
    Field(petSize,"Companion size",328,new[]{"Small","Medium","Large"},a.launcher.SizeIndex);
    Toggle(reactions,"Animate chibi expressions",246,374,a.launcher.Animated);
-   TextAt("Shift + drag to move   /   Ctrl + Alt + F9 to hide or resume",246,420,540);
 
    building=5;
-   TextAt("Settings backup",246,45,510,true);
-   TextAt("Export saved settings before changing PCs or updating.",246,106,530);
-   TextAt("Includes appearance, dock shortcuts, overlay position,",246,149,535);
-   TextAt("device names, pins, alerts and monitoring preferences.",246,177,535);
-   TextAt("History, scan folders and Windows sign-in stay local.",246,220,530);
+   TextAt("Backup and restore",246,45,510,true);
    var export=new SoftButton();var restore=new SoftButton();
    app.StyleButton(export,"Export backup",mint);
    app.StyleButton(restore,Backup.Queued?"Cancel restore":"Restore backup",panel);
-   Place(this,export,246,277,231,43);Place(this,restore,492,277,245,43);
+   Place(this,export,246,111,231,43);Place(this,restore,492,111,245,43);
    export.Click+=delegate{Backup.Export(this);};
    restore.Click+=delegate{Backup.Restore(this);app.StyleButton(restore,Backup.Queued?"Cancel restore":"Restore backup",panel);};
-   TextAt("Restore applies at next launch. A recovery copy is saved first.",246,351,546);
-   TextAt("Use Restore backup to open a previous recovery copy.",246,387,535);
+   TextAt("Includes saved preferences and dock shortcuts.",246,177,530);
+   TextAt("Restores on next launch after saving a recovery copy.",246,211,536);
+   building=6;
+   TextAt("Harekaze   /   晴風",246,45,510,true);
+   TextAt("Version "+DisplayVersion+"    ·    Windows x64",246,98,510);
+   var copy=new SoftButton();app.StyleButton(copy,"Copy version",panel);Place(this,copy,603,94,148,39);
+   copy.Click+=delegate{
+    try{Clipboard.SetText("Harekaze "+DisplayVersion+" (Windows x64)");copy.Text="Copied";}
+    catch(System.Runtime.InteropServices.ExternalException){copy.Text="Try again";}
+   };
+   TextAt("Shortcuts",246,183,510,true);
+   string[] actions={"Show or hide dock","Toggle overlay","Next overlay corner","Move companion"};
+   string[] keys={"Ctrl + Alt + F9","Ctrl + Alt + F10","Ctrl + Alt + F11","Shift + drag"};
+   for(int i=0;i<keys.Length;i++){TextAt(actions[i],246,240+43*i,270);TextAt(keys[i],555,240+43*i,210);}
    building=-1;
    var cancel=new SoftButton{DialogResult=DialogResult.Cancel};app.StyleButton(cancel,"Cancel",panel);Place(this,cancel,484,478,118,42);
    var save=new SoftButton{DialogResult=DialogResult.OK};app.StyleButton(save,"Save settings",mint);Place(this,save,614,478,170,42);
@@ -307,14 +307,14 @@ partial class Harekaze {
   void DrawPreview(object sender,PaintEventArgs e){
    var settings=Value();var style=new OverlayStyle(settings);
    var size=new Size(Px(320),Px(settings.Compact?53:100));
-   PreviewLayer(e.Graphics,size,0,9,settings.Opacity/100f,g=>Hud.PaintReadings(g,size,style,app.points.LastOrDefault(),app.running,settings.Compact,settings.Seconds));
+   PreviewLayer(e.Graphics,size,0,9,settings.Opacity/100f,g=>Hud.PaintReadings(g,size,style,app.points.LastOrDefault(),app.running,settings.Compact));
    bool demo=app.pins.Count==0;
    var labels=demo?new[]{"Mouse","Keyboard","Headset"}:app.pins.Select(app.PinName).ToArray();
    var levels=demo?new[]{68,100,42}:app.pins.Select(k=>app.devices.ContainsKey(k)?app.devices[k].Level:-1).ToArray();
    var widths=Strip.MeasureLabels(labels);
    var stripSize=new Size(widths.Sum(),Px(26));
    int y=size.Height+Px(6);
-   TextRenderer.DrawText(e.Graphics,demo?"Battery strip   ·   Example":"Battery strip   ·   Pinned devices",Font,new Point(0,y),app.muted,TextFormatFlags.NoPadding);
+   TextRenderer.DrawText(e.Graphics,demo?"Battery strip (sample)":"Battery strip",Font,new Point(0,y),app.muted,TextFormatFlags.NoPadding);
    PreviewLayer(e.Graphics,stripSize,y+Px(24),7,.97f,g=>Strip.PaintLevels(g,stripSize,style,labels,levels,widths,app.threshold));
   }
   public void CheckStyles(){

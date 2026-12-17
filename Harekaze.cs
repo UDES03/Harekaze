@@ -125,7 +125,7 @@ partial class Harekaze : Form {
  }
  Harekaze(bool test=false){
   Frame(this);ThemeMenu(trayMenu);ThemeMenu(positions);
-  Text="Harekaze   /   1.1 RC8";BackColor=bg;ForeColor=textInk;
+  Text="Harekaze";BackColor=bg;ForeColor=textInk;
   AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1090),Px(640));
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
@@ -140,8 +140,7 @@ partial class Harekaze : Form {
     g.DrawLines(p,new[]{new Point(10,31),new Point(35,12),new Point(24,37),new Point(21,26),new Point(10,31)});
    }
   };
-  Place(this,new UiLabel{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,165,31);
-  Place(this,new UiLabel{Text="晴風  /  1.1 RC8",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
+  Place(this,new UiLabel{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,24,165,31);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
   Place(this,scan,985,81,108,34,right);Place(this,folders,883,81,93,34,right);
   Place(this,drives,28,84,620,30,wide);drives.ForeColor=muted;
@@ -247,10 +246,10 @@ partial class Harekaze : Form {
    grid.Rows[i].Tag=e;grid.Rows[i].Cells[0].ToolTipText=e.Path;
    if(diff!=null&&diff!=0)grid.Rows[i].Cells[3].Style.ForeColor=diff>0?amber:mint;
   }
-  headline.Text="Largest folders   /   Top "+Math.Min(12,rows.Count(e=>e.Bytes>0));
+  headline.Text="Largest folders";
   status.ForeColor=alerts>0?amber:muted;
-  status.Text=history[0].Time.ToString("dd MMM HH:mm")+"    /    "+rows.Count+" tracked    ·    "+FormatBytes(rows.Sum(e=>e.Bytes))+" measured    /    "+
-    (history.Count<2?"Baseline saved":alerts+" grew by at least 1 GiB")+"    /    "+rows.Count(e=>e.Skipped>0)+" partial";
+  status.Text=history[0].Time.ToString("dd MMM HH:mm")+"    /    "+rows.Count+" folders    ·    "+FormatBytes(rows.Sum(e=>e.Bytes))+
+    (history.Count<2?"    ·    Baseline saved":alerts>0?"    ·    "+alerts+" grew by at least 1 GiB":"")+(rows.Any(e=>e.Skipped>0)?"    ·    "+rows.Count(e=>e.Skipped>0)+" partial":"");
   ShowGrowth(old);SelectRow();
  }
  void LoadHistory(){

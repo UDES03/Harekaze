@@ -113,7 +113,7 @@ partial class Harekaze {
     while(rows.Controls.Count>0)rows.Controls[0].Dispose();
     ReleaseAll();line=0;rows.AutoScrollPosition=Point.Empty;
     foreach(var box in new[]{inputs,outputs}){box.Items.Clear();box.SelectedIndex=-1;box.Tag=null;box.Enabled=false;box.Text="Unavailable";}
-    message.Text="Refresh to pick up new apps and device changes.";
+    message.Text="";
     if(demo){
      outputs.Enabled=inputs.Enabled=true;outputs.Text="Headphones";inputs.Text="Desktop microphone";
      foreach(string name in new[]{"Output","Microphone","Game","Voice chat","Browser"})AddRow(name,.8f-line*.12f,line==1,v=>{},m=>{});

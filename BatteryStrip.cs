@@ -52,7 +52,7 @@ partial class Harekaze {
   var gap=new NumericUpDown{Minimum=0,Maximum=900,Value=trayGap,BackColor=panel,ForeColor=textInk};
   Place(f,gap,566,412,94,34);
   gap.ValueChanged+=delegate{trayGap=(int)gap.Value;SavePins();UpdateStrip();};
-  var clear=new SoftButton();StyleButton(clear,"Clear pins",panel);Place(f,clear,868,515,138,39);
+  var clear=new SoftButton();StyleButton(clear,"Clear pins",panel);Place(f,clear,868,405,138,39);
   clear.Click+=delegate{pins.Clear();SavePins();RenderDevices(SelectedKey());};
  }
  string PinName(string key){

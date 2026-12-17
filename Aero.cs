@@ -50,12 +50,12 @@ partial class Harekaze {
      int x=j*(cell+12);
      Color tone=j<2?mint:Tint(mint,Color.FromArgb(255,182,131),28);
      GlassFace(g,new Rectangle(x+1,44,cell-2,134),tone,false,false);
-     GlassFace(g,new Rectangle(x+1,h-103,cell-2,72),tone,false,false);
+     GlassFace(g,new Rectangle(x+1,h-74,cell-2,72),tone,false,false);
      var trough=new Rectangle(x+15,158,cell-30,10);
      using(var t=new LinearGradientBrush(trough,Color.FromArgb(6,7,15),Color.FromArgb(43,44,62),90f))Card(g,t,trough,5);
      using(var path=Curve(trough,5))using(var p=new Pen(Color.FromArgb(100,Color.White)))g.DrawPath(p,path);
     }
-    var r=new Rectangle(1,190,w-2,h-303);
+    var r=new Rectangle(1,190,w-2,h-274);
     using(var path=Curve(r,11)){
      using(var b=Vertical(r,new[]{0f,.15f,.67f,1f},Tint(bg,mint,27),Tint(bg,mint,8),Tint(bg,mint,3),Tint(bg,mint,15)))g.FillPath(b,path);
      var saved=g.Save();g.SetClip(path);
@@ -69,7 +69,7 @@ partial class Harekaze {
       }
      }
      using(var fine=new Pen(Color.FromArgb(19,mint))){
-      for(int j=0;j<=16;j++){int x=58+(w-74)*j/16;g.DrawLine(fine,x,244,x,h-152);}
+      for(int j=0;j<=16;j++){int x=58+(w-74)*j/16;g.DrawLine(fine,x,244,x,h-123);}
      }
      g.Restore(saved);
      using(var rim=new Pen(Color.FromArgb(146,Tint(mint,Color.White,37))))g.DrawPath(rim,path);

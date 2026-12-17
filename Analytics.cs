@@ -184,7 +184,7 @@ partial class Harekaze {
     }
    }
    if(first>0&&first<table.Rows.Count)table.FirstDisplayedScrollingRowIndex=first;
-   notice.Text=message!=""?message:comparing?"Profiles use manual GPU efficiency runs only. FPS/W uses runs with entered FPS. Hover a scene for its GPU. The game filter applies to the chart and cards.":"Enter your flat usage rate in Australian cents per kWh. GPU cost covers sampled board power only. "+(sum.Shared>0?sum.Shared+" overlapping sessions excluded from energy and cost.":"Days use the session start date.");
+   notice.Text=message!=""?message:comparing?"Manual runs only. FPS/W requires an FPS reading.":"GPU board power only. "+(sum.Shared>0?sum.Shared+" overlapping sessions excluded from energy and cost.":"");
    if(skipped>0)notice.Text+=" Skipped "+skipped+" unreadable runs.";
    hover=-2;SetHover(-1);
   }
@@ -192,7 +192,7 @@ partial class Harekaze {
   void SetHover(int index){
    if(index==hover)return;hover=index;chart.Invalidate();
    if(index<0){
-    hint.Text=days.Any(d=>d.Count>0)?"Hover a day for playtime, GPU load and energy.":owner.book.Enabled?"No matching sessions yet. Play a listed game to collect readings.":"To begin, open Menu > Game sessions > Enable tracking.";
+    hint.Text=days.Any(d=>d.Count>0)?"":owner.book.Enabled?"No matching sessions.":"Game tracking is off.";
     return;
    }
    var a=days[index];

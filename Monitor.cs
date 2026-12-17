@@ -189,10 +189,12 @@ partial class Harekaze {
     using(var track=new SolidBrush(daylight?bg:Color.FromArgb(49,69,90)))Card(g,track,new Rectangle(x+16,161,cell-32,5),3);
     using(var brush=new SolidBrush(j<2?mint:gold))Card(g,brush,new Rectangle(x+16,161,(int)((cell-32)*Math.Min(1,Math.Max(0,ratios[j]))),5),3);
    }
-   int top=244,low=h-152;
+   int top=244,low=h-123;
    if(!glass)using(var chartFill=new SolidBrush(daylight?Color.FromArgb(177,panel):prefs.Black?Color.FromArgb(12,13,16):Color.FromArgb(16,30,48)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
    double span=points.Count==0?10:Math.Min(120,Math.Max(10,Math.Ceiling((r.Time-points[0].Time).TotalSeconds/10)*10));
-   label("Utilisation",16,198,med,textInk);label("●  CPU",w-418,201,small,mint);label("●  GPU",w-330,201,small,gold);
+   label(running?"Utilisation":"Utilisation · Paused",16,198,med,textInk);
+   if(detected!="")TextRenderer.DrawText(g,detected,small,new Rectangle(Px(209),Px(201),Px(w-645),Px(26)),muted,TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+   label("●  CPU",w-418,201,small,mint);label("●  GPU",w-330,201,small,gold);
    for(int j=0;j<=4;j++){
     int y=top+(low-top)*j/4;g.DrawLine(line,58,y,w-16,y);label((100-25*j)+"%",7,y-10,small,muted);
    }
@@ -219,10 +221,9 @@ partial class Harekaze {
    string[] labels={"BOARD POWER","VIDEO MEMORY","GRAPHICS CLOCK","GPU FAN"};
    string[] metrics={Value(r.Watts," W")+" / "+Value(r.Limit," W"),Value(r.Vram," GiB")+" / "+Value(r.Capacity," GiB"),Value(r.Clock," MHz"),Value(r.Fan,"%")};
    for(int j=0;j<4;j++){
-    int x=j*(cell+12);if(daylight)DayCard(g,new Rectangle(x,h-103,cell,72),j==0);else if(!glass)Card(g,navy,new Rectangle(x,h-103,cell,72),12);
-    label(labels[j],x+13,h-94,small,muted);label(metrics[j],x+13,h-71,med,textInk);
+    int x=j*(cell+12);if(daylight)DayCard(g,new Rectangle(x,h-74,cell,72),j==0);else if(!glass)Card(g,navy,new Rectangle(x,h-74,cell,72),12);
+    label(labels[j],x+13,h-65,small,muted);label(metrics[j],x+13,h-42,med,textInk);
    }
-   label((running?"LIVE    /    "+prefs.Seconds+" s interval":"PAUSED")+"      ·      "+(detected==""?"Up to 2 minutes     /     Memory only":"Playing   /   "+detected),0,h-21,small,muted);
   }
  }
  void TestMonitor(){

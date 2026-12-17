@@ -142,18 +142,18 @@ partial class Harekaze {
   shownRun=r;var list=r==null?new List<int>():r.Remote;
   stats[0].Text=Ms(Percentile(list,.5));stats[1].Text=Ms(Percentile(list,.95));stats[2].Text=Ms(Jitter(list));stats[3].Text=Missing(list);
   netTitle.Text=r==null?"Latency history":r.Game+"   /   "+r.Route+"   /   "+r.Address+"    ·    "+list.Count+" samples     /     Cyan target    ·    Amber router    ·    Red missed reply";
-  note.Text="Switch accelerators manually before testing. A public target measures connectivity and may bypass a game-only accelerator.";
+  note.Text="Public targets may bypass game accelerators.";
   if(Manual)UpdateMode();
   if(r!=null&&r.Address=="In-game"){stats[3].Text="N/A";netTitle.Text=r.Game+"    /    "+r.Route+"    ·    "+list.Count+" in-game readings    /    milliseconds in entry order";}
-  comparison.Text="Run Direct first, then repeat with another route using the same game label and target.";
+  comparison.Text="No matching Direct baseline.";
   if(r!=null){
    var baseline=logs.FirstOrDefault(x=>x.Route=="Direct"&&x.Game==r.Game&&x.Address==r.Address&&(x.Address=="In-game"||x.Remote.Count==Samples&&x.Remote.Count(n=>n>=0)>=54));
    if(r.Route!="Direct"&&baseline!=null&&(r.Address=="In-game"||list.Count(n=>n>=0)>=54)){
     var diff=Percentile(list,.5)-Percentile(baseline.Remote,.5);
     comparison.Text="vs Direct ("+baseline.Started.ToString("g")+")    ·    Median "+(diff==0?"unchanged":Ms(Math.Abs(diff))+(diff<0?" lower":" higher"))+"    ·    Direct P95 "+Ms(Percentile(baseline.Remote,.95))+(r.Address=="In-game"?"":"    ·    Direct no reply "+Missing(baseline.Remote));
-   }else if(r.Route=="Direct")comparison.Text="Direct reference   /   Repeat with another connection. Compare median, P95 and missed replies together.";
+   }else if(r.Route=="Direct")comparison.Text="Direct baseline";
    if(list.Count>0&&list.All(n=>n<0))comparison.Text="No target replies. ICMP may be blocked. This alone cannot establish a game outage.";
-   else if(r.Address=="In-game"&&r.Route=="Direct")comparison.Text="In-game reference   /   Repeat with the same game, region and server after switching routes.";
+   else if(r.Address=="In-game"&&r.Route=="Direct")comparison.Text="In-game baseline";
    else if(r.Local.Count>0)comparison.Text+="    ·    Router P95 "+Ms(Percentile(r.Local,.95));
   }
   plot.Invalidate();

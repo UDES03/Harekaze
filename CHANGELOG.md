@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.9
+
+- Move the version and keyboard shortcuts to Settings > About. Add Copy version.
+- Give the chart more space and remove routine refresh labels from Overview and the gaming overlay.
+- Simplify settings and device controls, shorten tool hints and match the connection legend to the graph.
+
 ## v1.1.0-rc.8
 
 - Export saved preferences and dock shortcuts from Settings > Backup.

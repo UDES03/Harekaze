@@ -13,7 +13,7 @@ partial class Harekaze {
  const int HudFlags=0x80000|0x20|0x8000000|0x80; // layered, click-through, no activate, tool window
  sealed class Hud:Form {
   public Reading Sample;
-  public bool ActiveSample,Compact;public int Seconds=2;
+  public bool ActiveSample,Compact;
   public Hud(){
    FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
    StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;
@@ -28,9 +28,9 @@ partial class Harekaze {
    base.WndProc(ref m);
   }
   protected override void OnPaint(PaintEventArgs a){
-   PaintReadings(a.Graphics,ClientSize,appliedStyle,Sample,ActiveSample,Compact,Seconds);
+   PaintReadings(a.Graphics,ClientSize,appliedStyle,Sample,ActiveSample,Compact);
   }
-  public static void PaintReadings(Graphics g,Size size,OverlayStyle style,Reading Sample,bool ActiveSample,bool Compact,int Seconds){
+  public static void PaintReadings(Graphics g,Size size,OverlayStyle style,Reading Sample,bool ActiveSample,bool Compact){
    style.Background(g,size,9);
    var mint=style.Accent;var textInk=style.Ink;
    var r=Sample??new Reading();
@@ -41,8 +41,8 @@ partial class Harekaze {
     Action<string,int,int,Color> text=(t,x,y,c)=>OverlayText(g,style,t,f,new Rectangle(Px(x),Px(y),size.Width-Px(x),Px(20)),c,TextFormatFlags.NoPadding);
     if(!style.Glass)g.FillRectangle(brush,0,0,Px(3),size.Height);
     OverlayText(g,style,"H A R E K A Z E",small,new Rectangle(Px(14),Px(5),Px(155),Px(18)),mint,TextFormatFlags.NoPadding);
-    string state=!ActiveSample?"PAUSED":Sample==null?"WAITING":"LIVE   /   "+Seconds+" s";
-    OverlayText(g,style,state,small,new Rectangle(Px(180),Px(5),Px(128),Px(16)),ActiveSample?mint:amber,TextFormatFlags.Right);
+    string state=!ActiveSample?"PAUSED":Sample==null?"WAITING":"";
+    if(state!="")OverlayText(g,style,state,small,new Rectangle(Px(180),Px(5),Px(128),Px(16)),ActiveSample?mint:amber,TextFormatFlags.Right);
     text("GPU",14,27,amber);text(Value(r.Gpu,"%"),64,27,textInk);
     text(Value(r.Temp," °C"),128,27,textInk);text(Value(r.Watts," W"),226,27,textInk);
     if(Compact)return;

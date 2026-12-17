@@ -1,5 +1,8 @@
-﻿# Harekaze 1.1 RC8 | 晴風
+﻿# Harekaze 1.1 RC9 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
+
+## Version and keyboard shortcuts
+Open Menu > Settings > About for the release number, Copy version and shortcut reference. Change the sensor refresh interval under Monitoring.
 
 ## Settings backup
 Save any edits first, then open Menu > Settings > Backup and choose Export backup. Keep the .harekaze file private. It contains unencrypted device names, pins and shortcut paths or URLs. Restoring shortcuts does not install the programs they reference.
@@ -57,6 +60,9 @@ Close older releases before starting this build. Launching a second copy of 0.9.
 The NVIDIA connection is reused between readings. Failed initialisation and loss of core GPU sensors trigger delayed retries. The tray and overlay keep the chosen sampling rate. Hidden analytics windows skip refreshes and the manual benchmark list is cached until its directory changes.
 
 After a second successful session save, games.xml.bak contains the prior checkpoint. If games.xml becomes unreadable, Harekaze tries the backup with tracking disabled. Review it before enabling tracking again. The next save preserves the damaged original under a timestamped name. If both copies are unreadable, session writes are blocked to protect them.
+
+## Version and keyboard shortcuts
+Open Menu > Settings > About for the release number, Copy version and shortcut reference. Change the sensor refresh interval under Monitoring.
 
 ## Settings backup
 Save any edits first, then open Menu > Settings > Backup and choose Export backup. Keep the .harekaze file private. It contains unencrypted device names, pins and shortcut paths or URLs. Restoring shortcuts does not install the programs they reference.

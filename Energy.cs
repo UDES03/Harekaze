@@ -35,7 +35,7 @@ partial class Harekaze {
   if(energy!=null&&!energy.IsDisposed){energy.Show();energy.WindowState=FormWindowState.Normal;energy.Activate();return;}
   energy=new DialogFrame{Text="Harekaze   /   GPU efficiency",Font=Font,BackColor=bg,ForeColor=textInk,ClientSize=new Size(Px(940),Px(516)),FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,StartPosition=FormStartPosition.CenterParent};
   Place(energy,new UiLabel{Text="GPU efficiency",Font=new Font("Segoe UI Semibold",19)},22,14,420,46);
-  Place(energy,new UiLabel{Text="Use the same scene, resolution and FPS cap for each run. Apply profiles yourself.",ForeColor=muted},24,65,890,30);
+  Place(energy,new UiLabel{Text="Use matching scenes, resolution and FPS caps.",ForeColor=muted},24,65,890,30);
   Place(energy,new UiLabel{Text="Game / test scene"},24,104,245,27);
   Place(energy,new UiLabel{Text="Active profile"},288,104,192,27);
   Place(energy,new UiLabel{Text="Average FPS (0 skips)"},504,104,202,27);
@@ -44,9 +44,9 @@ partial class Harekaze {
   fps=new NumericUpDown{Maximum=3000,DecimalPlaces=1,BackColor=panel,ForeColor=textInk};
   Place(energy,workload,24,130,245,30);Place(energy,profile,288,130,195,30);Place(energy,fps,504,130,176,30);
   record=new SoftButton();StyleButton(record,"Start session",mint);Place(energy,record,713,116,199,44);
-  totals=new UiLabel{Text="Ready    /    Board power uses your sensor interval",BackColor=panel,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(Px(12),0,0,0)};
+  totals=new UiLabel{Text="Ready",BackColor=panel,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(Px(12),0,0,0)};
   Place(energy,totals,24,183,888,48);
-  insight=new UiLabel{ForeColor=mint,Text="Enter the measured average FPS before stopping to calculate FPS per watt."};
+  insight=new UiLabel{ForeColor=mint,Text="Average FPS is optional."};
   Place(energy,insight,24,244,888,35);
   sessions=new DataGridView{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};
   sessions.CellPainting+=PaintGlassTable;
@@ -67,7 +67,7 @@ partial class Harekaze {
   if(workload.Text.Trim()==""||profile.Text.Trim()==""){insight.Text="Enter a test scene and profile name.";return;}
   current=new PowerSession{Game=workload.Text.Trim(),Profile=profile.Text.Trim(),Start=DateTime.Now};
   recording=true;prevSeconds=-1;elapsed.Restart();pause.Enabled=profile.Enabled=workload.Enabled=false;
-  tray.Text="Harekaze  /  Recording GPU power";record.Text="Stop and save";totals.Text="Waiting for GPU power readings…";insight.Text="Recording    /    Minimise while playing. Reopen via Menu to stop before exiting Harekaze.";
+  tray.Text="Harekaze  /  Recording GPU power";record.Text="Stop and save";totals.Text="Waiting for GPU power readings…";insight.Text="Recording";
   if(!running)Sampling(true);else SyncSensors();
  }
  void AddEnergy(Reading r){
@@ -87,7 +87,7 @@ partial class Harekaze {
    var file=Path.Combine(SessionDir,Guid.NewGuid()+".xml");
    using(var f=File.Create(file+".tmp"))energyXml.Serialize(f,current);
    File.Move(file+".tmp",file);
-   insight.Text="Session saved locally. Compare against Stock using the same test scene.";
+   insight.Text="Session saved.";
    LoadEnergy();
   }catch(Exception ex){insight.Text="Save failed. "+ex.Message;}
  }

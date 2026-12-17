@@ -17,7 +17,7 @@ partial class Harekaze {
  readonly Surface timeline=new Surface();
  readonly Picker policy=new Picker();
  readonly Timer pulse=new Timer{Interval=2000};
- readonly Label statusLine=new UiLabel(),linkLine=new UiLabel(),chartLine=new UiLabel(),summaryLine=new UiLabel();
+ readonly Label statusLine=new UiLabel(),linkLine=new UiLabel(),summaryLine=new UiLabel();
  readonly StatCard[] meters=new StatCard[4];
  readonly DataGridView checks=new DataGridView();
  readonly List<RouteRun> windows=new List<RouteRun>();
@@ -47,7 +47,17 @@ partial class Harekaze {
    meters[i]=new StatCard{Font=new Font("Segoe UI Semibold",18),BackColor=panel};
    Place(health,meters[i],i*255,124,241,56);
   }
-  Place(health,chartLine,0,197,1006,26);chartLine.ForeColor=muted;
+  var legend=new Surface{AccessibleName="Internet, router, timeout, error"};
+  Place(health,legend,0,197,1006,26);
+  string[] series={"Internet","Router","Timeout","Error"};
+  legend.Paint+=delegate(object sender,PaintEventArgs e){
+   var colors=new[]{mint,amber,Color.Salmon,Color.Gray};
+   for(int i=0;i<series.Length;i++){
+    int x=Px(107*i);
+    using(var brush=new SolidBrush(colors[i]))e.Graphics.FillRectangle(brush,x,Px(10),Px(9),Px(7));
+    DrawCaption(e.Graphics,series[i],new Rectangle(x+Px(16),0,Px(90),legend.Height),muted,ContentAlignment.MiddleLeft);
+   }
+  };
   Place(health,timeline,0,227,1006,144);timeline.Paint+=delegate(object sender,PaintEventArgs e){
    if(currentWindow!=null&&currentWindow.Remote.Count>0)PaintLatency(e.Graphics,timeline,currentWindow);
    else{
@@ -56,7 +66,7 @@ partial class Harekaze {
    }
   };
   Place(health,linkLine,0,384,1010,28);linkLine.ForeColor=muted;
-  Place(health,summaryLine,0,424,1006,32);summaryLine.Text="Recent checks     /     Up to 2 minutes per row";
+  Place(health,summaryLine,0,424,1006,32);summaryLine.Text="Recent checks";
   checks.ReadOnly=true;checks.AllowUserToAddRows=checks.AllowUserToDeleteRows=checks.RowHeadersVisible=false;
   checks.BackgroundColor=checks.GridColor=bg;checks.BorderStyle=BorderStyle.None;checks.MultiSelect=false;
   checks.EnableHeadersVisualStyles=false;checks.ColumnHeadersHeight=Px(30);checks.RowTemplate.Height=Px(32);
@@ -169,14 +179,14 @@ partial class Harekaze {
  }
  static string Verdict(List<int> remote,List<int> local){
   if(remote.Count==0)return "Collecting samples";
-  if(remote.All(v=>v==-2))return "Probe errors · Windows could not complete the checks";
+  if(remote.All(v=>v==-2))return "Probe errors";
   if(remote.All(v=>v<0))return "No public replies · ICMP may be filtered";
   if(remote.Count<5)return "Collecting samples";
   if(remote.Any(v=>v==-2))return "Some probes failed · excluded from the no-reply rate";
-  if(remote.Any(v=>v==-1))return "Missed replies · check the chart for gaps";
-  if(Jitter(local)>10)return "Router latency varies · check the local connection";
-  if(Jitter(remote)>10||Percentile(remote,.95)-Percentile(remote,.5)>30)return "Public latency varies · watch for spikes";
-  return "Steady public latency";
+  if(remote.Any(v=>v==-1))return "Missed replies";
+  if(Jitter(local)>10)return "Router latency varies";
+  if(Jitter(remote)>10||Percentile(remote,.95)-Percentile(remote,.5)>30)return "Internet latency varies";
+  return "Stable latency";
  }
  void RenderHealth(){
   var r=currentWindow??new RouteRun();
@@ -184,8 +194,7 @@ partial class Harekaze {
   meters[0].Text=data.Count==0?"—":Ms(data.Last());
   meters[1].Text=Ms(Jitter(data));meters[2].Text=NoReply(data);
   meters[3].Text=r.Local.Count==0?"—":Ms(r.Local.Last());
-  statusLine.Text=healthMode==2?"Off · no automatic pings":Verdict(data,r.Local)+"     /     1.1.1.1 + router if available, every 2 s. Game ping may differ.";
-  chartLine.Text="Last "+data.Count+" of 60 samples     ·     Accent  Internet     /     Amber  Router     /     Red  Timeout     /     Grey  Error";
+  statusLine.Text=healthMode==2?"Off":Verdict(data,r.Local)+"    ·    1.1.1.1";
   if(currentWindow==null)linkLine.Text=healthMode==2?"":"Checking the active network adapter…";
   timeline.Invalidate();
  }

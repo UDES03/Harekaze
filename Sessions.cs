@@ -203,7 +203,7 @@ partial class Harekaze {
    if(selected==r)gameRows.CurrentCell=row.Cells[0];
   }
   if(first>0&&first<rows.Count)gameRows.FirstDisplayedScrollingRowIndex=first;
-  sessionHint.Text=sessionNotice!=""?sessionNotice:"Time includes menus and background play. GPU readings cover the entire board. Overlapping games share readings and each counts toward playtime. History stays on this PC.";
+  sessionHint.Text=sessionNotice!=""?sessionNotice:"Playtime includes background sessions. GPU readings are shared across running games.";
  }
  void ManageTitles(){
   using(var f=new DialogFrame{Text="Tracked game executables",ClientSize=new Size(Px(580),Px(490)),Font=Font,BackColor=bg,ForeColor=textInk,StartPosition=FormStartPosition.CenterParent,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedSingle}){
@@ -213,7 +213,7 @@ partial class Harekaze {
     list.Items.Clear();foreach(var name in book.Extras)list.Items.Add("Custom    /    "+name+".exe");
     foreach(var item in titles.OrderBy(x=>x.Value))list.Items.Add(item.Value+"    /    "+item.Key+".exe");
    };refresh();
-   Place(f,new UiLabel{Text="Harekaze saves only the executable name. Selecting a file never launches it.",ForeColor=muted},18,366,545,48);
+   Place(f,new UiLabel{Text="Only executable names are saved.",ForeColor=muted},18,366,545,48);
    var add=new SoftButton();StyleButton(add,"Add game…",mint);Place(f,add,18,430,150,40);
    var remove=new SoftButton();StyleButton(remove,"Remove custom game",panel);Place(f,remove,333,430,228,40);remove.Enabled=false;
    list.SelectedIndexChanged+=delegate{remove.Enabled=list.SelectedIndex>=0&&list.SelectedIndex<book.Extras.Count;};

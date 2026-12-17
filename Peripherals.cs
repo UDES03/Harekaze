@@ -98,7 +98,6 @@ partial class Harekaze {
   refresh.Click+=delegate{ScanDevices(true);};
   var hide=new CheckBox{Text="Hide empty Omni channels",Checked=hideEmpty};Place(f,hide,593,20,270,38);
   hide.CheckedChanged+=delegate{hideEmpty=hide.Checked;SavePreferences();RenderDevices(SelectedKey());};
-  Place(f,new UiLabel{Text="Click the star in the Taskbar column to pin a live battery reading next to the tray arrow.",ForeColor=muted},24,67,880,30);
   deviceList=new DataGridView{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false};
   deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);
   deviceList.ColumnHeadersDefaultCellStyle.BackColor=panel;deviceList.ColumnHeadersDefaultCellStyle.ForeColor=mint;
@@ -107,7 +106,7 @@ partial class Harekaze {
   foreach(var col in new[]{"Device / receiver","USB ID","Battery","Source","Updated","Taskbar"}){
    var c=deviceList.Columns[deviceList.Columns.Add(col,col)];c.Width=Px(widths[c.Index]);c.SortMode=DataGridViewColumnSortMode.NotSortable;
   }
-  Place(f,deviceList,24,100,982,254);
+  Place(f,deviceList,24,73,982,281);
   deviceList.AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill;
   foreach(DataGridViewColumn col in deviceList.Columns)col.FillWeight=widths[col.Index];
   deviceList.CellClick+=(sender,e)=>{if(e.RowIndex>=0&&e.ColumnIndex==5)TogglePin((string)deviceList.Rows[e.RowIndex].Tag);};
@@ -117,15 +116,15 @@ partial class Harekaze {
   deviceList.CellPainting+=PaintGlassTable;
   deviceList.SelectionChanged+=delegate{UpdateLog();};
   manual=new NumericUpDown{Minimum=0,Maximum=100,Value=50,BackColor=panel,ForeColor=textInk};
-  Place(f,manual,24,570,84,33);
-  var add=new SoftButton();StyleButton(add,"Log selected %",panel);Place(f,add,119,565,178,40);
+  Place(f,manual,24,566,84,33);
+  var add=new SoftButton();StyleButton(add,"Save reading",panel);Place(f,add,119,565,178,40);
   add.Click+=delegate{var key=SelectedKey();if(key!=null){Remember(key,(int)manual.Value,"Manual");RenderDevices(key);}};
   var rename=new SoftButton();StyleButton(rename,"Rename",panel);Place(f,rename,24,405,116,40);rename.Click+=delegate{RenameDevice();};
   readScreen=new SoftButton();StyleButton(readScreen,"Read WLmouse display",mint);Place(f,readScreen,312,565,277,40);
   readScreen.Click+=async delegate{await ReadDisplay();};
-  help=new UiLabel{ForeColor=muted,Text="Manual readings are saved locally. Display capture checks only the visible WLmouse percentage area after a 5-second delay."};
+  help=new UiLabel{ForeColor=muted,Text="WLmouse capture reads the visible battery percentage after 5 seconds."};
   string instructions=help.Text;help.Text="";
-  Place(f,help,24,462,976,45);
+  Place(f,help,24,513,976,42);
   var advanced=new SoftButton();StyleButton(advanced,"Troubleshooting",panel);Place(f,advanced,165,405,215,40);
   bool extra=false;
   var manualField=manual.Parent.Parent;
@@ -136,10 +135,10 @@ partial class Harekaze {
    help.Text=extra?instructions:"";
    if(extra)f.ScrollControlIntoView(readScreen);
   };
-  Place(f,new UiLabel{Text="Tray alert at",ForeColor=muted},24,524,110,30);
+  Place(f,new UiLabel{Text="Low battery",ForeColor=muted},24,462,110,30);
   var limit=new NumericUpDown{Minimum=0,Maximum=100,Value=threshold,BackColor=panel,ForeColor=textInk};
-  Place(f,limit,140,522,80,34);limit.ValueChanged+=delegate{threshold=(int)limit.Value;warned.Clear();SavePreferences();deviceList.Invalidate();UpdateStrip();};
-  Place(f,new UiLabel{Text="%     Set to 0 to disable alerts. Batteries refresh every minute.",ForeColor=muted},231,524,610,32);
+  Place(f,limit,140,460,80,34);limit.ValueChanged+=delegate{threshold=(int)limit.Value;warned.Clear();SavePreferences();deviceList.Invalidate();UpdateStrip();};
+  Place(f,new UiLabel{Text="%     0 disables alerts",ForeColor=muted},231,462,610,32);
   AddPinControls(f);
   if(!testing){if(!deviceTimer.Enabled)EnableBattery();else ScanDevices();RenderDevices(null);}
  }
@@ -307,7 +306,7 @@ partial class Harekaze {
  void UpdateLog(){
   var key=SelectedKey();
   var items=recent.Where(x=>x.Key==key).Reverse().Take(4).Select(x=>x.When.ToString("dd MMM HH:mm")+"  "+x.Level+"% ("+x.Source+")");
-  batteryLog.Text=items.Any()?String.Join("    •    ",items):"No saved readings for this device.";
+  batteryLog.Text=items.Any()?String.Join("    •    ",items):"No readings yet";
  }
  void RenderDevices(string select){
   var visible=devices.Values.Where(d=>!hideEmpty||!d.Key.Contains("/")||d.Level>=0||pins.Contains(d.Key)||names.ContainsKey(d.Key)||recent.Any(r=>r.Key==d.Key)).ToList();
