@@ -245,7 +245,7 @@ partial class Harekaze {
    if(disposing){Unbind();tick.Dispose();menu.Dispose();tip.Dispose();foreach(var icon in icons.Values)if(icon!=null)icon.Dispose();icons.Clear();}
    base.Dispose(disposing);
   }
-  public void Check(){
+  public void Check(){CheckFirstSwitch();
    var work=new Rectangle(-1920,0,1920,1040);
    if(!AtEdge(work,new Point(-960,1))||AtEdge(work,new Point(-5,0)))throw new Exception("Dock edge");
    if(Valid("javascript:alert(1)")||!Valid("https://example.org/"))throw new Exception("Dock links");

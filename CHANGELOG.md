@@ -1,5 +1,10 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-beta.3
+
+- Fixed a first-use error when switching from Edge hover to Always floating before the dock had appeared.
+- Added a regression test that clicks Always floating on a fresh, hidden dock and verifies it opens.
+
 ## v1.1.0-beta.2
 
 - Smooth transparent dock corners and a draggable handle.

@@ -21,13 +21,21 @@ partial class Harekaze {
    }
   }
   public void Configure(){
+   BuildModeMenu();
+   menu.Show(Cursor.Position);
+  }
+  void BuildModeMenu(){
    while(menu.Items.Count>0)menu.Items[0].Dispose();
    Action<string,bool,Action> option=(label,selected,action)=>{
     var item=new ToolStripMenuItem(label){Checked=selected};
     item.Click+=delegate{
      string old=PositionLine();action();
      if(!Save()){ReadPosition(old);return;}
-     Suspended=false;BeginInvoke((Action)(()=>ResumeMode(true)));
+     Suspended=false;
+     // Edge mode may never have shown the dock. Queue on the existing dashboard.
+     if(app.IsHandleCreated&&!app.Disposing)app.BeginInvoke((Action)delegate{
+      if(!IsDisposed&&!Disposing&&!app.IsDisposed&&!app.Disposing)ResumeMode(true);
+     });
     };
     menu.Items.Add(item);
    };
@@ -37,7 +45,6 @@ partial class Harekaze {
    menu.Items.Add(new ToolStripSeparator());
    option("Top centre",!custom&&!bottom,()=>{custom=false;bottom=false;centre=Cursor.Position;});
    option("Bottom centre",!custom&&bottom,()=>{custom=false;bottom=true;centre=Cursor.Position;});
-   menu.Show(Cursor.Position);
   }
   public void Toggle(){
    if(busy||!EnabledDock)return;
@@ -148,6 +155,17 @@ partial class Harekaze {
       TraceRun("Dock rendering failed");
      }
     }finally{SelectObject(dc,prev);DeleteObject(native);DeleteDC(dc);}
+   }
+  }
+  void CheckFirstSwitch(){
+   using(var fresh=new LaunchBar(app)){
+    fresh.EnabledDock=true;
+    fresh.BuildModeMenu();
+    if(fresh.mode!=0||fresh.IsHandleCreated)throw new Exception("Expected an unshown edge dock");
+    fresh.menu.Items[1].PerformClick();
+    Application.DoEvents();
+    if(!fresh.Visible||fresh.mode!=1||fresh.circle)throw new Exception("First floating switch");
+    fresh.Hide();
    }
   }
   void CheckStyles(Rectangle work){
