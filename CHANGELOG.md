@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.8
+
+- Export saved preferences and dock shortcuts from Settings > Backup.
+- Restore a trusted backup on next launch, with cancellation, checksum verification and a local recovery copy.
+- Recover from an interrupted restore and handle missing settings folders on new installations.
+
 ## v1.1.0-rc.7
 
 - Add Chibi - Full Body to Settings > Dock with three sizes and a still option. Existing selections are preserved.

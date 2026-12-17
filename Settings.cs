@@ -181,8 +181,8 @@ partial class Harekaze {
    }
    preview.Invalidate();
   }
-  readonly string[] pages={"General","Appearance","Monitoring","Gaming overlay","Dock"};
-  readonly Button[] navigation=new Button[5];
+  readonly string[] pages={"General","Appearance","Monitoring","Gaming overlay","Dock","Backup"};
+  readonly Button[] navigation=new Button[6];
   readonly System.Collections.Generic.Dictionary<Control,int> sections=new System.Collections.Generic.Dictionary<Control,int>();
   readonly Picker netMode=new Picker(),dockMode=new Picker(),dockPosition=new Picker(),companion=new Picker(),petSize=new Picker();
   readonly CheckBox scheduled=new CheckBox(),dockOn=new CheckBox(),reactions=new CheckBox();
@@ -262,6 +262,20 @@ partial class Harekaze {
    Toggle(reactions,"Animate chibi expressions",246,374,a.launcher.Animated);
    TextAt("Shift + drag to move   /   Ctrl + Alt + F9 to hide or resume",246,420,540);
 
+   building=5;
+   TextAt("Settings backup",246,45,510,true);
+   TextAt("Export saved settings before changing PCs or updating.",246,106,530);
+   TextAt("Includes appearance, dock shortcuts, overlay position,",246,149,535);
+   TextAt("device names, pins, alerts and monitoring preferences.",246,177,535);
+   TextAt("History, scan folders and Windows sign-in stay local.",246,220,530);
+   var export=new SoftButton();var restore=new SoftButton();
+   app.StyleButton(export,"Export backup",mint);
+   app.StyleButton(restore,Backup.Queued?"Cancel restore":"Restore backup",panel);
+   Place(this,export,246,277,231,43);Place(this,restore,492,277,245,43);
+   export.Click+=delegate{Backup.Export(this);};
+   restore.Click+=delegate{Backup.Restore(this);app.StyleButton(restore,Backup.Queued?"Cancel restore":"Restore backup",panel);};
+   TextAt("Restore applies at next launch. A recovery copy is saved first.",246,351,546);
+   TextAt("Use Restore backup to open a previous recovery copy.",246,387,535);
    building=-1;
    var cancel=new SoftButton{DialogResult=DialogResult.Cancel};app.StyleButton(cancel,"Cancel",panel);Place(this,cancel,484,478,118,42);
    var save=new SoftButton{DialogResult=DialogResult.OK};app.StyleButton(save,"Save settings",mint);Place(this,save,614,478,170,42);
@@ -321,7 +335,7 @@ partial class Harekaze {
   public Preferences Value(){return new Preferences{CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,AutoOverlay=automatic.Checked};}
  }
  void TestSettings(){
-  NumberField.Check();
+  NumberField.Check();Backup.Test();
   var saved=prefs;
   using(var dialog=new OptionsWindow(this)){
    dialog.Show(this);

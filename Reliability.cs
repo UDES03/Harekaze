@@ -13,6 +13,8 @@ partial class Harekaze {
   bool first;
   using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,InstanceName("activate"),out first)){
    if(!first){signal.Set();return;}
+   try{Backup.Start();}catch(Exception e){if(Backup.Recovering){MessageBox.Show("Settings recovery could not finish. Close any programs locking settings files and reopen Harekaze.\n"+e.Message,"Harekaze");return;}
+    MessageBox.Show("Settings restore failed. Check Settings > Backup before trying again.\n"+e.Message,"Harekaze");}
    StartDiagnostics();
    using(var app=new Harekaze()){
     if(Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0){
