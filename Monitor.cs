@@ -161,7 +161,7 @@ partial class Harekaze {
   Color gold=amber;
   using(var large=new Font("Segoe UI Semibold",21))
   using(var med=new Font("Segoe UI Semibold",13))
-  using(var small=new Font("Segoe UI",10))
+  using(var small=new Font("Segoe UI Semibold",10))
   using(var navy=new SolidBrush(panel))
   using(var line=new Pen(glass||daylight?Color.FromArgb(54,mint):Color.FromArgb(35,60,82))){
    Action<string,int,int,Font,Color> label=(t,x,y,f,c)=>TextRenderer.DrawText(g,t,f,new Point(Px(x),Px(y)),glass&&c==muted?Color.FromArgb(210,216,235):c,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);

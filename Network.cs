@@ -23,7 +23,7 @@ partial class Harekaze {
  Panel network=new Panel();
  Button netButton=new SoftButton(),probe=new SoftButton();
  Picker game=new Picker(true),destination=new Picker(true),route=new Picker(true),gateway=new Picker();
- Label note=new Label(),comparison=new Label(),netTitle=new Label();
+ Label note=new UiLabel(),comparison=new UiLabel(),netTitle=new UiLabel();
  Label[] stats=new Label[4];
  Surface plot=new Surface();
  DataGridView runs=new DataGridView();
@@ -32,7 +32,7 @@ partial class Harekaze {
  bool probing,stopRequested,updating,loadedRuns;
  const int Samples=60;
  void NetLabel(string title,int x,int y,int w){
-  Place(network,new Label{Text=title,ForeColor=muted},x,y,w,24);
+  Place(network,new UiLabel{Text=title,ForeColor=muted},x,y,w,24);
  }
  void NetField(Picker box,string title,int x,int w,params string[] values){
   NetLabel(title,x,0,w);
@@ -116,10 +116,10 @@ partial class Harekaze {
  void RecordGame(RouteRun r){
   using(var dialog=new DialogFrame{Text="Game ping   /   "+r.Game+"   /   "+r.Route,BackColor=bg,ForeColor=textInk,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(550),Px(260))}){
    var input=new TextBox{Multiline=true,BackColor=panel,ForeColor=textInk,ScrollBars=ScrollBars.Vertical,MaxLength=500};
-   Place(dialog,new Label{Text="Read ping at regular intervals during play. Type 10–60 whole milliseconds separated by spaces or commas. Use the same server for each route."},16,18,515,65);
+   Place(dialog,new UiLabel{Text="Read ping at regular intervals during play. Type 10–60 whole milliseconds separated by spaces or commas. Use the same server for each route."},16,18,515,65);
    Place(dialog,input,16,86,516,105);
    var save=new SoftButton{DialogResult=DialogResult.OK,Enabled=false};StyleButton(save,"Save readings",mint);Place(dialog,save,364,204,168,38);
-   var count=new Label{Text="Waiting for 10 readings",ForeColor=muted};Place(dialog,count,16,212,340,34);
+   var count=new UiLabel{Text="Waiting for 10 readings",ForeColor=muted};Place(dialog,count,16,212,340,34);
    input.TextChanged+=delegate{var data=ParseReadings(input.Text);save.Enabled=data!=null;count.Text=data==null?"Enter 10–60 valid numbers":data.Length+" readings";};
    if(dialog.ShowDialog(networkWindow)!=DialogResult.OK)return;
    r.Address="In-game";r.Gateway="Off";r.Remote.AddRange(ParseReadings(input.Text));

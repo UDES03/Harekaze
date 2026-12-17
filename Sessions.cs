@@ -159,14 +159,14 @@ partial class Harekaze {
  void OpenJournal(){
   if(journal!=null&&!journal.IsDisposed){journal.WindowState=FormWindowState.Normal;journal.Activate();return;}
   var f=journal=new DialogFrame{Text="Harekaze   /   Game sessions",ClientSize=new Size(Px(1000),Px(600)),Font=Font,ForeColor=textInk,BackColor=bg,FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,StartPosition=FormStartPosition.CenterParent};
-  Place(f,new Label{Text="Game sessions",Font=new Font("Segoe UI Semibold",20)},24,17,340,50);
+  Place(f,new UiLabel{Text="Game sessions",Font=new Font("Segoe UI Semibold",20)},24,17,340,50);
   period=new ComboBox{BackColor=panel,ForeColor=textInk,FlatStyle=FlatStyle.Flat,DropDownStyle=ComboBoxStyle.DropDownList};
   period.Items.AddRange(new[]{"Last 7 days","Last 30 days","All time"});period.SelectedIndex=0;Place(f,period,438,25,156,32);
   var manage=new SoftButton();StyleButton(manage,"Game list",panel);Place(f,manage,612,19,142,39);
   watch=new SoftButton();Place(f,watch,767,19,209,39);watch.Enabled=!bookLocked;
-  sessionInfo=new Label{ForeColor=mint,AutoEllipsis=true};Place(f,sessionInfo,26,78,950,29);
+  sessionInfo=new UiLabel{ForeColor=mint,AutoEllipsis=true};Place(f,sessionInfo,26,78,950,29);
   for(int i=0;i<3;i++){
-   Place(f,new Label{Text=new[]{"Playtime","Sessions","Peak GPU temperature"}[i],ForeColor=muted},26+i*322,119,300,26);
+   Place(f,new UiLabel{Text=new[]{"Playtime","Sessions","Peak GPU temperature"}[i],ForeColor=muted},26+i*322,119,300,26);
    cards[i]=new StatCard{BackColor=panel,Font=new Font("Segoe UI Semibold",18)};
    Place(f,cards[i],24+i*322,150,308,60);
   }
@@ -179,7 +179,7 @@ partial class Harekaze {
    var c=gameRows.Columns[gameRows.Columns.Add(n,n)];c.FillWeight=widths[c.Index];c.SortMode=DataGridViewColumnSortMode.NotSortable;
   }
   Place(f,gameRows,24,232,952,277);
-  sessionHint=new Label{ForeColor=muted};Place(f,sessionHint,26,523,946,64);
+  sessionHint=new UiLabel{ForeColor=muted};Place(f,sessionHint,26,523,946,64);
   period.SelectedIndexChanged+=delegate{RenderJournal();};
   manage.Click+=delegate{ManageTitles();};
   watch.Click+=delegate{SetTracking(!book.Enabled);};
@@ -213,7 +213,7 @@ partial class Harekaze {
     list.Items.Clear();foreach(var name in book.Extras)list.Items.Add("Custom    /    "+name+".exe");
     foreach(var item in titles.OrderBy(x=>x.Value))list.Items.Add(item.Value+"    /    "+item.Key+".exe");
    };refresh();
-   Place(f,new Label{Text="Harekaze saves only the executable name. Selecting a file never launches it.",ForeColor=muted},18,366,545,48);
+   Place(f,new UiLabel{Text="Harekaze saves only the executable name. Selecting a file never launches it.",ForeColor=muted},18,366,545,48);
    var add=new SoftButton();StyleButton(add,"Add game…",mint);Place(f,add,18,430,150,40);
    var remove=new SoftButton();StyleButton(remove,"Remove custom game",panel);Place(f,remove,333,430,228,40);remove.Enabled=false;
    list.SelectedIndexChanged+=delegate{remove.Enabled=list.SelectedIndex>=0&&list.SelectedIndex<book.Extras.Count;};

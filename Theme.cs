@@ -33,7 +33,7 @@ partial class Harekaze {
      item.DrawFocusRectangle();
     };
    }
-   if((e.Control.GetType()==typeof(Label)||e.Control is CheckBox)&&e.Control.BackColor==BackColor)
+   if((e.Control is UiLabel||e.Control is CheckBox)&&e.Control.BackColor==BackColor)
     e.Control.BackColor=Color.Transparent;
   }
   protected override void OnPaintBackground(PaintEventArgs e){
@@ -171,6 +171,29 @@ partial class Harekaze {
   }
   g.Restore(state);
  }
+ static readonly Font interfaceFont=new Font("Segoe UI Semibold",10);
+ static void DrawCaption(Graphics g,string text,Rectangle box,Color color,ContentAlignment align,bool wrap=false){
+  if(string.IsNullOrEmpty(text)||box.Width<1||box.Height<1)return;
+  var state=g.Save();
+  g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+  using(var brush=new SolidBrush(color))
+  using(var fmt=new StringFormat(StringFormat.GenericTypographic)){
+   fmt.FormatFlags=StringFormatFlags.LineLimit|(wrap?0:StringFormatFlags.NoWrap);
+   fmt.Alignment=(align==ContentAlignment.MiddleRight||align==ContentAlignment.TopRight)?StringAlignment.Far:
+    (align==ContentAlignment.MiddleCenter||align==ContentAlignment.TopCenter)?StringAlignment.Center:StringAlignment.Near;
+   fmt.LineAlignment=wrap?StringAlignment.Near:StringAlignment.Center;
+   fmt.Trimming=StringTrimming.EllipsisCharacter;
+   g.DrawString(text,interfaceFont,brush,box,fmt);
+  }
+  g.Restore(state);
+ }
+ sealed class UiLabel:Label {
+  protected override void OnPaint(PaintEventArgs e){
+   if(Font.SizeInPoints>10.1f||!Enabled){base.OnPaint(e);return;}
+   var box=new Rectangle(Padding.Left+Px(2),Padding.Top,Width-Padding.Horizontal-Px(4),Height-Padding.Vertical);
+   DrawCaption(e.Graphics,Text,box,ForeColor,TextAlign,!AutoEllipsis&&Height>=Px(41));
+  }
+ }
  class SoftButton:Button {
   bool hover,pressed;
   public SoftButton(){
@@ -197,18 +220,18 @@ partial class Harekaze {
    bool accent=BackColor==mint;
    string role=Tag as string;
    if(tab||role=="toggle"||role=="position"||role=="menu"){
-    var flags=TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding;
+
     var colour=hover||pressed?mint:textInk;
     if(tab){
      if(accent)using(var line=new SolidBrush(mint))Card(g,line,new Rectangle(Px(16),Height-Px(4),Width-Px(32),Px(3)),Px(2));
-     TextRenderer.DrawText(g,Text,Font,ClientRectangle,accent?mint:colour,flags);
+     DrawCaption(g,Text,ClientRectangle,accent?mint:colour,ContentAlignment.MiddleCenter);
     }else if(role=="toggle"){
 
      PaintSwitch(g,ClientSize,accent,accent?mint:Tint(bg,textInk,28),accent?bg:Color.White);
     }else{
      if(role=="menu"){
       using(var fill=new SolidBrush(hover?Tint(panel,mint,12):panel))Card(g,fill,new Rectangle(1,1,Width-2,Height-2),Px(10));
-      TextRenderer.DrawText(g,"Menu",Font,new Rectangle(0,0,Width-Px(20),Height),colour,flags);
+      DrawCaption(g,"Menu",new Rectangle(0,0,Width-Px(20),Height),colour,ContentAlignment.MiddleCenter);
      }
      int x=role=="menu"?Width-Px(21):Width/2,y=Height/2;
      using(var pen=new Pen(colour,1.6f*scale))g.DrawLines(pen,new[]{new Point(x-Px(5),y-Px(2)),new Point(x,y+Px(3)),new Point(x+Px(5),y-Px(2))});
@@ -233,7 +256,7 @@ partial class Harekaze {
      g.DrawString(Text,Font,textBrush,ClientRectangle,format);
     return;
    }
-   TextRenderer.DrawText(g,Text,Font,ClientRectangle,ink,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
+   DrawCaption(g,Text,ClientRectangle,ink,ContentAlignment.MiddleCenter);
   }
  }
  class MenuPalette:ProfessionalColorTable{

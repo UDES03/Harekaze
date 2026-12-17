@@ -11,7 +11,7 @@ partial class Harekaze {
  readonly Timer capacityTimer=new Timer{Interval=300000};
  readonly Timer schedule=new Timer{Interval=60000};
  readonly CheckBox daily=new CheckBox{Text="Daily folder scan",Cursor=Cursors.Hand};
- readonly Label growth=new Label{AutoEllipsis=true};
+ readonly Label growth=new UiLabel{AutoEllipsis=true};
  readonly Panel overview=new Panel();
  readonly SummaryButton[] summary=new SummaryButton[3];
  System.Threading.CancellationTokenSource autoScan;
@@ -37,9 +37,9 @@ partial class Harekaze {
    else using(var fill=new SolidBrush(over?Tint(panel,tone,12):panel))Card(g,fill,rect,Px(10));
    if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(rect,-3,-3),textInk,bg);
    var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter;
-   TextRenderer.DrawText(g,Caption,Font,new Rectangle(Px(14),Px(6),Width-Px(44),Px(22)),tone,flags);
+   DrawCaption(g,Caption,new Rectangle(Px(14),Px(6),Width-Px(44),Px(22)),tone,ContentAlignment.MiddleLeft);
    TextRenderer.DrawText(g,"›",Font,new Rectangle(Width-Px(25),Px(6),Px(18),Px(22)),tone,flags);
-   TextRenderer.DrawText(g,Value??"",Font,new Rectangle(Px(14),Px(29),Width-Px(27),Px(24)),Warning?amber:textInk,flags);
+   DrawCaption(g,Value,new Rectangle(Px(14),Px(29),Width-Px(27),Px(24)),Warning?amber:textInk,ContentAlignment.MiddleLeft);
   }
  }
  void SetupOverview(){

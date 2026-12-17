@@ -48,7 +48,7 @@ partial class Harekaze {
   SavePins();RenderDevices(key);
  }
  void AddPinControls(Panel f){
-  Place(f,new Label{Text="Tray gap (px)",ForeColor=muted},449,415,115,29);
+  Place(f,new UiLabel{Text="Tray gap (px)",ForeColor=muted},449,415,115,29);
   var gap=new NumericUpDown{Minimum=0,Maximum=900,Value=trayGap,BackColor=panel,ForeColor=textInk};
   Place(f,gap,566,412,94,34);
   gap.ValueChanged+=delegate{trayGap=(int)gap.Value;SavePins();UpdateStrip();};

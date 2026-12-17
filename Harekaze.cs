@@ -20,7 +20,7 @@ partial class Harekaze : Form {
  static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Harekaze","Storage");
  static XmlSerializer xml=new XmlSerializer(typeof(Snapshot));
  static Color bg=Color.FromArgb(12,21,35), panel=Color.FromArgb(23,39,60), mint=Color.FromArgb(65,222,245);
- Label status=new Label(), drives=new Label();
+ Label status=new UiLabel(), drives=new UiLabel();
  Button scan=new SoftButton();
  DataGridView grid=new DataGridView();
  static string FormatBytes(long n) {
@@ -106,13 +106,13 @@ partial class Harekaze : Form {
  class Surface:Panel{public Surface(){DoubleBuffered=true;ResizeRedraw=true;}}
  Surface map=new Surface(), header=new Surface();
  Picker baseline=new Picker(), filter=new Picker();
- Label detail=new Label(),headline=new Label();
+ Label detail=new UiLabel(),headline=new UiLabel();
  Button folders=new SoftButton();
  List<Snapshot> history=new List<Snapshot>();
  List<Entry> rows=new List<Entry>();
  Dictionary<Entry,Rectangle> tiles=new Dictionary<Entry,Rectangle>();
  Entry selected;
- Color muted=Color.FromArgb(151,184,207);
+ Color muted=Color.FromArgb(194,209,227);
 
  static void Place(Control parent,Control c,int x,int y,int w,int h,AnchorStyles anchor=AnchorStyles.Top|AnchorStyles.Left){
   if(c is NumericUpDown)c=new NumberField((NumericUpDown)c);
@@ -125,7 +125,7 @@ partial class Harekaze : Form {
  }
  Harekaze(bool test=false){
   Frame(this);ThemeMenu(trayMenu);ThemeMenu(positions);
-  Text="Harekaze   /   1.1 RC1";BackColor=bg;ForeColor=textInk;
+  Text="Harekaze   /   1.1 RC2";BackColor=bg;ForeColor=textInk;
   AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1090),Px(640));
   StartPosition=FormStartPosition.CenterScreen;
   var right=AnchorStyles.Top|AnchorStyles.Right;
@@ -140,8 +140,8 @@ partial class Harekaze : Form {
     g.DrawLines(p,new[]{new Point(10,31),new Point(35,12),new Point(24,37),new Point(21,26),new Point(10,31)});
    }
   };
-  Place(this,new Label{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,165,31);
-  Place(this,new Label{Text="晴風  /  1.1 RC1",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
+  Place(this,new UiLabel{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,16,165,31);
+  Place(this,new UiLabel{Text="晴風  /  1.1 RC2",ForeColor=mint,Font=new Font("Segoe UI",9)},85,47,163,22);
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
   Place(this,scan,985,81,108,34,right);Place(this,folders,883,81,93,34,right);
   Place(this,drives,28,84,620,30,wide);drives.ForeColor=muted;
@@ -151,7 +151,7 @@ partial class Harekaze : Form {
   }
   filter.Items.AddRange(new[]{"All drives","C:","D:"});filter.SelectedIndex=0;
   Place(this,filter,570,154,112,29,right);
-  Place(this,new Label{Text="Compare with",ForeColor=muted},702,156,111,28,right);
+  Place(this,new UiLabel{Text="Compare with",ForeColor=muted},702,156,111,28,right);
   Place(this,baseline,814,154,279,29,right);
   Place(this,map,26,198,1068,192,wide);map.Cursor=Cursors.Hand;
   map.Paint+=PaintMap;grid.CellPainting+=PaintGlassTable;

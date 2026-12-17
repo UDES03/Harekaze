@@ -17,7 +17,7 @@ partial class Harekaze {
  readonly Surface timeline=new Surface();
  readonly Picker policy=new Picker();
  readonly Timer pulse=new Timer{Interval=2000};
- readonly Label statusLine=new Label(),linkLine=new Label(),chartLine=new Label(),summaryLine=new Label();
+ readonly Label statusLine=new UiLabel(),linkLine=new UiLabel(),chartLine=new UiLabel(),summaryLine=new UiLabel();
  readonly StatCard[] meters=new StatCard[4];
  readonly DataGridView checks=new DataGridView();
  readonly List<RouteRun> windows=new List<RouteRun>();
@@ -37,13 +37,13 @@ partial class Harekaze {
 
   Place(this,health,28,86,1064,616,AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Bottom|AnchorStyles.Right);
   health.Visible=false;
-  Place(health,new Label{Text="Connection health",Font=new Font("Segoe UI Semibold",19)},0,0,362,49);
-  Place(health,new Label{Text="Monitor",ForeColor=muted,TextAlign=ContentAlignment.MiddleRight},648,6,116,33);
+  Place(health,new UiLabel{Text="Connection health",Font=new Font("Segoe UI Semibold",19)},0,0,362,49);
+  Place(health,new UiLabel{Text="Monitor",ForeColor=muted,TextAlign=ContentAlignment.MiddleRight},648,6,116,33);
   policy.Items.AddRange(new[]{"Games + this tab","Always","Off"});policy.AccessibleName="Connection monitoring";
   Place(health,policy,778,6,228,33);
-  Place(health,statusLine,0,52,1015,28);statusLine.ForeColor=mint;statusLine.AutoEllipsis=true;
+  Place(health,statusLine,0,52,1015,28);statusLine.ForeColor=textInk;statusLine.AutoEllipsis=true;
   for(int i=0;i<4;i++){
-   Place(health,new Label{Text=new[]{"Internet ping","Jitter","No reply","Router ping"}[i],ForeColor=muted},i*255,98,229,25);
+   Place(health,new UiLabel{Text=new[]{"Internet ping","Jitter","No reply","Router ping"}[i],ForeColor=muted},i*255,98,229,25);
    meters[i]=new StatCard{Font=new Font("Segoe UI Semibold",18),BackColor=panel};
    Place(health,meters[i],i*255,124,241,56);
   }
@@ -184,7 +184,7 @@ partial class Harekaze {
   meters[0].Text=data.Count==0?"—":Ms(data.Last());
   meters[1].Text=Ms(Jitter(data));meters[2].Text=NoReply(data);
   meters[3].Text=r.Local.Count==0?"—":Ms(r.Local.Last());
-  statusLine.Text=healthMode==2?"Off · no automatic pings":Verdict(data,r.Local)+"     /     1.1.1.1 and available router every 2 s. Game server latency may differ.";
+  statusLine.Text=healthMode==2?"Off · no automatic pings":Verdict(data,r.Local)+"     /     1.1.1.1 + router if available, every 2 s. Game ping may differ.";
   chartLine.Text="Last "+data.Count+" of 60 samples     ·     Accent  Internet     /     Amber  Router     /     Red  Timeout     /     Grey  Error";
   if(currentWindow==null)linkLine.Text=healthMode==2?"":"Checking the active network adapter…";
   timeline.Invalidate();

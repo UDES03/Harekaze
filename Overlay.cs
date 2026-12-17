@@ -77,7 +77,7 @@ partial class Harekaze {
  void SetupOverlay(bool test){
   testing=test;
   var right=AnchorStyles.Top|AnchorStyles.Right;
-  Place(this,new Label{Text="Overlay",TextAlign=ContentAlignment.MiddleCenter,UseMnemonic=false},802,20,73,38,right);
+  Place(this,new UiLabel{Text="Overlay",TextAlign=ContentAlignment.MiddleCenter,UseMnemonic=false},802,20,73,38,right);
   Place(this,overlayButton,879,28,40,21,right);Place(this,positionButton,925,20,40,38,right);
   overlayButton.Tag="toggle";positionButton.Tag="position";positionButton.AccessibleName="Overlay position";
   overlayButton.AccessibleRole=AccessibleRole.CheckButton;

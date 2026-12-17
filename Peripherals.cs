@@ -91,14 +91,14 @@ partial class Harekaze {
   }
   var f=peripheralWindow=new Panel{BackColor=bg,ForeColor=textInk,AutoScroll=true};
   Place(this,f,4,79,1112,638,AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom);
-  Place(f,new Label{Text="Devices",Font=new Font("Segoe UI Semibold",19)},22,17,300,45);
+  Place(f,new UiLabel{Text="Devices",Font=new Font("Segoe UI Semibold",19)},22,17,300,45);
   var refresh=new SoftButton();StyleButton(refresh,"Refresh",panel);Place(f,refresh,870,20,136,38);
-  scanNote=new Label{Text=lastCheck,ForeColor=muted,TextAlign=ContentAlignment.MiddleRight};
+  scanNote=new UiLabel{Text=lastCheck,ForeColor=muted,TextAlign=ContentAlignment.MiddleRight};
   Place(f,scanNote,322,20,253,38);
   refresh.Click+=delegate{ScanDevices(true);};
   var hide=new CheckBox{Text="Hide empty Omni channels",Checked=hideEmpty};Place(f,hide,593,20,270,38);
   hide.CheckedChanged+=delegate{hideEmpty=hide.Checked;SavePreferences();RenderDevices(SelectedKey());};
-  Place(f,new Label{Text="Click the star in the Taskbar column to pin a live battery reading next to the tray arrow.",ForeColor=muted},24,67,880,30);
+  Place(f,new UiLabel{Text="Click the star in the Taskbar column to pin a live battery reading next to the tray arrow.",ForeColor=muted},24,67,880,30);
   deviceList=new DataGridView{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false};
   deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);
   deviceList.ColumnHeadersDefaultCellStyle.BackColor=panel;deviceList.ColumnHeadersDefaultCellStyle.ForeColor=mint;
@@ -113,7 +113,7 @@ partial class Harekaze {
   deviceList.CellClick+=(sender,e)=>{if(e.RowIndex>=0&&e.ColumnIndex==5)TogglePin((string)deviceList.Rows[e.RowIndex].Tag);};
   deviceList.KeyDown+=(sender,e)=>{if(e.KeyCode==Keys.Space&&SelectedKey()!=null){e.SuppressKeyPress=true;TogglePin(SelectedKey());}};
   deviceList.CellMouseEnter+=(sender,e)=>{deviceList.Cursor=e.ColumnIndex==5&&e.RowIndex>=0?Cursors.Hand:Cursors.Default;};
-  batteryLog=new Label{ForeColor=mint,AutoEllipsis=true};Place(f,batteryLog,24,368,875,30);
+  batteryLog=new UiLabel{ForeColor=mint,AutoEllipsis=true};Place(f,batteryLog,24,368,875,30);
   deviceList.CellPainting+=PaintGlassTable;
   deviceList.SelectionChanged+=delegate{UpdateLog();};
   manual=new NumericUpDown{Minimum=0,Maximum=100,Value=50,BackColor=panel,ForeColor=textInk};
@@ -123,7 +123,7 @@ partial class Harekaze {
   var rename=new SoftButton();StyleButton(rename,"Rename",panel);Place(f,rename,24,405,116,40);rename.Click+=delegate{RenameDevice();};
   readScreen=new SoftButton();StyleButton(readScreen,"Read WLmouse display",mint);Place(f,readScreen,312,565,277,40);
   readScreen.Click+=async delegate{await ReadDisplay();};
-  help=new Label{ForeColor=muted,Text="Manual readings are saved locally. Display capture checks only the visible WLmouse percentage area after a 5-second delay."};
+  help=new UiLabel{ForeColor=muted,Text="Manual readings are saved locally. Display capture checks only the visible WLmouse percentage area after a 5-second delay."};
   string instructions=help.Text;help.Text="";
   Place(f,help,24,462,976,45);
   var advanced=new SoftButton();StyleButton(advanced,"Troubleshooting",panel);Place(f,advanced,165,405,215,40);
@@ -136,10 +136,10 @@ partial class Harekaze {
    help.Text=extra?instructions:"";
    if(extra)f.ScrollControlIntoView(readScreen);
   };
-  Place(f,new Label{Text="Tray alert at",ForeColor=muted},24,524,110,30);
+  Place(f,new UiLabel{Text="Tray alert at",ForeColor=muted},24,524,110,30);
   var limit=new NumericUpDown{Minimum=0,Maximum=100,Value=threshold,BackColor=panel,ForeColor=textInk};
   Place(f,limit,140,522,80,34);limit.ValueChanged+=delegate{threshold=(int)limit.Value;warned.Clear();SavePreferences();deviceList.Invalidate();UpdateStrip();};
-  Place(f,new Label{Text="%    /    0 disables alerts. Live readings refresh every minute.",ForeColor=muted},231,524,610,32);
+  Place(f,new UiLabel{Text="%     Set to 0 to disable alerts. Batteries refresh every minute.",ForeColor=muted},231,524,610,32);
   AddPinControls(f);
   if(!testing){if(!deviceTimer.Enabled)EnableBattery();else ScanDevices();RenderDevices(null);}
  }

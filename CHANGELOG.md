@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.2
+
+- Use grayscale antialiasing and semibold text for small interface labels, tabs and summary cards.
+- Increase contrast for secondary text in all four themes and shorten the Connection status line.
+- Preserve the numeric editors and switch geometry.
+
 ## v1.1.0-rc.1
 
 - Centre the Overlay switch thumb using the actual control dimensions. Test both positions from 100% through 250% scaling.

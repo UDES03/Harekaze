@@ -47,21 +47,21 @@ partial class Harekaze {
   readonly bool demo;
   readonly Picker outputs=new Picker(),inputs=new Picker();
   readonly Panel rows=new Panel{AutoScroll=true};
-  readonly Label message=new Label{AutoEllipsis=true};
+  readonly Label message=new UiLabel{AutoEllipsis=true};
   readonly List<object> resources=new List<object>();
   bool loading;
   int line;
   public MixerWindow(Harekaze owner,bool preview){
    app=owner;demo=preview;Text="Harekaze   /   Sound";Font=app.Font;BackColor=bg;ForeColor=textInk;
    ClientSize=new Size(Px(596),Px(526));MaximizeBox=false;FormBorderStyle=FormBorderStyle.FixedDialog;StartPosition=FormStartPosition.CenterScreen;
-   Place(this,new Label{Text="Sound mixer",Font=new Font("Segoe UI Semibold",18)},20,14,282,45);
+   Place(this,new UiLabel{Text="Sound mixer",Font=new Font("Segoe UI Semibold",18)},20,14,282,45);
    Action<string,int,int,Action> button=(name,x,w,click)=>{
     var b=new SoftButton();app.StyleButton(b,name,panel);Place(this,b,x,18,w,35);b.Click+=delegate{click();};
    };
    button("Refresh",320,94,Reload);
    button("Windows Sound",424,151,delegate{try{Process.Start("ms-settings:sound");}catch{message.Text="Could not open Windows Sound.";}});
-   Place(this,new Label{Text="Default output",ForeColor=app.muted},22,84,136,30);
-   Place(this,new Label{Text="Default input",ForeColor=app.muted},22,132,136,30);
+   Place(this,new UiLabel{Text="Default output",ForeColor=app.muted},22,84,136,30);
+   Place(this,new UiLabel{Text="Default input",ForeColor=app.muted},22,132,136,30);
    Place(this,outputs,170,80,404,34);Place(this,inputs,170,128,404,34);
    outputs.AccessibleName="Default output";inputs.AccessibleName="Default microphone";
    Place(this,rows,20,181,556,286);
@@ -89,9 +89,9 @@ partial class Harekaze {
   }
   void AddRow(string name,float level,bool muted,Action<float> volume,Action<bool> mute){
    int y=line++*54;
-   var caption=new Label{Text=name,AutoEllipsis=true,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false};
+   var caption=new UiLabel{Text=name,AutoEllipsis=true,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false};
    Place(rows,caption,3,y,162,43);
-   var value=new Label{TextAlign=ContentAlignment.MiddleCenter};
+   var value=new UiLabel{TextAlign=ContentAlignment.MiddleCenter};
    Place(rows,value,378,y,61,43);
    var slider=new LevelSlider{Level=(int)Math.Round(level*100),AccessibleName=name+" volume"};
    value.Text=slider.Level+"%";

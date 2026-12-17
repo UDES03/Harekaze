@@ -34,19 +34,19 @@ partial class Harekaze {
  void OpenEnergy(){
   if(energy!=null&&!energy.IsDisposed){energy.Show();energy.WindowState=FormWindowState.Normal;energy.Activate();return;}
   energy=new DialogFrame{Text="Harekaze   /   GPU efficiency",Font=Font,BackColor=bg,ForeColor=textInk,ClientSize=new Size(Px(940),Px(516)),FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,StartPosition=FormStartPosition.CenterParent};
-  Place(energy,new Label{Text="GPU efficiency",Font=new Font("Segoe UI Semibold",19)},22,14,420,46);
-  Place(energy,new Label{Text="Use the same scene, resolution and FPS cap for each run. Apply profiles yourself.",ForeColor=muted},24,65,890,30);
-  Place(energy,new Label{Text="Game / test scene"},24,104,245,27);
-  Place(energy,new Label{Text="Active profile"},288,104,192,27);
-  Place(energy,new Label{Text="Average FPS (0 skips)"},504,104,202,27);
+  Place(energy,new UiLabel{Text="GPU efficiency",Font=new Font("Segoe UI Semibold",19)},22,14,420,46);
+  Place(energy,new UiLabel{Text="Use the same scene, resolution and FPS cap for each run. Apply profiles yourself.",ForeColor=muted},24,65,890,30);
+  Place(energy,new UiLabel{Text="Game / test scene"},24,104,245,27);
+  Place(energy,new UiLabel{Text="Active profile"},288,104,192,27);
+  Place(energy,new UiLabel{Text="Average FPS (0 skips)"},504,104,202,27);
   workload=new TextBox{MaxLength=70,BackColor=panel,ForeColor=textInk};
   profile=new TextBox{Text="Stock",MaxLength=48,BackColor=panel,ForeColor=textInk};
   fps=new NumericUpDown{Maximum=3000,DecimalPlaces=1,BackColor=panel,ForeColor=textInk};
   Place(energy,workload,24,130,245,30);Place(energy,profile,288,130,195,30);Place(energy,fps,504,130,176,30);
   record=new SoftButton();StyleButton(record,"Start session",mint);Place(energy,record,713,116,199,44);
-  totals=new Label{Text="Ready    /    Board power uses your sensor interval",BackColor=panel,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(Px(12),0,0,0)};
+  totals=new UiLabel{Text="Ready    /    Board power uses your sensor interval",BackColor=panel,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(Px(12),0,0,0)};
   Place(energy,totals,24,183,888,48);
-  insight=new Label{ForeColor=mint,Text="Enter the measured average FPS before stopping to calculate FPS per watt."};
+  insight=new UiLabel{ForeColor=mint,Text="Enter the measured average FPS before stopping to calculate FPS per watt."};
   Place(energy,insight,24,244,888,35);
   sessions=new DataGridView{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};
   sessions.CellPainting+=PaintGlassTable;

@@ -82,7 +82,7 @@ partial class Harekaze {
   bg=appliedStyle.Base;panel=appliedStyle.Panel;mint=appliedStyle.Accent;
  }
  static Color ReplaceTone(Color c,Color[] old){
-  if(c==old[3])return textInk;if(c==old[4])return daylight?Color.FromArgb(68,90,113):Color.FromArgb(151,184,207);if(c==old[5])return amber;if(c==old[0])return bg;if(c==old[1])return panel;if(c==old[2])return mint;return c;
+  if(c==old[3])return textInk;if(c==old[4])return daylight?Color.FromArgb(50,72,94):Color.FromArgb(194,209,227);if(c==old[5])return amber;if(c==old[0])return bg;if(c==old[1])return panel;if(c==old[2])return mint;return c;
  }
  static void RepaintTheme(Control c,Color[] old){
   if(c.IsDisposed)return;
@@ -165,7 +165,7 @@ partial class Harekaze {
   NumericUpDown speed=new NumericUpDown(),alpha=new NumericUpDown();
   Surface preview=new Surface();
   void TextAt(string text,int x,int y,int w,bool title=false){
-   Place(this,new Label{Text=text,ForeColor=title?textInk:app.muted,Font=title?new Font("Segoe UI Semibold",13):Font},x,y,w,34);
+   Place(this,new UiLabel{Text=text,ForeColor=title?textInk:app.muted,Font=title?new Font("Segoe UI Semibold",13):Font},x,y,w,34);
   }
   void Toggle(CheckBox c,string name,int x,int y,bool initial){
    c.Text=name;c.Checked=initial;c.AutoSize=false;c.Cursor=Cursors.Hand;
@@ -207,7 +207,7 @@ partial class Harekaze {
    Text="Harekaze   /   Settings";BackColor=bg;ForeColor=textInk;Font=a.Font;
    StartPosition=FormStartPosition.CenterParent;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=MinimizeBox=false;
    ClientSize=new Size(Px(806),Px(542));
-   Place(this,new Label{Text="Settings",Font=new Font("Segoe UI Semibold",20)},22,26,182,50);
+   Place(this,new UiLabel{Text="Settings",Font=new Font("Segoe UI Semibold",20)},22,26,182,50);
    for(int j=0;j<pages.Length;j++){
     int index=j;var b=navigation[j]=new SoftButton();Place(this,b,20,95+54*j,176,43);
     b.Click+=delegate{Page(index);};

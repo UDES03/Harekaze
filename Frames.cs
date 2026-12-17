@@ -59,7 +59,7 @@ partial class Harekaze {
     try{if(p.MainWindowHandle!=IntPtr.Zero&&p.Id!=self)pick.Items.Add(new Game{Name=p.ProcessName,Id=p.Id});}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
    }
    Place(d,pick,18,15,440,35);
-   Place(d,new Label{Text="Switch back to your game after starting. Results appear here after 60 seconds. No recording is saved."},18,58,445,54);
+   Place(d,new UiLabel{Text="Switch back to your game after starting. Results appear here after 60 seconds. No recording is saved."},18,58,445,54);
    var start=new SoftButton{DialogResult=DialogResult.OK,Enabled=false};StyleButton(start,"Start test",mint);Place(d,start,319,117,140,36);
    pick.SelectedIndexChanged+=delegate{start.Enabled=true;};
    if(d.ShowDialog(this)!=DialogResult.OK||pick.SelectedItem==null)return;
@@ -74,9 +74,9 @@ partial class Harekaze {
  }
  void ShowFrames(string name,double[] ms){
   var result=new DialogFrame{Text="Harekaze   /   "+name,ClientSize=new Size(Px(700),Px(340)),BackColor=bg,ForeColor=textInk,Font=Font,StartPosition=FormStartPosition.CenterScreen};
-  Place(result,new Label{Text=String.Format("Average  {0:F1} FPS       1% low  {1:F1} FPS       {2:N0} frames",1000/ms.Average(),FrameData.Low(ms),ms.Length),Font=new Font("Segoe UI Semibold",14)},20,20,655,42);
+  Place(result,new UiLabel{Text=String.Format("Average  {0:F1} FPS       1% low  {1:F1} FPS       {2:N0} frames",1000/ms.Average(),FrameData.Low(ms),ms.Length),Font=new Font("Segoe UI Semibold",14)},20,20,655,42);
   double max=Math.Max(20,Math.Ceiling(ms.Max()));
-  Place(result,new Label{Text="Frame time   /   0–"+max+" ms   ·   peak per column   ·   oldest to newest",ForeColor=muted},20,65,660,35);
+  Place(result,new UiLabel{Text="Frame time   /   0–"+max+" ms   ·   peak per column   ·   oldest to newest",ForeColor=muted},20,65,660,35);
   var chart=new Surface{BackColor=panel};Place(result,chart,20,102,660,210);
   chart.Paint+=(o,a)=>{
    if(glass)Pane(a.Graphics,new Rectangle(1,1,chart.Width-3,chart.Height-3),panel,true);

@@ -26,7 +26,7 @@ partial class Harekaze {
     var runs=Files();
     if(runs.Length>0)Interrupted=!(File.ReadLines(runs[0]).LastOrDefault()??"").Contains("Normal exit");
     file=Path.Combine(folder,"run-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff",System.Globalization.CultureInfo.InvariantCulture)+"-"+Guid.NewGuid().ToString("N")+".txt");
-    Note("Harekaze 1.1 RC1 started");
+    Note("Harekaze 1.1 RC2 started");
     if(Interrupted)Note("Previous run has no normal exit record. Cause unknown.");
     if(!Unavailable)foreach(var old in runs.Skip(9))File.Delete(old);
 
@@ -82,7 +82,7 @@ partial class Harekaze {
    using(var view=new DialogFrame{Text="Harekaze   /   Diagnostics",StartPosition=FormStartPosition.CenterParent,ClientSize=new System.Drawing.Size(Px(760),Px(480)),BackColor=bg,ForeColor=textInk,Font=Font}){
     var log=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,BackColor=panel,ForeColor=textInk,MaxLength=0,Text=diagnostics==null?"Test session":diagnostics.Report()};
     Place(view,log,16,16,728,380,AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom);
-    Place(view,new Label{Text="Latest runs first. Reports stay on this PC unless you share them."},16,421,550,44,AnchorStyles.Bottom|AnchorStyles.Left);
+    Place(view,new UiLabel{Text="Latest runs first. Reports stay on this PC unless you share them."},16,421,550,44,AnchorStyles.Bottom|AnchorStyles.Left);
     var copy=new SoftButton();StyleButton(copy,"Copy report",mint);Place(view,copy,590,412,154,44,AnchorStyles.Right|AnchorStyles.Bottom);
     copy.Click+=delegate{try{Clipboard.SetText(log.Text);copy.Text="Copied";}catch(Exception){copy.Text="Retry copy";}};
     view.MinimumSize=view.Size;view.ShowDialog(this);

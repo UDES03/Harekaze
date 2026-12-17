@@ -47,7 +47,7 @@ partial class Harekaze {
   readonly NumericUpDown rate=new NumericUpDown();
   readonly StatCard[] totals=new StatCard[4];
   readonly Surface chart=new Surface();
-  readonly Label hint=new Label(),notice=new Label(),tableTitle=new Label();
+  readonly Label hint=new UiLabel(),notice=new UiLabel(),tableTitle=new UiLabel();
   readonly DataGridView table=new DataGridView();
   readonly Button overview=new SoftButton(),profiles=new SoftButton();
   readonly List<PowerSession> benchmarks=new List<PowerSession>();
@@ -58,7 +58,7 @@ partial class Harekaze {
   bool comparing,loading;
   string message="";
   void Caption(string text,int x,int y,int w){
-   Place(this,new Label{Text=text,ForeColor=owner.muted},x,y,w,24);
+   Place(this,new UiLabel{Text=text,ForeColor=owner.muted},x,y,w,24);
   }
   void Choice(ComboBox box,int x,int y,int width,params string[] labels){
    box.DropDownStyle=ComboBoxStyle.DropDownList;box.BackColor=panel;box.ForeColor=textInk;box.FlatStyle=FlatStyle.Flat;
@@ -69,7 +69,7 @@ partial class Harekaze {
    owner=app;table.CellPainting+=app.PaintGlassTable;Text="Harekaze   /   Analytics";Font=owner.Font;BackColor=bg;ForeColor=textInk;
    StartPosition=FormStartPosition.CenterParent;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
    ClientSize=new Size(Px(1040),Px(700));
-   Place(this,new Label{Text="Gaming analytics",Font=new Font("Segoe UI Semibold",20)},24,16,355,49);
+   Place(this,new UiLabel{Text="Gaming analytics",Font=new Font("Segoe UI Semibold",20)},24,16,355,49);
    Choice(games,386,25,248,"All games");Choice(range,648,25,154,"Last 7 days","Last 30 days","Last 90 days");
    Caption("c/kWh",935,28,85);
    rate.Maximum=1000;rate.DecimalPlaces=2;rate.Increment=.5m;rate.BackColor=panel;rate.ForeColor=textInk;
@@ -89,7 +89,7 @@ partial class Harekaze {
     totals[i]=new StatCard{Font=new Font("Segoe UI Semibold",18),BackColor=panel};
     Place(this,totals[i],24+i*251,111,238,58);
    }
-   Place(this,new Label{Text="Daily trends",Font=new Font("Segoe UI Semibold",14)},24,192,200,36);
+   Place(this,new UiLabel{Text="Daily trends",Font=new Font("Segoe UI Semibold",14)},24,192,200,36);
    Choice(metric,766,190,249,"Playtime","GPU energy","Average board power","Peak GPU temperature","Average GPU load");
    Place(this,chart,24,233,991,157);chart.Paint+=DrawDays;
    chart.MouseMove+=delegate(object sender,MouseEventArgs e){

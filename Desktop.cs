@@ -24,8 +24,8 @@ partial class Harekaze {
    Text="Harekaze";BackColor=bg;ForeColor=textInk;Font=app.Font;
    ClientSize=new Size(Px(470),Px(207));StartPosition=FormStartPosition.CenterParent;
    FormBorderStyle=FormBorderStyle.FixedDialog;ShowInTaskbar=false;MinimizeBox=MaximizeBox=false;
-   Place(this,new Label{Text="Close Harekaze?",Font=new Font("Segoe UI Semibold",16)},22,16,420,40);
-   Place(this,new Label{Text="Minimise to keep the dock and monitoring running.",ForeColor=app.muted},23,63,430,34);
+   Place(this,new UiLabel{Text="Close Harekaze?",Font=new Font("Segoe UI Semibold",16)},22,16,420,40);
+   Place(this,new UiLabel{Text="Minimise to keep the dock and monitoring running.",ForeColor=app.muted},23,63,430,34);
    Place(this,remember,23,99,320,30);
    var cancel=new SoftButton{DialogResult=DialogResult.Cancel};
    var quit=new SoftButton{DialogResult=DialogResult.No};
