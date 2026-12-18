@@ -141,6 +141,7 @@ partial class Harekaze {
  }
  void TestNavigation(){
   Switch(false,true);CheckHeader();
+  if(grid.Rows.Count>grid.DisplayedRowCount(false))ScrollSkin.Check(grid);
   var before=TileColor(0);
   SetPreferences(new Preferences{Accent=1,Black=true});
   if(before==TileColor(0)||grid.DefaultCellStyle.SelectionBackColor!=Tint(panel,mint,24))throw new Exception("Storage accent");
@@ -176,22 +177,20 @@ partial class Harekaze {
   using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/fixed.png");}
   GlassShot("peripherals-glass");
   var original=Size;
-  var extra=peripheralWindow.Controls.OfType<Button>().Single(b=>b.Text=="Troubleshooting");
+  if(peripheralWindow.Controls.OfType<Button>().Any(b=>b.Text=="Troubleshooting"))throw new Exception("Retired device tool");
   foreach(var size in new[]{MinimumSize,new Size(Px(1420),Px(850)),original}){
    Size=size;
    if(peripheralWindow.Width!=ClientSize.Width-2*Px(28)||clear.Right!=peripheralWindow.ClientSize.Width||deviceList.Bounds.IntersectsWith(batteryLog.Bounds)||deviceList.Bounds.IntersectsWith(clear.Bounds))throw new Exception("Devices resize");
    if(size.Width>original.Width)GlassShot("wide-devices-glass");
-   extra.PerformClick();
-   if(!readScreen.Visible||readScreen.Bottom>peripheralWindow.Height||deviceList.Bounds.IntersectsWith(readScreen.Bounds))throw new Exception("Device tools resize");
-   extra.PerformClick();
+
   }
   int split=Px(1280)+2*Px(28);
-  extra.PerformClick();
+
   foreach(int width in new[]{split-1,split,split+1,Px(2048),split-1}){
    ClientSize=new Size(width,Px(680));Height=MinimumSize.Height;
-   if(sideTools!=(width>=split)||deviceList.Bounds.IntersectsWith(clear.Bounds)||help.Bottom>peripheralWindow.Height||readScreen.Bottom>peripheralWindow.Height||deviceList.Width<Px(900))throw new Exception("Device tools breakpoint "+width);
+   if(sideTools!=(width>=split)||deviceList.Bounds.IntersectsWith(clear.Bounds)||help.Bottom>peripheralWindow.Height||deviceList.Width<Px(900))throw new Exception("Device tools breakpoint "+width);
   }
-  extra.PerformClick();
+
   Switch(true,true);ClientSize=new Size(split,Px(720));OpenPeripherals();
   if(!sideTools||clear.Right!=peripheralWindow.Width)throw new Exception("Devices after hidden resize");
   Size=original;

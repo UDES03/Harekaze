@@ -133,10 +133,19 @@ partial class Harekaze {
   if(!showBound||!moveBound||DockEnabled&&!launcher.Bound)
    MessageBox.Show(this,UiStrings.Get("A shortcut is unavailable globally. Choose another combination under Settings > About."),"Harekaze");
  }
+ static void OverlayPane(Graphics g,Control child){
+  var app=(child as Harekaze)??child.Parent as Harekaze;
+  if(app==null)return;
+  int x=app.positionButton.Right-Px(200);
+  var rect=new Rectangle(x+1,Px(20)+1,app.positionButton.Right-x-3,Px(38)-3);
+  if(child!=app)rect.Offset(-child.Left,-child.Top);
+  Pane(g,rect,panel);
+ }
  void SetupOverlay(bool test){
+  Paint+=delegate(object sender,PaintEventArgs e){if(glass)OverlayPane(e.Graphics,this);};
   testing=test;
   var right=AnchorStyles.Top|AnchorStyles.Right;
-  Place(this,new UiLabel{Text="Overlay",TextAlign=ContentAlignment.MiddleRight,UseMnemonic=false},764,20,107,38,right);
+  Place(this,new UiLabel{Tag="overlay-label",Text="Overlay",TextAlign=ContentAlignment.MiddleCenter,UseMnemonic=false},764,20,107,38,right);
   Place(this,overlayButton,879,28,40,21,right);Place(this,positionButton,925,20,40,38,right);
   overlayButton.Tag="toggle";positionButton.Tag="position";positionButton.AccessibleName="Overlay position";
   overlayButton.AccessibleRole=AccessibleRole.CheckButton;

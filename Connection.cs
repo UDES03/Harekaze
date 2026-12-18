@@ -235,6 +235,14 @@ partial class Harekaze {
   if(remote.All(v=>v<0))return "No public replies · ICMP may be filtered";
   if(remote.Count<5)return "Collecting samples";
   if(remote.Any(v=>v==-2))return "Some probes failed · excluded from the no-reply rate";
+  if(local.Count>=5&&local.Count(v=>v>=0)>=3){
+   bool routerSpikes=Jitter(local)>10;
+   if(routerSpikes&&(Jitter(remote)>10||remote.Contains(-1)))return "Router and internet latency vary";
+   if(local.All(v=>v>=0)&&Jitter(local)<=5){
+    if(remote.Contains(-1))return "Router stable · Internet replies missing";
+    if(Jitter(remote)>10||Percentile(remote,.95)-Percentile(remote,.5)>30)return "Router stable · Internet latency varies";
+   }
+  }
   if(remote.Any(v=>v==-1))return "Missed replies";
   if(Jitter(local)>10)return "Router latency varies";
   if(Jitter(remote)>10||Percentile(remote,.95)-Percentile(remote,.5)>30)return "Internet latency varies";
@@ -268,8 +276,12 @@ partial class Harekaze {
   checks.ClearSelection();
  }
  void TestHealth(){
+  var smooth=new List<int>{1,2,1,1,2};
+  var spikes=new List<int>{14,90,12,75,11};
+  if(Verdict(spikes,smooth)!="Router stable · Internet latency varies"||Verdict(spikes,spikes)!="Router and internet latency vary"||
+   Verdict(spikes,new List<int>())!="Internet latency varies"||Verdict(new List<int>{1,2,1,-1,2},smooth)!="Router stable · Internet replies missing")throw new Exception("Latency comparison");
   OpenHealth();CheckHeader();
-  if(!health.Visible||network.Visible||!ShouldCheck||NoReply(new List<int>{-2,-1,7})!="50%"||NoReply(new List<int>{-2})!="—")throw new Exception("Connection metrics");
+  if(!health.Visible||!ShouldCheck||NoReply(new List<int>{-2,-1,7})!="50%"||NoReply(new List<int>{-2})!="—")throw new Exception("Connection metrics");
   for(int j=0;j<22;j++){
    currentWindow=new RouteRun{Started=DateTime.Now.AddMinutes((j-21)*2),Game="Demo",Address="1.1.1.1"};
    for(int i=0;i<54;i++){currentWindow.Remote.Add(22+i%5+(i%17==9?38:0));currentWindow.Local.Add(1+i%3);}
@@ -278,7 +290,7 @@ partial class Harekaze {
   linkLine.Text="Ethernet     /     Download  5.12 Mbps     /     Upload  0.82 Mbps     ·     All apps";
   RenderHealth();
   if(windows.Count!=20||!statusLine.Text.Contains("varies"))throw new Exception("Connection history");
-  GlassShot("connection-glass");
+  ScrollSkin.Check(checks);GlassShot("connection-glass");
   var saved=Size;
   foreach(var size in new[]{MinimumSize,new Size(Px(1420),Px(850)),saved}){
    Size=size;

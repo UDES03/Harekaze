@@ -137,7 +137,7 @@ partial class Harekaze {
   if(!show&&!test&&!started){started=true;if(history.Count==0)Run();else ReadSpace();}
  }
  bool NeedsSensors(){
-  return playing.Count>0||recording||(running&&(wall!=null&&wall.Expanded||hud.Visible||(!hiddenInTray&&Visible&&WindowState!=FormWindowState.Minimized)));
+  return playing.Count>0||(running&&(wall!=null&&wall.Expanded||hud.Visible||(!hiddenInTray&&Visible&&WindowState!=FormWindowState.Minimized)));
  }
  void SyncSensors(){
   if(IsDisposed||Disposing)return;
@@ -146,7 +146,7 @@ partial class Harekaze {
   timer.Enabled=needed;
  }
  void Sampling(bool on){
-  if(!on&&recording)return;
+
   generation++;running=on;SyncSensors();StyleButton(pause,on?"Pause":"Resume",on?panel:mint);
   if(on&&!busy){Sensors.Reset();Poll();}
   RefreshDisplay();
@@ -156,9 +156,9 @@ partial class Harekaze {
   busy=true;int id=generation;
   try{
    var target=wall;
-   bool sessionOnly=!running&&!recording&&target==null&&playing.Count>0;
-   const int sessionFields=7,energyFields=6,overviewFields=511;
-   int fields=(playing.Count>0?sessionFields:0)|(recording?energyFields:0);
+   bool sessionOnly=!running&&target==null&&playing.Count>0;
+   const int sessionFields=7,overviewFields=511;
+   int fields=playing.Count>0?sessionFields:0;
    if(running&&hud.Visible)fields|=hud.Fields;
    if(running&&monitor.Visible&&WindowState!=FormWindowState.Minimized&&!hiddenInTray)fields|=overviewFields;
    var r=await Task.Run(()=>{
@@ -167,7 +167,7 @@ partial class Harekaze {
     return sample;
    });
    if(!IsDisposed)foreach(var session in playing.Values)session.Sample(r.Gpu,r.Temp,r.Watts,gameClock.ElapsedMilliseconds);
-   if(!IsDisposed&&!sessionOnly&&running&&id==generation){if(recording)AddEnergy(r);points.Add(r);while(points.Count>1&&(r.Time-points[0].Time).TotalSeconds>120)points.RemoveAt(0);RefreshDisplay();}
+   if(!IsDisposed&&!sessionOnly&&running&&id==generation){points.Add(r);while(points.Count>1&&(r.Time-points[0].Time).TotalSeconds>120)points.RemoveAt(0);RefreshDisplay();}
   }finally{busy=false;}
  }
  static string Value(double x,string unit){return x<0?"—":x.ToString(unit==" GiB"?"0.0":"0")+unit;}
@@ -261,11 +261,11 @@ partial class Harekaze {
   var lean=Sensors.Read(false,7);
   if(lean.Total!=-1||lean.Ram!=-1||lean.Fan!=-1||lean.Clock!=-1||lean.Vram!=-1||lean.Limit!=-1||lean.Extra!=null)throw new Exception("Session sensor scope");
   System.IO.File.WriteAllText("test-data/session-sensors.txt",lean.Card+" "+lean.Gpu+" "+lean.Temp+" "+lean.Watts);
-  TestWall();TestAero();TestSettings();TestOverlay();TestTray();TestFrames();
+  TestWall();TestAero();TestSettings();TestOverlay();TestTray();
   pause.PerformClick();if(running||timer.Enabled)throw new Exception("Pause");
   reset.PerformClick();if(points.Count!=0)throw new Exception("Reset");
   if(monitor.GetChildAtPoint(new Point(pause.Left+2,pause.Top+2))!=pause||monitor.GetChildAtPoint(new Point(reset.Left+2,reset.Top+2))!=reset)throw new Exception("Chart actions");
-  TestMixer();TestSessions();TestAnalytics();TestPeripherals();TestEnergy();TestNetwork();CheckHeader();Switch(false,true);CheckHeader();if(network.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");
+  TestMixer();TestSessions();TestAnalytics();TestPeripherals();TestHealth();CheckHeader();Switch(false,true);CheckHeader();if(health.Visible||!grid.Visible||monitor.Visible)throw new Exception("Navigation");
   live.PerformClick();if(!monitor.Visible)throw new Exception("Hardware navigation");
   CheckHeader();var original=Size;Size=MinimumSize;CheckHeader();Size=original;
  }

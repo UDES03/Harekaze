@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.23
+
+- Remove manual GPU comparisons, frame tests and route tests. Activity keeps automatic session data and GPU energy estimates.
+- Compare router and internet readings in Connection without adding probes.
+- Remove WLmouse screen capture and manual entry. Keep direct Beast X readings and saved history.
+- Match scrollbars to each theme and give Aero Glass its own navigation and overlay controls.
+
 ## v1.1.0-rc.22
 
 - Add Japanese and expand Simplified Chinese across the dashboard, settings, tools and confirmation dialogs.

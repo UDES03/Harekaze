@@ -49,13 +49,13 @@ partial class Harekaze {
   readonly Surface chart=new Surface();
   readonly Label hint=new UiLabel(),notice=new UiLabel(),tableTitle=new UiLabel();
   readonly DataGridView table=new DataGridView();
-  readonly Button overview=new SoftButton(),profiles=new SoftButton();
-  readonly List<PowerSession> benchmarks=new List<PowerSession>();
+
   readonly Timer refresh=new Timer{Interval=15000};
   readonly string[] units={"h","Wh","W","°C","%"};
   readonly string tariff=Path.Combine(home,"Sessions","rate.txt");
-  Daily[] days=new Daily[0];int hover=-1,skipped;
-  bool comparing,loading;
+  Daily[] days=new Daily[0];int hover=-1;
+  bool loading;
+
   string message="";
   void Caption(string text,int x,int y,int w){
    Place(this,new UiLabel{Text=text,ForeColor=owner.muted},x,y,w,24);
@@ -99,9 +99,9 @@ partial class Harekaze {
    };
    chart.MouseLeave+=delegate{SetHover(-1);};
    hint.ForeColor=mint;Place(this,hint,26,400,990,27);
-   Place(this,overview,24,438,135,35);Place(this,profiles,166,438,176,35);
-   overview.Click+=delegate{comparing=false;Render();};profiles.Click+=delegate{comparing=true;Render();};
-   tableTitle.ForeColor=owner.muted;tableTitle.TextAlign=ContentAlignment.MiddleRight;Place(this,tableTitle,351,440,662,30);
+   Caption("By game",24,440,250);
+   tableTitle.ForeColor=owner.muted;tableTitle.TextAlign=ContentAlignment.MiddleRight;Place(this,tableTitle,290,440,723,30);
+
    table.BackgroundColor=bg;table.ReadOnly=true;table.AllowUserToAddRows=false;table.AllowUserToDeleteRows=false;table.RowHeadersVisible=false;
    table.MultiSelect=false;table.SelectionMode=DataGridViewSelectionMode.FullRowSelect;table.BorderStyle=BorderStyle.None;table.GridColor=bg;
    table.DefaultCellStyle.BackColor=panel;table.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);
@@ -115,23 +115,8 @@ partial class Harekaze {
    else refresh.Start();
    Reload();
   }
-  DateTime lastWrite=DateTime.MinValue;
-  public void Reload(){
-   DateTime stamp=DateTime.MinValue;
-   try{stamp=Directory.GetLastWriteTimeUtc(owner.SessionDir);}catch(IOException){}catch(UnauthorizedAccessException){}
-   if(stamp==lastWrite&&skipped==0&&message==""){RefreshGames();return;}
-   lastWrite=stamp;
-   benchmarks.Clear();skipped=0;
-   try{
-    if(Directory.Exists(owner.SessionDir))foreach(var path in Directory.GetFiles(owner.SessionDir,"*.xml")){
-     try{using(var stream=File.OpenRead(path)){
-      var s=(PowerSession)energyXml.Deserialize(stream);
-      if(s.Seconds>0&&s.Joules>0&&s.Game!=null&&s.Profile!=null)benchmarks.Add(s);else skipped++;
-     }}catch(InvalidOperationException){skipped++;}catch(IOException){skipped++;}
-    }
-   }catch(UnauthorizedAccessException){message="Benchmark folder unavailable.";}catch(IOException){message="Benchmark folder unavailable.";}
-   RefreshGames();
-  }
+  public void Reload(){RefreshGames();}
+
   void RefreshGames(){
    loading=true;var selected=games.Text;
    games.Items.Clear();games.Items.Add("All games");
@@ -159,36 +144,22 @@ partial class Harekaze {
    }
    totals[0].Text=PlayTime(sum.Seconds);totals[1].Text=sum.Duration>0?(sum.Wh/1000).ToString("0.000")+" kWh":"—";
    totals[2].Text=rate.Value==0?"Set rate":sum.Duration>0?Price(sum.Wh,rate.Value):"—";totals[3].Text=Value(sum.Peak," °C");
-   owner.StyleButton(overview,"By game",comparing?panel:mint);owner.StyleButton(profiles,"GPU profiles",comparing?mint:panel);
+
    int first=table.FirstDisplayedScrollingRowIndex;
-   if(!comparing){
+
     tableTitle.Text=sum.Count+" sessions   /   "+PlayTime(sum.Duration)+" of board power samples";
     Columns(new[]{"Game","Sessions","Playtime","GPU load","Avg W","Peak °C","Energy","GPU cost"},new[]{206,87,115,92,74,88,106,100});
     foreach(var pair in byTitle.OrderByDescending(x=>x.Value.Seconds)){
      var a=pair.Value;
      table.Rows.Add(pair.Key,a.Count,PlayTime(a.Seconds),Value(a.Metric(4),"%"),Value(a.Metric(2),""),Value(a.Peak,""),a.Duration>0?a.Wh.ToString("0.0")+" Wh":"—",a.Duration>0&&rate.Value>0?Price(a.Wh,rate.Value):"—");
     }
-   }else{
-    Columns(new[]{"Scene","Profile","Runs","Avg W","Peak °C","FPS/W","Power vs stock","FPS/W vs stock"},new[]{177,147,61,74,83,78,130,130});
-    var groups=benchmarks.Where(x=>x.Start>=start&&x.Start<DateTime.Today.AddDays(1)).GroupBy(x=>new{x.Game,x.Card,Profile=x.Profile.ToLowerInvariant()}).Select(g=>{
-     var valid=g.Where(x=>x.Fps>0).ToList();
-     return new{Game=g.Key.Game,Card=g.Key.Card,Name=g.First().Profile,Stock=g.Key.Profile=="stock",N=g.Count(),Watts=g.Sum(x=>x.Joules)/g.Sum(x=>x.Seconds),Peak=g.Max(x=>x.PeakTemp),Eff=valid.Count==0?0:valid.Sum(x=>x.Fps*x.Seconds)/valid.Sum(x=>x.Joules)};
-    }).ToList();
-    tableTitle.Text=groups.Count==0?"No manual runs in this period. Use Menu > GPU efficiency.":"All manual scenes in period   /   Matched by scene and GPU";
-    foreach(var a in groups.OrderBy(x=>x.Game).ThenByDescending(x=>x.Stock)){
-     var stock=groups.FirstOrDefault(x=>x.Game==a.Game&&x.Card==a.Card&&x.Stock);
-     string power=a.Stock?"Reference":stock==null?"—":DeltaText(a.Watts,stock.Watts);
-     string eff=a.Stock||stock==null||stock.Eff<=0||a.Eff<=0?"—":DeltaText(a.Eff,stock.Eff);
-     int index=table.Rows.Add(a.Game,a.Name,a.N,Value(a.Watts,""),Value(a.Peak,""),a.Eff>0?a.Eff.ToString("0.000"):"—",power,eff);
-     table.Rows[index].Cells[0].ToolTipText=a.Card;
-    }
-   }
+
    if(first>0&&first<table.Rows.Count)table.FirstDisplayedScrollingRowIndex=first;
-   notice.Text=message!=""?message:comparing?"Manual runs only. FPS/W requires an FPS reading.":"GPU board power only. "+(sum.Shared>0?sum.Shared+" overlapping sessions excluded from energy and cost.":"");
-   if(skipped>0)notice.Text+=" Skipped "+skipped+" unreadable runs.";
+   notice.Text=message!=""?message:"GPU board power only. "+(sum.Shared>0?sum.Shared+" overlapping sessions excluded from energy and cost.":"");
+
    hover=-2;SetHover(-1);
   }
-  static string DeltaText(double current,double baseline){return (current/baseline-1).ToString("+0.0%;-0.0%;0%");}
+
   void SetHover(int index){
    if(index==hover)return;hover=index;chart.Invalidate();
    if(index<0){
@@ -231,8 +202,8 @@ partial class Harekaze {
    if(SharedRuns(new[]{a,b}).Count!=2)throw new Exception("Overlap detection");
    range.SelectedIndex=2;metric.SelectedIndex=3;games.SelectedIndex=1;
    if(days.Length!=90||table.Rows.Count!=1)throw new Exception("Analytics filter");
-   profiles.PerformClick();if(table.Rows.Count!=2||table.Rows[1].Cells[6].Value.ToString()!="-20.0%")throw new Exception("Profile comparison");
-   overview.PerformClick();range.SelectedIndex=0;metric.SelectedIndex=0;games.SelectedIndex=0;rate.Value=40;
+   range.SelectedIndex=0;metric.SelectedIndex=0;games.SelectedIndex=0;rate.Value=40;
+
    using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/analytics.png");}
   }
  }
@@ -251,11 +222,7 @@ partial class Harekaze {
    if(seconds==0)continue;
    book.History.Add(new GameRun{Title=new[]{"Delta Force","War Thunder","Counter-Strike 2"}[i%3],Started=DateTime.Today.AddDays(-i),Duration=seconds,Measured=seconds,Joules=seconds*(195-i*6),PeakTemp=68-i,Loads=1,LoadSum=91-i*4,State="Ended"});
   }
-  Directory.CreateDirectory(SessionDir);
-  foreach(var name in new[]{"Stock","Test"}){
-   var s=new PowerSession{Game="Demo",Card="Test GPU",Start=DateTime.Now,Profile=name,Fps=120,Seconds=10,Joules=name=="Stock"?2000:1600};
-   using(var f=File.Create(Path.Combine(SessionDir,name+".xml")))energyXml.Serialize(f,s);
-  }
+
   OpenAnalytics();statsWindow.Check();
   var original=prefs;
   try{

@@ -119,6 +119,7 @@ partial class Harekaze : Form {
   if(c is TextBox&&!((TextBox)c).Multiline)c=new TextField((TextBox)c);
   if(c is NumericUpDown)c=new NumberField((NumericUpDown)c);
   c.SetBounds(Px(x),Px(y),Px(w),Px(h));c.Anchor=anchor;parent.Controls.Add(c);
+  if(c is DataGridView||c is ListBox||c is TextBox&&((TextBox)c).Multiline||c is Panel&&((Panel)c).AutoScroll)new ScrollSkin(c);
   if(c is DataGridView)((DataGridView)c).ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;
   if(c is DataGridView||c is ComboBox||c is TextBox||(c is Label&&c.BackColor==panel))ClipEdges(c,7);
  }
@@ -291,7 +292,7 @@ partial class Harekaze : Form {
     home=Path.Combine(Environment.CurrentDirectory,"test-data",Guid.NewGuid().ToString());
     var s=Collect();Save(s);Save(s);Save(s);
     using(var app=new Harekaze(true)){app.ShowInTaskbar=false;app.StartPosition=FormStartPosition.Manual;app.Location=new Point(-30000,-30000);app.Show();
-     app.ApplySpace(Volumes());
+     ScrollSkin.TestControls();app.ApplySpace(Volumes());
      app.Switch(false,true);app.LoadHistory();
      if(app.history.Count!=3||app.grid.Rows.Count!=s.Items.Count)throw new Exception("History");
      app.baseline.SelectedIndex=1; if(app.baseline.Items.Count!=2)throw new Exception("Compare");
@@ -307,7 +308,7 @@ partial class Harekaze : Form {
      }
      if(app.tiles.Count==0)throw new Exception("Map");
      app.GlassShot("storage-glass");app.TestNavigation();app.TestMonitor();app.TestLanguages();app.TestReliability();app.launcher.Check();
-     File.WriteAllText("test-report.txt","PASS recovery + second launch + backup + settings + sensor wall + analytics + sessions + peripherals + energy + network + monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
+     File.WriteAllText("test-report.txt","PASS recovery + second launch + backup + settings + sensor wall + analytics + sessions + peripherals + connection + monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
     }
    }catch(Exception ex){File.WriteAllText("test-report.txt",ex.ToString());Environment.ExitCode=1;}
    return;

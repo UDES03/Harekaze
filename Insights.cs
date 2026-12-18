@@ -135,7 +135,7 @@ partial class Harekaze {
   };
   capacityTimer.Tick+=delegate{ReadSpace();};
   schedule.Tick+=delegate{
-   if(daily.Checked&&!scanningDisk&&DateTime.Now>=retryAfter&&Due(DateTime.Now,history.Count==0?default(DateTime):history[0].Time)&&detected==""&&playing.Count==0&&!recording)Run(true);
+   if(daily.Checked&&!scanningDisk&&DateTime.Now>=retryAfter&&Due(DateTime.Now,history.Count==0?default(DateTime):history[0].Time)&&detected==""&&playing.Count==0)Run(true);
   };
   Shown+=delegate{
    try{if(Directory.Exists(home))LoadHistory();}catch(IOException){}catch(UnauthorizedAccessException){}

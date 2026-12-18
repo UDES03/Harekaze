@@ -264,6 +264,7 @@ partial class Harekaze {
  }
  sealed class UiLabel:Label {
   protected override void OnPaint(PaintEventArgs e){
+   if(glass&&Tag as string=="overlay-label")OverlayPane(e.Graphics,this);
    if(daylight&&BackColor==bg)SakuraSurface(this,e.Graphics,ClientRectangle);
    if(BackColor==panel&&(glass||daylight)){
     var r=new Rectangle(1,1,Width-3,Height-3);
@@ -340,10 +341,19 @@ partial class Harekaze {
    bool tab=Text=="Overview"||Text=="Storage"||Text=="Connection"||Text=="Devices";
    bool accent=BackColor==mint;
    string role=Tag as string;
+   if(glass&&(role=="toggle"||role=="position"))OverlayPane(g,this);
    if(tab||role=="toggle"||role=="position"||role=="menu"){
 
     var colour=Enabled&&(hover||pressed)?mint:textInk;
     if(tab){
+     if(glass){
+      var tabFace=new Rectangle(Px(3),Px(7),Width-Px(6),Height-Px(14));
+      if(accent)GlassFace(g,tabFace,mint,true,true);else Pane(g,tabFace,panel);
+      if(Enabled&&(hover||pressed))Highlight(g,tabFace,Px(8),pressed,accent);
+      DrawCaption(g,Text,tabFace,accent?bg:colour,ContentAlignment.MiddleCenter);
+      if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(tabFace,-3,-3),accent?bg:textInk,panel);
+      return;
+     }
      HighlightFace(g,Px(8));if(accent)using(var line=new SolidBrush(mint))Card(g,line,new Rectangle(Px(16),Height-Px(4),Width-Px(32),Px(3)),Px(2));
      DrawCaption(g,Text,ClientRectangle,accent?mint:colour,ContentAlignment.MiddleCenter);
     }else if(role=="toggle"){

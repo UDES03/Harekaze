@@ -80,7 +80,7 @@ partial class Harekaze {
   button.Click+=delegate{
    RestoreWindow();
    using(var view=new DialogFrame{Text="Harekaze   /   Diagnostics",StartPosition=FormStartPosition.CenterParent,ClientSize=new System.Drawing.Size(Px(760),Px(480)),BackColor=bg,ForeColor=textInk,Font=Font}){
-    var log=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,BackColor=panel,ForeColor=textInk,MaxLength=0,Text=diagnostics==null?"Test session":diagnostics.Report()};
+    var log=new TextBox{ReadOnly=true,Multiline=true,BorderStyle=BorderStyle.None,ScrollBars=ScrollBars.Both,WordWrap=false,BackColor=panel,ForeColor=textInk,MaxLength=0,Text=diagnostics==null?"Test session":diagnostics.Report()};
     Place(view,log,16,16,728,380,AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom);
     Place(view,new UiLabel{Text="Latest runs first. Reports stay on this PC unless you share them."},16,421,550,44,AnchorStyles.Bottom|AnchorStyles.Left);
     var copy=new SoftButton();StyleButton(copy,"Copy report",mint);Place(view,copy,590,412,154,44,AnchorStyles.Right|AnchorStyles.Bottom);

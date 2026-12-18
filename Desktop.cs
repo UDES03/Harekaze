@@ -47,10 +47,7 @@ partial class Harekaze {
     remember=dialog.remember.Checked;
    }
   }
-  if(action==2&&recording){
-   args.Cancel=true;RestoreWindow();OpenEnergy();
-   insight.Text="Recording in progress. Stop and save the session before exiting.";return;
-  }
+
   if(remember){
    prefs.CloseAction=action;
    try{WritePrefs(prefs);}catch(Exception){prefs.CloseAction=0;MessageBox.Show(this,UiStrings.Get("Could not save your close preference. Harekaze will ask again."));}
@@ -74,12 +71,7 @@ partial class Harekaze {
   trayMenu.Items.Add("Sound mixer",null,delegate{OpenMixer();});
   trayMenu.Items.Add("Activity",null,delegate{RestoreWindow();OpenAnalytics();});
   SetupSessions();SetupPeripherals();
-  var tools=new ToolStripMenuItem("Advanced tools");
-  var advanced=new ContextMenuStrip();ThemeMenu(advanced);tools.DropDown=advanced;
-  advanced.Items.Add("Network tests",null,delegate{RestoreWindow();OpenNetwork();});
-  advanced.Items.Add("GPU efficiency",null,delegate{RestoreWindow();OpenEnergy();});
-  advanced.Items.Add("Frame test (60 s)",null,delegate{RestoreWindow();ChooseGame();});
-  trayMenu.Items.Add(tools);
+
   trayMenu.Items.Add(new ToolStripSeparator());
   SetupLauncher();SetupPreferences();DiagnosticMenu();
   trayMenu.Items.Add(new ToolStripSeparator());

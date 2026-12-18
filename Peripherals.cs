@@ -32,8 +32,7 @@ partial class Harekaze {
  bool sideTools;
  DataGridView deviceList;
  Label help,batteryLog;
- Button readScreen;
- NumericUpDown manual;
+
  bool scanning,refreshPending;
  Label scanNote;
  string lastCheck="";
@@ -121,27 +120,10 @@ partial class Harekaze {
   };
   deviceList.CellPainting+=PaintGlassTable;
   deviceList.SelectionChanged+=delegate{UpdateLog();};
-  manual=new NumericUpDown{Minimum=0,Maximum=100,Value=50,BackColor=panel,ForeColor=textInk};
-  Place(f,manual,24,566,84,33);
-  var add=new SoftButton();StyleButton(add,"Save reading",panel);Place(f,add,119,565,178,40);
-  add.Click+=delegate{var key=SelectedKey();if(key!=null){Remember(key,(int)manual.Value,"Manual");RenderDevices(key);}};
+
   var rename=new SoftButton();StyleButton(rename,"Rename",panel);Place(f,rename,24,405,116,40);rename.Click+=delegate{RenameDevice();};
-  readScreen=new SoftButton();StyleButton(readScreen,"Read WLmouse display",mint);Place(f,readScreen,312,565,277,40);
-  readScreen.Click+=async delegate{await ReadDisplay();};
-  help=new UiLabel{ForeColor=muted,Text="WLmouse capture reads the visible battery percentage after 5 seconds."};
-  string instructions=help.Text;help.Text="";
-  Place(f,help,24,513,976,42);
-  var advanced=new SoftButton();StyleButton(advanced,"Troubleshooting",panel);Place(f,advanced,165,405,215,40);
-  bool extra=false;
-  var manualField=manual.Parent.Parent;
-  manualField.Visible=add.Visible=readScreen.Visible=false;
-  Action arrange=null;
-  advanced.Click+=delegate{
-   extra=!extra;manualField.Visible=add.Visible=readScreen.Visible=extra;
-   advanced.Text=extra?"Hide troubleshooting":"Troubleshooting";
-   help.Text=extra?instructions:"";
-   arrange();
-  };
+  help=new UiLabel{ForeColor=muted};Place(f,help,24,513,976,42);
+
   var lowLabel=new UiLabel{Text="Low battery (%)",ForeColor=muted};
   var gapLabel=new UiLabel{Text="Tray gap (px)",ForeColor=muted};
   var historyTitle=new UiLabel{Text="Recent readings",ForeColor=muted};
@@ -156,7 +138,7 @@ partial class Harekaze {
   hints.SetToolTip(lowLabel,"Set to 0 to disable alerts");
   var clear=new SoftButton();StyleButton(clear,"Clear pins",panel);f.Controls.Add(clear);
   clear.Click+=delegate{pins.Clear();SavePins();RenderDevices(SelectedKey());};
-  arrange=FitPage(f,delegate(int w,int h,bool wide){
+  FitPage(f,delegate(int w,int h,bool wide){
    int space=Px(12),button=Px(38),number=Px(34),top=Px(61);
    int rail=wide?Math.Min(Px(420),Math.Max(Px(328),w/4)):0;
    int left=w-rail,tableWidth=wide?left-Px(22):w;
@@ -166,7 +148,7 @@ partial class Harekaze {
    if(wide){
     deviceList.SetBounds(0,top,tableWidth,h-top);
     historyTitle.SetBounds(left,top,rail,Px(27));
-    batteryLog.SetBounds(left,historyTitle.Bottom+Px(4),rail,extra?Math.Max(Px(24),Math.Min(Px(99),h-Px(461))):Px(99));
+    batteryLog.SetBounds(left,historyTitle.Bottom+Px(4),rail,Px(99));
     batteryLog.AutoEllipsis=false;
     int half=(rail-space)/2,y=batteryLog.Bottom+Px(8);
     rename.SetBounds(left,y,half,button);
@@ -177,34 +159,26 @@ partial class Harekaze {
     y+=number+space;
     gapLabel.SetBounds(left,y,rail-Px(112),number);
     gapField.SetBounds(w-Px(96),y,Px(96),number);
-    y+=number+Px(16);
-    advanced.SetBounds(left,y,rail,button);
-    y+=button+space;
-    manualField.SetBounds(left,y,Px(84),number);
-    add.SetBounds(left+Px(96),y,rail-Px(96),number);
-    readScreen.SetBounds(left,add.Bottom+space,rail,button);
-    int helpTop=(extra?readScreen.Bottom:advanced.Bottom)+Px(7);
+    int helpTop=gapField.Bottom+space;
+
     help.SetBounds(left,helpTop,rail,Math.Max(Px(46),h-helpTop));
    }else{
-    int footer=h-Px(extra?176:126);
+    int footer=h-Px(126);
     deviceList.SetBounds(0,top,w,footer-top-Px(9));
     historyTitle.SetBounds(0,footer,Px(139),Px(29));
     batteryLog.AutoEllipsis=true;
     batteryLog.SetBounds(Px(145),footer,w-Px(145),Px(29));
     int y=footer+Px(37);
     rename.SetBounds(0,y,Px(110),button);
-    advanced.SetBounds(Px(122),y,Px(195),button);
+
     clear.SetBounds(w-Px(135),y,Px(135),button);
-    int mid=(advanced.Right+clear.Left-Px(466))/2;
+    int mid=(rename.Right+clear.Left-Px(466))/2;
     lowLabel.SetBounds(mid,y,Px(129),button);
     lowField.SetBounds(mid+Px(133),y+Px(2),Px(80),number);
     gapLabel.SetBounds(mid+Px(242),y,Px(118),button);
     gapField.SetBounds(mid+Px(364),y+Px(2),Px(94),number);
     help.SetBounds(0,y+button+Px(6),w,Px(40));
-    int last=h-button;
-    manualField.SetBounds(0,last+Px(2),Px(84),number);
-    add.SetBounds(Px(96),last,Px(160),button);
-    readScreen.SetBounds(Px(268),last,Px(250),button);
+
    }
    sideTools=wide;UpdateLog();
   });
@@ -396,36 +370,7 @@ partial class Harekaze {
   UpdateLog();
  }
  [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
- [DllImport("user32.dll")]static extern bool GetClientRect(IntPtr h,out Rectangle rect);
- [DllImport("user32.dll")]static extern bool ClientToScreen(IntPtr h,ref Point p);
- [DllImport("user32.dll")]static extern IntPtr WindowFromPoint(Point p);
- [DllImport("user32.dll")]static extern IntPtr GetAncestor(IntPtr h,uint flag);
- async Task ReadDisplay(){
-  if(!devices.ContainsKey(Beast)){help.Text="Connect the Beast X 4K receiver and refresh first.";return;}
-  if(MessageBox.Show(this,UiStrings.Get("Bring the WLmouse main window to the front immediately after clicking OK. In 5 seconds Harekaze will read its battery area locally. No image is saved."),UiStrings.Get("WLmouse display check"),MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
-  var owner=peripheralWindow;readScreen.Enabled=false;
-  try{
-   await Task.Delay(5000);if(owner.IsDisposed)return;
-   var hwnd=GetForegroundWindow();bool valid=false;
-   foreach(var p in Process.GetProcessesByName("WLmouse"))using(p){if(hwnd!=IntPtr.Zero&&p.MainWindowHandle==hwnd)valid=true;}
-   Rectangle rect;Point origin=Point.Empty;
-   if(!valid||!GetClientRect(hwnd,out rect)||!ClientToScreen(hwnd,ref origin))throw new InvalidOperationException();
-   var crop=new Rectangle(origin.X+rect.Width*56/100,origin.Y+rect.Height*93/100,rect.Width*7/100,rect.Height*6/100);
-   if(crop.Width<20||crop.Width>500||crop.Height<10||crop.Height>250)throw new InvalidOperationException();
-   foreach(int x in new[]{crop.Left,crop.Left+crop.Width/2,crop.Right-1})foreach(int y in new[]{crop.Top,crop.Bottom-1})
-    if(GetAncestor(WindowFromPoint(new Point(x,y)),2)!=hwnd)throw new InvalidOperationException();
-   using(var img=new Bitmap(crop.Width,crop.Height)){
-    using(var g=Graphics.FromImage(img))g.CopyFromScreen(crop.Location,Point.Empty,crop.Size);
-    var text=await BatteryCheck.Recognise(img);
-    if(owner.IsDisposed)return;
-    if(!text.EndsWith("%")){help.Text="No clear percentage. Use the manual entry for the selected mouse.";return;}
-    if(MessageBox.Show(this,string.Format(UiStrings.Get("Read {0}. Does this match the WLmouse display?"),text),UiStrings.Get("Confirm before saving"),MessageBoxButtons.YesNo)==DialogResult.Yes){
-     Remember(Beast,int.Parse(text.TrimEnd('%')),"Display");RenderDevices(Beast);
-    }
-   }
-  }catch(Exception){if(!owner.IsDisposed)help.Text="Could not read WLmouse. Keep its main window in front and unobstructed, or enter the percentage manually.";}
-  finally{if(!owner.IsDisposed)readScreen.Enabled=true;}
- }
+
  static void TestRog(){
   Devices.TestBeast();
   foreach(var item in new[]{"1A83&MI_01","1AFA&MI_03&COL04","1ACE&MI_02&COL02","1ACE&MI_02&COL03"}){
@@ -460,7 +405,7 @@ partial class Harekaze {
   Switch(true,true);summary[2].PerformClick();if(peripheralWindow==null||overview.Visible)throw new Exception("Devices shortcut");
   Observe(devices,Beast,"","usage FF1C");Observe(devices,Beast,"","metadata unavailable");
   Observe(devices,"VID_0B05&PID_0000","ASUS test","usage 0006 Battery 37%");
-  Remember(Beast,81,"Manual");recent.Clear();LoadSamples();RenderDevices(Beast);
+  Remember(Beast,81,"Beast X live");recent.Clear();LoadSamples();RenderDevices(Beast);
   if(devices.Count!=2||devices[Beast].Level!=-1||recent.Count!=1||devices["VID_0B05&PID_0000"].Level!=37)throw new Exception("Peripheral sources");
   devices[Beast].Level=71;devices[Beast].Status="Beast X live";RenderDevices(Beast);
   var beastRow=deviceList.Rows.Cast<DataGridViewRow>().Single(row=>(string)row.Tag==Beast);
