@@ -148,7 +148,7 @@ partial class Harekaze {
  void DisplayRun(RouteRun r){
   shownRun=r;var list=r==null?new List<int>():r.Remote;
   stats[0].Text=Ms(Percentile(list,.5));stats[1].Text=Ms(Percentile(list,.95));stats[2].Text=Ms(Jitter(list));stats[3].Text=Missing(list);
-  netTitle.Text=r==null?"Latency history":r.Game+"   /   "+r.Route+"   /   "+r.Address+"    ·    "+list.Count+" samples     /     Cyan target    ·    Amber router    ·    Red missed reply";
+  netTitle.Text=r==null?"Latency history":r.Game+"   /   "+r.Route+"   /   "+r.Address+"    ·    "+list.Count+" samples     /     Target    ·    Router    ·    Missed reply";
   note.Text="Public targets may bypass game accelerators.";
   if(Manual)UpdateMode();
   if(r!=null&&r.Address=="In-game"){stats[3].Text="N/A";netTitle.Text=r.Game+"    /    "+r.Route+"    ·    "+list.Count+" in-game readings    /    milliseconds in entry order";}

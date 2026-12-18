@@ -128,7 +128,7 @@ partial class Harekaze {
     for(int i=0;i<labels.Length;i++){
      if(i>0)g.DrawLine(pen,x,Px(6),x,Height-Px(6));
      OverlayText(g,style,labels[i],f,new Rectangle(x+Px(8),0,widths[i]-Px(53),Height),textInk,flags);
-     OverlayText(g,style,levels[i]<0?"—":levels[i]+"%",f,new Rectangle(x+widths[i]-Px(48),0,Px(40),Height),levels[i]<0?Color.Gray:levels[i]<=low?amber:mint,flags|TextFormatFlags.Right);
+     OverlayText(g,style,levels[i]<0?"—":levels[i]+"%",f,new Rectangle(x+widths[i]-Px(48),0,Px(40),Height),levels[i]<0?Tint(textInk,panel,22):levels[i]<=low?amber:mint,flags|TextFormatFlags.Right);
      x+=widths[i];
     }
    }

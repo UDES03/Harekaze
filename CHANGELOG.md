@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.17
+
+- Give each style four named accents and preserve the saved colour slot.
+- Show swatches and a check mark when previewing a different style. Check contrast for all 16 combinations.
+- Skip CPU, memory, fan, clock and power limit queries when only the game session log needs readings.
+
 ## v1.1.0-rc.16
 
 - Repaint checkbox backgrounds before drawing the check and label to prevent fragments of other controls appearing in Settings.

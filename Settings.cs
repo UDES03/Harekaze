@@ -17,10 +17,10 @@ public class Preferences {
  }
 }
 partial class Harekaze {
- static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(172,151,255),Color.FromArgb(93,233,182),Color.FromArgb(255,157,127)};
+ static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.1 RC16";
+ const string DisplayVersion="1.1 RC17";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -53,12 +53,22 @@ partial class Harekaze {
    if(TryPrefs(ConfigPath+".bak")==null||TryPrefs(ConfigPath)==null)throw new Exception("Preference repair");
   }finally{home=dir;}
  }
- static readonly Color[] glassAccents={Color.FromArgb(114,211,255),Color.FromArgb(199,175,255),Color.FromArgb(112,226,193),Color.FromArgb(255,169,151)};
+ static readonly Color[] glassAccents={Color.FromArgb(137,221,255),Color.FromArgb(213,195,255),Color.FromArgb(135,236,209),Color.FromArgb(255,190,185)};
  static readonly Color[] glassBases={Color.FromArgb(7,19,33),Color.FromArgb(20,16,36),Color.FromArgb(6,22,24),Color.FromArgb(31,16,23)};
  static readonly Color[] glassPanels={Color.FromArgb(23,51,76),Color.FromArgb(48,40,74),Color.FromArgb(18,56,56),Color.FromArgb(69,37,47)};
  static bool daylight;
  static Color textInk=Color.White;
- static readonly Color[] dayAccents={Color.FromArgb(0,98,144),Color.FromArgb(99,68,161),Color.FromArgb(0,106,88),Color.FromArgb(107,54,63)};
+ static readonly Color[] dayAccents={Color.FromArgb(0,82,128),Color.FromArgb(90,55,150),Color.FromArgb(0,92,76),Color.FromArgb(111,48,66)};
+ static readonly Color[] oledAccents={Color.FromArgb(82,211,255),Color.FromArgb(186,167,255),Color.FromArgb(85,226,192),Color.FromArgb(255,146,182)};
+ static readonly string[][] toneNames={
+  new[]{"Cyan","Lilac","Mint","Coral"},
+  new[]{"Ice","Violet","Jade","Rose"},
+  new[]{"Sky","Wisteria","Seafoam","Blush"},
+  new[]{"Ocean","Iris","Pine","Rosewood"}
+ };
+ static Color[] Tones(int style){
+  return style==3?dayAccents:style==2?glassAccents:style==1?oledAccents:accents;
+ }
  static readonly Color dayBase=Color.FromArgb(231,243,251);
  struct OverlayStyle {
   public Color Base,Panel,Accent,Ink,Warning;
@@ -69,7 +79,7 @@ partial class Harekaze {
    Warning=Light?Color.FromArgb(190,36,105):Color.FromArgb(255,184,103);
    Base=Light?dayBase:Glass?glassBases[p.Accent]:p.Black?Color.Black:Color.FromArgb(12,21,35);
    Panel=Light?Color.FromArgb(255,254,253):Glass?glassPanels[p.Accent]:p.Black?Color.FromArgb(22,24,29):Color.FromArgb(23,39,60);
-   Accent=(Light?dayAccents:Glass?glassAccents:accents)[p.Accent];
+   Accent=Tones(Light?3:Glass?2:p.Black?1:0)[p.Accent];
   }
   public void Background(Graphics g,Size size,int radius){
    g.Clear(Base);
@@ -154,6 +164,33 @@ partial class Harekaze {
    UpdateGameWatch();
   }
  }
+ // The preview palette can be the opposite brightness to the open dialog.
+ sealed class ToneButton:SoftButton {
+  public Color Sample;
+  public bool Chosen;
+  protected override void OnPaint(PaintEventArgs e){
+   var g=e.Graphics;
+   var state=g.Save();
+   g.TranslateTransform(-Left,-Top);
+   using(var args=new PaintEventArgs(g,Bounds))InvokePaintBackground(Parent,args);
+   g.Restore(state);
+   g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+   var box=new Rectangle(1,1,Width-3,Height-3);
+   using(var fill=new SolidBrush(Chosen?Sample:panel))Card(g,fill,box,Px(8));
+   if(!Chosen&&glass)Pane(g,box,panel);
+   if(!Chosen&&daylight)DayCard(g,box,false,false,Px(8));
+   int x=Px(16),y=Height/2,r=Px(6);
+   if(Chosen){
+    using(var pen=new Pen(ForeColor,2*scale))g.DrawLines(pen,new[]{new Point(x-r,y),new Point(x-1,y+Px(4)),new Point(x+r,y-Px(4))});
+   }else{
+    using(var dot=new SolidBrush(Sample))g.FillEllipse(dot,x-r,y-r,2*r,2*r);
+    using(var rim=new Pen(Color.FromArgb(125,textInk)))g.DrawEllipse(rim,x-r,y-r,2*r,2*r);
+   }
+   HighlightFace(g,Px(8),Chosen);
+   DrawCaption(g,Text,new Rectangle(Px(25),0,Width-Px(30),Height),ForeColor,ContentAlignment.MiddleCenter);
+   if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(box,-3,-3),ForeColor,Chosen?Sample:panel);
+  }
+ }
  class OptionsWindow:DialogFrame {
   Harekaze app;
   int accent;
@@ -181,9 +218,12 @@ partial class Harekaze {
    Place(this,n,x,y,80,31);n.ValueChanged+=delegate{preview.Invalidate();};
   }
   void SelectTone(int i){
-   var colors=LightStyle?dayAccents:GlassStyle?glassAccents:accents;accent=i;for(int j=0;j<4;j++){
-    if(j==3)tones[j].Text=LightStyle?"Rosewood":"Coral";
-    tones[j].BackColor=i==j?colors[j]:panel;tones[j].ForeColor=i==j?bg:colors[j];
+   int style=appearance.SelectedIndex;var colors=Tones(style);accent=i;for(int j=0;j<4;j++){
+    tones[j].Text=toneNames[style][j];
+    var swatch=(ToneButton)tones[j];
+    swatch.Sample=colors[j];swatch.Chosen=i==j;
+    swatch.ForeColor=i==j?(LightStyle?Color.White:Color.FromArgb(12,21,35)):textInk;
+    swatch.AccessibleName=swatch.Text+(i==j?", selected":"");swatch.Invalidate();
    }
    preview.Invalidate();
   }
@@ -227,8 +267,8 @@ partial class Harekaze {
    building=1;
    TextAt("Appearance",246,40,340,true);
    for(int j=0;j<4;j++){
-    int i=j;var b=tones[j]=new SoftButton();
-    app.StyleButton(b,new[]{"Cyan","Lilac","Mint","Coral"}[j],panel);
+    int i=j;var b=tones[j]=new ToneButton();
+    app.StyleButton(b,toneNames[0][j],panel);
     Place(this,b,246+j*129,177,118,40);b.Click+=delegate{SelectTone(i);};
    }
    Field(appearance,"Style",105,new[]{"Modern Metro","OLED Black","Aero Glass","Sakura Light"},p.Light?3:p.Aero?2:p.Black?1:0);
@@ -326,6 +366,52 @@ partial class Harekaze {
    DrawCaption(g,demo?"Battery strip (sample)":"Battery strip",new Rectangle(pad,labelY,width-pad*2,Px(22)),Color.White,ContentAlignment.MiddleLeft);
    PreviewLayer(g,stripSize,stripY,7,.97f,layer=>Strip.PaintLevels(layer,stripSize,style,labels,levels,widths,app.threshold));
   }
+  static double Luminance(Color c){
+   Func<double,double> linear=n=>n<=.04045?n/12.92:Math.Pow((n+.055)/1.055,2.4);
+   return .2126*linear(c.R/255d)+.7152*linear(c.G/255d)+.0722*linear(c.B/255d);
+  }
+  static double Contrast(Color a,Color b){
+   double x=Luminance(a),y=Luminance(b);
+   return (Math.Max(x,y)+.05)/(Math.Min(x,y)+.05);
+  }
+  public void CheckPalette(){
+   Page(1);
+   int start=appearance.SelectedIndex,chosen=accent;
+   using(var sheet=new Bitmap(Px(4*344),Px(4*192)))
+   using(var g=Graphics.FromImage(sheet))
+   using(var log=new StreamWriter("test-data/contrast.txt")){
+    for(int i=0;i<4;i++){
+     appearance.SelectedIndex=i;
+     for(int j=0;j<4;j++){
+      tones[j].PerformClick();
+      var style=new OverlayStyle(Value());
+      var b=(ToneButton)tones[j];
+      if(!b.Chosen||style.Accent!=b.Sample||b.Text!=toneNames[i][j])throw new Exception("Swatch mismatch");
+      double ratio=new[]{Contrast(style.Accent,style.Base),Contrast(style.Accent,style.Panel),
+       Contrast(style.Accent,Tint(style.Panel,style.Accent,24)),Contrast(b.ForeColor,b.Sample)}.Min();
+      log.WriteLine("{0} {1} {2:F2}",appearance.Text,b.Text,ratio);
+      if(ratio<4.5)throw new Exception("Accent contrast "+b.Text);
+      int x=j*Px(344),y=i*Px(192);
+      using(var tile=new Bitmap(Px(344),Px(192)))
+      using(var canvas=Graphics.FromImage(tile)){
+       canvas.Clear(style.Base);
+       DrawCaption(canvas,b.Text,new Rectangle(Px(12),0,Px(320),Px(32)),style.Accent,ContentAlignment.MiddleLeft);
+       var size=new Size(Px(320),Px(100));
+       using(var hudImage=new Bitmap(size.Width,size.Height))
+       using(var stripImage=new Bitmap(size.Width,Px(26))){
+        using(var layer=Graphics.FromImage(hudImage))Hud.PaintReadings(layer,size,style,app.points.LastOrDefault(),true,false);
+        using(var layer=Graphics.FromImage(stripImage))Strip.PaintLevels(layer,stripImage.Size,style,new[]{"Mouse","Keyboard","Headset"},new[]{68,12,42},new[]{Px(98),Px(118),Px(104)},15);
+        canvas.DrawImageUnscaled(hudImage,Px(12),Px(36));
+        canvas.DrawImageUnscaled(stripImage,Px(12),Px(148));
+       }
+       g.DrawImageUnscaled(tile,x,y);
+      }
+     }
+    }
+    sheet.Save("test-data/palettes.png");
+   }
+   appearance.SelectedIndex=start;SelectTone(chosen);
+  }
   public void CheckNavigation(){
    Exception failure=null;
    Shown+=delegate{
@@ -390,7 +476,7 @@ partial class Harekaze {
   var saved=prefs;
   using(var dialog=new OptionsWindow(this)){
    dialog.Show(this);
-   using(var img=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(img,new Rectangle(0,0,img.Width,img.Height));img.Save("test-data/settings.png");}dialog.CheckStyles();
+   using(var img=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(img,new Rectangle(0,0,img.Width,img.Height));img.Save("test-data/settings.png");}dialog.CheckPalette();dialog.CheckStyles();
   }
   foreach(var theme in new[]{new Preferences(),new Preferences{Black=true},new Preferences{Aero=true},new Preferences{Light=true}}){
    SetPreferences(theme);
@@ -402,7 +488,7 @@ partial class Harekaze {
   }
   var custom=new Preferences{CloseAction=1,Black=true,Compact=true,Opacity=70,Seconds=1,Accent=1,AutoOverlay=true};
   WritePrefs(custom);SetPreferences(ReadPrefs());
-  if(prefs.CloseAction!=1||!prefs.AutoOverlay||bg!=Color.Black||timer.Interval!=1000||hud.Height!=Px(53)||mint!=accents[1])throw new Exception("Preferences");
+  if(prefs.CloseAction!=1||!prefs.AutoOverlay||bg!=Color.Black||timer.Interval!=1000||hud.Height!=Px(53)||mint!=oledAccents[1])throw new Exception("Preferences");
   CheckHeader();
   using(var img=new Bitmap(Width,Height)){DrawToBitmap(img,new Rectangle(0,0,Width,Height));img.Save("test-data/oled.png");}
   using(var dialog=new OptionsWindow(this)){dialog.Show(this);dialog.CheckStyles();}

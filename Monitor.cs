@@ -49,18 +49,20 @@ partial class Harekaze {
    }
   }
   public static void Reset(){lastTotal=0;}
-  public static Reading Read(bool detailed=false){lock(gate){return ReadLocked(detailed);}}
-  static Reading ReadLocked(bool detailed){
+  public static Reading Read(bool detailed=false,bool sessionOnly=false){lock(gate){return ReadLocked(detailed,sessionOnly&&!detailed);}}
+  static Reading ReadLocked(bool detailed,bool sessionOnly){
    var r=new Reading();
    if(detailed)r.Extra=new WallData();
-   ulong i,k,u;
-   if(GetSystemTimes(out i,out k,out u)){
-    ulong t=k+u;
-    if(lastTotal>0&&t>lastTotal&&i>=lastIdle)r.Cpu=Math.Max(0,100-100d*(i-lastIdle)/(t-lastTotal));
-    lastIdle=i;lastTotal=t;
+   if(!sessionOnly){
+    ulong i,k,u;
+    if(GetSystemTimes(out i,out k,out u)){
+     ulong t=k+u;
+     if(lastTotal>0&&t>lastTotal&&i>=lastIdle)r.Cpu=Math.Max(0,100-100d*(i-lastIdle)/(t-lastTotal));
+     lastIdle=i;lastTotal=t;
+    }
+    Memory m=new Memory{size=(uint)Marshal.SizeOf(typeof(Memory))};
+    if(GlobalMemoryStatusEx(ref m)){if(detailed)r.Extra.Commit=(m.page-m.pageFree)/1073741824d;r.Total=m.total/1073741824d;r.Ram=(m.total-m.free)/1073741824d;}
    }
-   Memory m=new Memory{size=(uint)Marshal.SizeOf(typeof(Memory))};
-   if(GlobalMemoryStatusEx(ref m)){if(detailed)r.Extra.Commit=(m.page-m.pageFree)/1073741824d;r.Total=m.total/1073741824d;r.Ram=(m.total-m.free)/1073741824d;}
    try{
     if(!connected){
      if(DateTime.UtcNow<retry)return r;
@@ -76,9 +78,16 @@ partial class Harekaze {
     if(util==0){r.Gpu=usage.gpu;if(detailed)r.Extra.Controller=usage.memory;}
     int temp=nvmlDeviceGetTemperature(d,0,out n);
     if(temp==0)r.Temp=n;
+    int power=nvmlDeviceGetPowerUsage(d,out n);
+    if(power==0)r.Watts=n/1000d;
+    // GameRun.Sample only consumes load, temperature and board power.
+    if(sessionOnly){
+     if(util!=0&&temp!=0&&power!=0)Disconnect();
+     return r;
+    }
     int memory=nvmlDeviceGetMemoryInfo(d,out v);
     if(memory==0){r.Vram=v.used/1073741824d;r.Capacity=v.total/1073741824d;}
-    if(nvmlDeviceGetPowerUsage(d,out n)==0)r.Watts=n/1000d;
+
     if(nvmlDeviceGetPowerManagementLimit(d,out n)==0)r.Limit=n/1000d;
     if(nvmlDeviceGetClockInfo(d,0,out n)==0)r.Clock=n;
     if(detailed&&nvmlDeviceGetClockInfo(d,2,out n)==0)r.Extra.MemoryClock=n;
@@ -153,13 +162,14 @@ partial class Harekaze {
   busy=true;int id=generation;
   try{
    var target=wall;
+   bool sessionOnly=!running&&!recording&&target==null&&playing.Count>0;
    var r=await Task.Run(()=>{
-    var sample=Sensors.Read(target!=null);
+    var sample=Sensors.Read(target!=null,sessionOnly);
     if(target!=null)target.sampler.Sample(sample.Extra);
     return sample;
    });
    if(!IsDisposed)foreach(var session in playing.Values)session.Sample(r.Gpu,r.Temp,r.Watts,gameClock.ElapsedMilliseconds);
-   if(!IsDisposed&&running&&id==generation){if(recording)AddEnergy(r);points.Add(r);while(points.Count>1&&(r.Time-points[0].Time).TotalSeconds>120)points.RemoveAt(0);RefreshDisplay();}
+   if(!IsDisposed&&!sessionOnly&&running&&id==generation){if(recording)AddEnergy(r);points.Add(r);while(points.Count>1&&(r.Time-points[0].Time).TotalSeconds>120)points.RemoveAt(0);RefreshDisplay();}
   }finally{busy=false;}
  }
  static string Value(double x,string unit){return x<0?"—":x.ToString(unit==" GiB"?"0.0":"0")+unit;}
@@ -245,6 +255,9 @@ partial class Harekaze {
   System.IO.File.WriteAllText("test-data/sensors.txt",processor+" "+r.Card+" "+r.Cpu+" "+r.Total+" "+r.Gpu+" "+r.Temp+" "+r.Watts+" "+r.Limit+" "+r.Fan);
   if(r.Cpu<0||r.Cpu>100||r.Total<=0)throw new Exception("Windows sensors");
   using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/hardware.png");}
+  var lean=Sensors.Read(false,true);
+  if(lean.Total!=-1||lean.Ram!=-1||lean.Fan!=-1||lean.Clock!=-1||lean.Vram!=-1||lean.Limit!=-1||lean.Extra!=null)throw new Exception("Session sensor scope");
+  System.IO.File.WriteAllText("test-data/session-sensors.txt",lean.Card+" "+lean.Gpu+" "+lean.Temp+" "+lean.Watts);
   TestWall();TestAero();TestSettings();TestOverlay();TestTray();TestFrames();
   pause.PerformClick();if(running||timer.Enabled)throw new Exception("Pause");
   reset.PerformClick();if(points.Count!=0)throw new Exception("Reset");
