@@ -74,7 +74,7 @@ partial class Harekaze {
    using(var brush=new SolidBrush(ActiveSample?style.Accent:style.Warning)){
     if(!style.Glass&&!style.Light)g.FillRectangle(brush,0,0,Px(3),size.Height);
     if(!ActiveSample||Sample==null){
-     OverlayText(g,style,!ActiveSample?"Paused":"Waiting",font,new Rectangle(Px(12),0,Px(width),size.Height),style.Ink,TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
+     OverlayText(g,style,UiStrings.Get(!ActiveSample?"Paused":"Waiting"),font,new Rectangle(Px(12),0,Px(width),size.Height),style.Ink,TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
     }else for(int i=0;i<widths.Length;i++){
      if(i==split){x=12;y+=24;}
      if((fields&(1<<i))==0)continue;
@@ -119,8 +119,8 @@ partial class Harekaze {
   return RegisterHotKey(window,id,0x4000u|(mod==0?3u:mod==1?6u:5u),(uint)FunctionKey(fn));
  }
  void UpdateShortcutHints(){
-  hints.SetToolTip(overlayButton,UiStrings.Get("Toggle overlay")+"   "+BindingName(prefs.OverlayMod,prefs.OverlayFn)+(showBound?"":" (in app only)"));
-  hints.SetToolTip(positionButton,UiStrings.Get("Cycle corners")+"   "+BindingName(prefs.CornerMod,prefs.CornerFn)+(moveBound?"":" (in app only)"));
+  hints.SetToolTip(overlayButton,UiStrings.Get("Toggle overlay")+"   "+BindingName(prefs.OverlayMod,prefs.OverlayFn)+(showBound?"":UiStrings.Get(" (in app only)")));
+  hints.SetToolTip(positionButton,UiStrings.Get("Cycle corners")+"   "+BindingName(prefs.CornerMod,prefs.CornerFn)+(moveBound?"":UiStrings.Get(" (in app only)")));
   hints.SetToolTip(wallButton,"F"+prefs.WallFn+"   ·   "+UiStrings.Get("Right-click for fullscreen on another display"));
  }
  void Rebind(){
@@ -131,12 +131,12 @@ partial class Harekaze {
   moveBound=RegisterBinding(Handle,MoveKey,prefs.CornerMod,prefs.CornerFn);
   launcher.Bind();UpdateShortcutHints();
   if(!showBound||!moveBound||DockEnabled&&!launcher.Bound)
-   MessageBox.Show(this,"A shortcut is unavailable globally. Choose another combination under Settings > About.","Harekaze");
+   MessageBox.Show(this,UiStrings.Get("A shortcut is unavailable globally. Choose another combination under Settings > About."),"Harekaze");
  }
  void SetupOverlay(bool test){
   testing=test;
   var right=AnchorStyles.Top|AnchorStyles.Right;
-  Place(this,new UiLabel{Text="Overlay",TextAlign=ContentAlignment.MiddleCenter,UseMnemonic=false},802,20,73,38,right);
+  Place(this,new UiLabel{Text="Overlay",TextAlign=ContentAlignment.MiddleRight,UseMnemonic=false},764,20,107,38,right);
   Place(this,overlayButton,879,28,40,21,right);Place(this,positionButton,925,20,40,38,right);
   overlayButton.Tag="toggle";positionButton.Tag="position";positionButton.AccessibleName="Overlay position";
   overlayButton.AccessibleRole=AccessibleRole.CheckButton;
@@ -146,7 +146,7 @@ partial class Harekaze {
    while(positions.Items.Count>0)positions.Items[0].Dispose();
    foreach(var screen in Screen.AllScreens){
     var name=screen.DeviceName;
-    positions.Items.Add(name.Substring(name.LastIndexOf('\\')+1)+(screen.Primary?"  ·  Primary":"")).Enabled=false;
+    positions.Items.Add(name.Substring(name.LastIndexOf('\\')+1)+(screen.Primary?"  ·  "+UiStrings.Get("Primary"):"")).Enabled=false;
     for(int j=0;j<4;j++){
      int n=j;
      var item=new ToolStripMenuItem(corners[n]){Checked=name==TargetScreen().DeviceName&&n==corner};

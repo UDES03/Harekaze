@@ -53,7 +53,7 @@ partial class Harekaze {
   }
   if(remember){
    prefs.CloseAction=action;
-   try{WritePrefs(prefs);}catch(Exception){prefs.CloseAction=0;MessageBox.Show(this,"Could not save your close preference. Harekaze will ask again.");}
+   try{WritePrefs(prefs);}catch(Exception){prefs.CloseAction=0;MessageBox.Show(this,UiStrings.Get("Could not save your close preference. Harekaze will ask again."));}
   }
   if(action==1){args.Cancel=true;HideDashboard();}
  }

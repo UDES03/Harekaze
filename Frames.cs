@@ -49,8 +49,8 @@ partial class Harekaze {
   }
  }
  async void ChooseGame(){
-  if(measuring){MessageBox.Show("A frame test is already running.");return;}
-  if(!File.Exists(PresentMonPath)){MessageBox.Show("NVIDIA FrameView SDK PresentMon was not found.");return;}
+  if(measuring){MessageBox.Show(UiStrings.Get("A frame test is already running."));return;}
+  if(!File.Exists(PresentMonPath)){MessageBox.Show(UiStrings.Get("NVIDIA FrameView SDK PresentMon was not found."));return;}
   Game chosen;
   using(var d=new DialogFrame{Text="Harekaze   /   Select a running game",StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(480),Px(170)),BackColor=bg,ForeColor=textInk,Font=Font}){
    var pick=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Sorted=true};
@@ -69,12 +69,12 @@ partial class Harekaze {
   try{
    var ms=await Task.Run(()=>CaptureFrames(chosen.Id));
    if(!IsDisposed)ShowFrames(chosen.Name,ms);
-  }catch(Exception e){if(!IsDisposed)MessageBox.Show(this,e.Message,"Frame test unavailable");}
+  }catch(Exception e){if(!IsDisposed)MessageBox.Show(this,e.Message,UiStrings.Get("Frame test unavailable"));}
   finally{measuring=false;if(!IsDisposed)options.Text="Menu";}
  }
  void ShowFrames(string name,double[] ms){
   var result=new DialogFrame{Text="Harekaze   /   "+name,ClientSize=new Size(Px(700),Px(340)),BackColor=bg,ForeColor=textInk,Font=Font,StartPosition=FormStartPosition.CenterScreen};
-  Place(result,new UiLabel{Text=String.Format("Average  {0:F1} FPS       1% low  {1:F1} FPS       {2:N0} frames",1000/ms.Average(),FrameData.Low(ms),ms.Length),Font=new Font("Segoe UI Semibold",14)},20,20,655,42);
+  Place(result,new UiLabel{Text=String.Format(UiStrings.Get("Average  {0:F1} FPS       1% low  {1:F1} FPS       {2:N0} frames"),1000/ms.Average(),FrameData.Low(ms),ms.Length),Font=new Font("Segoe UI Semibold",14)},20,20,655,42);
   double max=Math.Max(20,Math.Ceiling(ms.Max()));
   Place(result,new UiLabel{Text="Frame time   /   0–"+max+" ms   ·   peak per column   ·   oldest to newest",ForeColor=muted},20,65,660,35);
   var chart=new Surface{BackColor=panel};Place(result,chart,20,102,660,210);

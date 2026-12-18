@@ -40,7 +40,7 @@ try {
     & $builder
     if(!(Test-Path Harekaze.exe)){throw 'Build did not create Harekaze.exe.'}
     $artifact=Join-Path $stage $zip
-    $files=@('Harekaze.exe','HarekazeSetup.exe','README.md','CHANGELOG.md','build.ps1','app.manifest','Sakura.png','Companion.png','Perch.png','BatteryCheck')
+    $files=@('Harekaze.exe','HarekazeSetup.exe','README.md','CHANGELOG.md','build.ps1','app.manifest','Harekaze.ico','Sakura.png','Companion.png','Perch.png','BatteryCheck')
     $files+=@(Get-ChildItem -File -Filter '*.cs' | Select-Object -ExpandProperty Name)
     Compress-Archive -LiteralPath $files -DestinationPath $artifact
     $verify=Join-Path $stage 'verify'
@@ -53,6 +53,16 @@ try {
     $report=Get-Content "$verify\test-report.txt" -Raw
     if($test.ExitCode -ne 0 -or $report -notmatch '^PASS'){throw "Tests failed. $report"}
     Write-Host $report
+    # Rebuild separately so the installer checks above use the shipped binaries.
+    $rebuild=Join-Path $verify 'rebuild'
+    $null=New-Item -ItemType Directory -Path $rebuild
+    Get-ChildItem -LiteralPath $verify | Where-Object { $_.Name -ne 'rebuild' -and $_.Name -ne 'test-data' -and $_.Extension -ne '.exe' } | Copy-Item -Destination $rebuild -Recurse
+    Push-Location $rebuild
+    try {
+        & $builder
+        if(!(Test-Path Harekaze.exe) -or !(Test-Path HarekazeSetup.exe)){throw 'Package rebuild failed.'}
+    } finally {Pop-Location}
+    Write-Host 'Package rebuild passed.'
     $expected=[IO.Path]::GetFullPath((Join-Path $stage "verify"))
     if((Resolve-Path -LiteralPath $verify).Path -eq $expected -and $expected.StartsWith([IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".release\")),[StringComparison]::OrdinalIgnoreCase)){
         Remove-Item -LiteralPath $expected -Recurse -Force

@@ -196,7 +196,7 @@ partial class Harekaze {
   int first=gameRows.FirstDisplayedScrollingRowIndex;
   gameRows.Rows.Clear();
   foreach(var r in rows){
-   int i=gameRows.Rows.Add(r.Title,r.Started.ToString("dd MMM HH:mm"),PlayTime(r.Duration),r.Loads>0?Value(r.LoadSum/r.Loads,"%"):"—",Value(r.PeakTemp,""),r.Measured>0?Value(r.Joules/r.Measured,""):"—",r.Measured>0?(r.Joules/3600).ToString("0.00"):"—",r.State);
+   int i=gameRows.Rows.Add(r.Title,r.Started.ToString(UiStrings.DatePattern),PlayTime(r.Duration),r.Loads>0?Value(r.LoadSum/r.Loads,"%"):"—",Value(r.PeakTemp,""),r.Measured>0?Value(r.Joules/r.Measured,""):"—",r.Measured>0?(r.Joules/3600).ToString("0.00"):"—",UiStrings.Get(r.State));
    var row=gameRows.Rows[i];row.Tag=r;
    if(r.State=="Playing")row.DefaultCellStyle.ForeColor=mint;
    row.Cells[5].ToolTipText="Measured for "+PlayTime(r.Measured)+"   /   Peak "+Value(r.PeakWatts," W");
@@ -221,7 +221,7 @@ partial class Harekaze {
     using(var picker=new OpenFileDialog{Filter="Game executable|*.exe",CheckFileExists=true}){
      if(picker.ShowDialog(f)!=DialogResult.OK)return;
      var name=Path.GetFileNameWithoutExtension(picker.FileName);
-     if(titles.ContainsKey(name)||book.Extras.Contains(name,StringComparer.OrdinalIgnoreCase)){MessageBox.Show(f,"Already listed.");return;}
+     if(titles.ContainsKey(name)||book.Extras.Contains(name,StringComparer.OrdinalIgnoreCase)){MessageBox.Show(f,UiStrings.Get("Already listed."));return;}
      book.Extras.Add(name);SaveBook();refresh();
     }
    };

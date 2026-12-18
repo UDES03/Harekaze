@@ -83,7 +83,7 @@ partial class Harekaze {
    var g=e.Graphics;g.Clear(bg);g.SmoothingMode=SmoothingMode.AntiAlias;
    if(daylight)DayCard(g,new Rectangle(1,1,Width-3,Height-3),SakuraSurface(this,g,ClientRectangle,90));else if(glass)GlassFace(g,new Rectangle(1,1,Width-3,Height-3),mint,true,false);
    else using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(0,0,Width-1,Height-1),Px(10));
-   TextRenderer.DrawText(g,Text,Font,new Rectangle(Px(13),0,Width-Px(16),Height),ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding);
+   TextRenderer.DrawText(g,UiStrings.Get(Text),Font,new Rectangle(Px(13),0,Width-Px(16),Height),ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding);
   }
  }
  sealed class TextField:UserControl {

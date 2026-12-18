@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.22
+
+- Add Japanese and expand Simplified Chinese across the dashboard, settings, tools and confirmation dialogs.
+- Use the saved language or Windows display language for installation, updates and removal.
+- Test switching both languages back to English and validate translated placeholders.
+- Include Harekaze.ico in source packages and rebuild from the extracted ZIP during release checks.
+
 ## v1.1.0-rc.21
 
 - Add Simplified Chinese (Beta) under Settings > General. English stays the default.

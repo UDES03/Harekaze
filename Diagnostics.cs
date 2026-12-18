@@ -72,7 +72,7 @@ partial class Harekaze {
   };
   Application.ThreadException+=delegate(object sender,System.Threading.ThreadExceptionEventArgs e){
    diagnostics.Error("UI exception",e.Exception);
-   if(MessageBox.Show("Harekaze encountered an error. Some features may have stopped working.\n\nClose Harekaze now? Choose No to continue and review Menu > Diagnostics.","Harekaze",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)==DialogResult.Yes)Application.Exit();
+   if(MessageBox.Show(UiStrings.Get("Harekaze encountered an error. Some features may have stopped working.\n\nClose Harekaze now? Choose No to continue and review Menu > Diagnostics."),"Harekaze",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)==DialogResult.Yes)Application.Exit();
   };
  }
  void DiagnosticMenu(){

@@ -76,7 +76,7 @@ partial class Harekaze {
   if(prevSeconds>=0)current.Interval(prevWatts,r.Watts,t-prevSeconds);
   current.Card=r.Card;current.PeakTemp=Math.Max(current.PeakTemp,r.Temp);
   prevSeconds=t;prevWatts=r.Watts;
-  totals.Text=r.Watts<0?"Board power unavailable. Check NVIDIA driver support.":string.Format("{0:0} s sampled     /     {1:0.0} W average     /     {2:0} W peak     /     {3:0.000} Wh     /     {4} intervals skipped",current.Seconds,current.Mean,current.Peak,current.Joules/3600,current.Gaps);
+  totals.Text=r.Watts<0?"Board power unavailable. Check NVIDIA driver support.":string.Format(UiStrings.Get("{0:0} s sampled     /     {1:0.0} W average     /     {2:0} W peak     /     {3:0.000} Wh     /     {4} intervals skipped"),current.Seconds,current.Mean,current.Peak,current.Joules/3600,current.Gaps);
  }
  void FinishEnergy(){
   recording=false;tray.Text="Harekaze";elapsed.Stop();pause.Enabled=profile.Enabled=workload.Enabled=true;record.Text="Start session";

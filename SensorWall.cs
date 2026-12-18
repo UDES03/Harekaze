@@ -133,7 +133,7 @@ partial class Harekaze {
    var menu=new ContextMenuStrip();ThemeMenu(menu);
    foreach(var screen in Screen.AllScreens){
     var target=screen;
-    menu.Items.Add("Fullscreen on "+screen.DeviceName.Split('\\').Last()+(screen.Primary?"   ·   Primary":""),null,delegate{OpenWall();wall.ExpandTo(target.Bounds);});
+    menu.Items.Add(UiStrings.Get("Fullscreen on ")+screen.DeviceName.Split('\\').Last()+(screen.Primary?"   ·   "+UiStrings.Get("Primary"):""),null,delegate{OpenWall();wall.ExpandTo(target.Bounds);});
    }
    menu.Closed+=delegate{BeginInvoke((Action)menu.Dispose);};
    menu.Show(wallButton,0,wallButton.Height);
@@ -203,8 +203,8 @@ partial class Harekaze {
   public SensorWall(Harekaze owner){
    app=owner;BackColor=bg;DoubleBuffered=true;ResizeRedraw=true;
    TopLevel=false;FormBorderStyle=FormBorderStyle.None;AutoScaleMode=AutoScaleMode.None;Dock=DockStyle.Fill;
-   back.IsBack=true;back.AccessibleName="Return to Overview";
-   actions.SetToolTip(back,"Return to Overview");
+   back.IsBack=true;back.AccessibleName=UiStrings.Get("Back to Overview");
+   actions.SetToolTip(back,back.AccessibleName);
    back.Click+=delegate{Close();};expand.Click+=delegate{ToggleSize();};
    Controls.Add(back);Controls.Add(expand);SetAction();
    Resize+=delegate{Fit();};Fit();
@@ -212,7 +212,7 @@ partial class Harekaze {
   }
   void SetAction(){
    expand.Inward=Expanded;
-   expand.AccessibleName=Expanded?"Restore window":"Fullscreen";
+   expand.AccessibleName=UiStrings.Get(Expanded?"Restore window":"Fullscreen");
    actions.SetToolTip(expand,expand.AccessibleName+"   F"+app.prefs.WallFn);expand.Invalidate();
   }
   void Fit(){

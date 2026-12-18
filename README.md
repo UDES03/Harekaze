@@ -1,4 +1,4 @@
-﻿# Harekaze 1.1 RC21 | 晴風
+﻿# Harekaze 1.1 RC22 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
 ## Sensor Wall
@@ -119,7 +119,11 @@ Menu > Frame test lets you select a running window for up to 60 seconds of Prese
 
 ## Language
 
-Choose English or 简体中文 (Beta) under Settings > General > Language, then save. To return to English, open 设置 > 常规 > 语言 and choose English. The language is saved with your preferences and included in backups. Some advanced messages, diagnostics and the installer remain in English.
+Choose English, 简体中文 or 日本語 under Settings > General > Language, then save. The app defaults to English. The installer uses your saved preference or the Windows display language. Reopen any tools already open when switching languages to refresh their titles. Technical diagnostics, some live summaries and messages from Windows may remain in English.
+
+简体中文：打开“设置 > 常规 > 语言”，选择“简体中文”，然后点击“保存设置”。
+
+日本語：「設定 > 一般 > 言語」で「日本語」を選び、「設定を保存」を押してください。
 
 ## Overlay
 

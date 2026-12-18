@@ -117,7 +117,7 @@ partial class Harekaze {
   batteryLog=new UiLabel{ForeColor=mint,AutoEllipsis=true};Place(f,batteryLog,24,368,875,30);
   deviceList.CellFormatting+=delegate(object sender,DataGridViewCellFormattingEventArgs e){
    if(e.ColumnIndex==3||e.ColumnIndex==5)e.Value=UiStrings.Get(e.Value as string);
-   if(e.ColumnIndex==2&&UiStrings.Active=="zh-CN"&&e.Value is string)e.Value=((string)e.Value).Replace("(saved)","(上次)");
+   if(e.ColumnIndex==2&&UiStrings.Active!="en-AU"&&e.Value is string)e.Value=((string)e.Value).Replace("(saved)",UiStrings.Active=="ja-JP"?"(前回)":"(上次)");
   };
   deviceList.CellPainting+=PaintGlassTable;
   deviceList.SelectionChanged+=delegate{UpdateLog();};
@@ -402,7 +402,7 @@ partial class Harekaze {
  [DllImport("user32.dll")]static extern IntPtr GetAncestor(IntPtr h,uint flag);
  async Task ReadDisplay(){
   if(!devices.ContainsKey(Beast)){help.Text="Connect the Beast X 4K receiver and refresh first.";return;}
-  if(MessageBox.Show(this,"Bring the WLmouse main window to the front immediately after clicking OK. In 5 seconds Harekaze will read its battery area locally. No image is saved.","WLmouse display check",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
+  if(MessageBox.Show(this,UiStrings.Get("Bring the WLmouse main window to the front immediately after clicking OK. In 5 seconds Harekaze will read its battery area locally. No image is saved."),UiStrings.Get("WLmouse display check"),MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
   var owner=peripheralWindow;readScreen.Enabled=false;
   try{
    await Task.Delay(5000);if(owner.IsDisposed)return;
@@ -419,7 +419,7 @@ partial class Harekaze {
     var text=await BatteryCheck.Recognise(img);
     if(owner.IsDisposed)return;
     if(!text.EndsWith("%")){help.Text="No clear percentage. Use the manual entry for the selected mouse.";return;}
-    if(MessageBox.Show(this,"Read "+text+". Does this match the WLmouse display?","Confirm before saving",MessageBoxButtons.YesNo)==DialogResult.Yes){
+    if(MessageBox.Show(this,string.Format(UiStrings.Get("Read {0}. Does this match the WLmouse display?"),text),UiStrings.Get("Confirm before saving"),MessageBoxButtons.YesNo)==DialogResult.Yes){
      Remember(Beast,int.Parse(text.TrimEnd('%')),"Display");RenderDevices(Beast);
     }
    }

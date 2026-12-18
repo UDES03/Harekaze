@@ -186,17 +186,17 @@ partial class Harekaze : Form {
   base.OnShown(e);
  }
  void Manage(){
-  using(var dialog=new FolderBrowserDialog{Description="Add a local folder, or select an existing custom folder to stop tracking it.",ShowNewFolderButton=false}){
+  using(var dialog=new FolderBrowserDialog{Description=UiStrings.Get("Add a local folder, or select an existing custom folder to stop tracking it."),ShowNewFolderButton=false}){
    if(dialog.ShowDialog(this)!=DialogResult.OK)return;
    var p=dialog.SelectedPath;
    var list=Extras().ToList();
    int i=list.FindIndex(x=>String.Equals(x,p,StringComparison.OrdinalIgnoreCase));
    if(i>=0){
-    if(MessageBox.Show("Stop tracking "+p+"?","Folders",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+    if(MessageBox.Show(string.Format(UiStrings.Get("Stop tracking {0}?"),p),UiStrings.Get("Folders"),MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
     list.RemoveAt(i);
    }else{
     if(p.StartsWith(@"\\")||p.Length<=3||Overlap(p,home)||list.Any(x=>Overlap(x,p))||history.Take(1).SelectMany(s=>s.Items).Any(e=>Overlap(e.Path,p))){
-     MessageBox.Show("Choose a separate local folder outside tracked locations and scan history.");return;
+     MessageBox.Show(UiStrings.Get("Choose a separate local folder outside tracked locations and scan history."));return;
     }
     list.Add(p);
    }
@@ -269,7 +269,7 @@ partial class Harekaze : Form {
    try{using(var f=File.OpenRead(path))history.Add((Snapshot)xml.Deserialize(f));}
    catch(InvalidOperationException){continue;}catch(IOException){continue;}catch(UnauthorizedAccessException){continue;}
   }
-  foreach(var s in history.Skip(1))baseline.Items.Add(s.Time.ToString("dd MMM yyyy   HH:mm:ss"));
+  foreach(var s in history.Skip(1))baseline.Items.Add(s.Time.ToString(UiStrings.Active=="en-AU"?"dd MMM yyyy   HH:mm:ss":"yyyy/MM/dd   HH:mm:ss"));
   if(history.Count<2)baseline.Items.Add("First scan");
   baseline.Enabled=history.Count>1;baseline.SelectedIndex=0;
  }
@@ -306,7 +306,7 @@ partial class Harekaze : Form {
       app.DrawToBitmap(bmp,new Rectangle(0,0,app.Width,app.Height));bmp.Save("test-data/preview.png");
      }
      if(app.tiles.Count==0)throw new Exception("Map");
-     app.GlassShot("storage-glass");app.TestNavigation();app.TestMonitor();app.TestChinese();app.TestReliability();app.launcher.Check();
+     app.GlassShot("storage-glass");app.TestNavigation();app.TestMonitor();app.TestLanguages();app.TestReliability();app.launcher.Check();
      File.WriteAllText("test-report.txt","PASS recovery + second launch + backup + settings + sensor wall + analytics + sessions + peripherals + energy + network + monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
     }
    }catch(Exception ex){File.WriteAllText("test-report.txt",ex.ToString());Environment.ExitCode=1;}

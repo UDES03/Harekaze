@@ -103,7 +103,7 @@ partial class Harekaze {
     File.WriteAllLines(path+".tmp",new[]{EnabledDock?"on":"off",PositionLine()}.Concat(entries));
     if(File.Exists(path))File.Replace(path+".tmp",path,null);else File.Move(path+".tmp",path);
     return true;
-   }catch(Exception){MessageBox.Show("Couldn't save the dock layout.","Harekaze");return false;}
+   }catch(Exception){MessageBox.Show(UiStrings.Get("Couldn't save the dock layout."),"Harekaze");return false;}
   }
   void Change(Action update){
    var old=entries.ToArray();update();
@@ -115,12 +115,12 @@ partial class Harekaze {
    var items=paths.Where(Valid).Where(s=>!s.StartsWith("@")).Distinct(StringComparer.OrdinalIgnoreCase).Except(entries,StringComparer.OrdinalIgnoreCase).ToArray();
    int room=12-entries.Count;
    if(items.Length>0&&room>0)Change(()=>entries.AddRange(items.Take(room)));
-   if(items.Length>room||items.Length==0)MessageBox.Show("Use a new local file, folder or HTTP(S) link. The dock holds 12 items.","Harekaze");
+   if(items.Length>room||items.Length==0)MessageBox.Show(UiStrings.Get("Use a new local file, folder or HTTP(S) link. The dock holds 12 items."),"Harekaze");
   }
   void Pick(int type){
    busy=true;
    try{
-    if(type==0)using(var d=new OpenFileDialog{Title="Add apps, shortcuts or files",Multiselect=true,DereferenceLinks=false,RestoreDirectory=true}){
+    if(type==0)using(var d=new OpenFileDialog{Title=UiStrings.Get("Add apps, shortcuts or files"),Multiselect=true,DereferenceLinks=false,RestoreDirectory=true}){
      if(d.ShowDialog(this)==DialogResult.OK)AddItems(d.FileNames);
     }else if(type==1)using(var d=new FolderBrowserDialog{ShowNewFolderButton=false}){
      if(d.ShowDialog(this)==DialogResult.OK)AddItems(new[]{d.SelectedPath});
@@ -130,7 +130,7 @@ partial class Harekaze {
      Place(d,field,15,15,400,32);Place(d,add,305,58,110,36);d.AcceptButton=add;field.Select(8,0);
      if(d.ShowDialog(this)==DialogResult.OK){
       if(Web(field.Text.Trim()))AddItems(new[]{field.Text.Trim()});
-      else MessageBox.Show("Enter a full https:// or http:// address.","Harekaze");
+      else MessageBox.Show(UiStrings.Get("Enter a full https:// or http:// address."),"Harekaze");
      }
     }
    }finally{busy=false;Reveal();}
@@ -166,7 +166,7 @@ partial class Harekaze {
       if(!Web(s)&&File.Exists(s))info.WorkingDirectory=Path.GetDirectoryName(s);
       using(Process.Start(info)){}break;
     }
-   }catch(Exception){MessageBox.Show("Could not open this item. Check its location or default app.","Harekaze");}
+   }catch(Exception){MessageBox.Show(UiStrings.Get("Could not open this item. Check its location or default app."),"Harekaze");}
   }
   int Hit(Point p){
    if(circle||p.Y<Px(13))return -1;
@@ -179,7 +179,7 @@ partial class Harekaze {
    if(down>=0&&(Math.Abs(start.X-e.X)>Px(5)||Math.Abs(start.Y-e.Y)>Px(5)))handled=true;
    int i=Hit(e.Location);if(i==hover)return;
    hover=i;Cursor=i>=0?Cursors.Hand:Cursors.SizeAll;
-   tip.SetToolTip(this,i<0?"":i==entries.Count?"Add or drop shortcuts here":Title(entries[i])+"   ·   Drag to move, right-click to edit");
+   tip.SetToolTip(this,i<0?"":i==entries.Count?UiStrings.Get("Add or drop shortcuts here"):Title(entries[i])+"   ·   Drag to move, right-click to edit");
    RefreshSkin();
   }
   protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hover=-1;RefreshSkin();}

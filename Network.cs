@@ -173,7 +173,7 @@ partial class Harekaze {
   if(daylight)DayCard(g,new Rectangle(1,1,plot.Width-3,plot.Height-3),SakuraSurface(plot,g,plot.ClientRectangle,110),false);
   else if(glass)Pane(g,new Rectangle(1,1,plot.Width-3,plot.Height-3),panel,true);
   else using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(0,0,plot.Width-1,plot.Height-1),Px(10));
-  if(shownRun==null){TextRenderer.DrawText(g,"Start a test or select a saved run",Font,plot.ClientRectangle,muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return;}
+  if(shownRun==null){TextRenderer.DrawText(g,UiStrings.Get("Start a test or select a saved run"),Font,plot.ClientRectangle,muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return;}
   int top=Math.Max(10,shownRun.Remote.Concat(shownRun.Local).DefaultIfEmpty(0).Max());
   int left=Px(88),w=plot.Width-left-Px(10),height=plot.Height-Px(24);
   TextRenderer.DrawText(g,top+" ms",Font,new Point(4,2),muted);TextRenderer.DrawText(g,"0 ms",Font,new Point(4,height),muted);

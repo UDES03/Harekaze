@@ -13,7 +13,7 @@ public class Preferences {
  public int CloseAction,Accent,Seconds=2,Opacity=94;
  public bool Light,Aero,Black,Compact,AutoBattery,AutoOverlay,PixelShift;
  public void Validate(){
-  if(Language!="zh-CN")Language="en-AU";
+  if(Language!="zh-CN"&&Language!="ja-JP")Language="en-AU";
   if(StandardFields<1||StandardFields>1023)StandardFields=127;
   if(CompactFields<1||CompactFields>1023)CompactFields=7;
   if(WallFn<1||WallFn>11)WallFn=11;
@@ -33,7 +33,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.1 RC21";
+ const string DisplayVersion="1.1 RC22";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -59,6 +59,7 @@ partial class Harekaze {
    var old=ReadPrefs();
    if(old.Accent!=2||!old.Aero||!old.AutoBattery||old.Seconds!=2||old.Opacity!=94)throw new Exception("Legacy preferences");
    if(old.StandardFields!=127||old.CompactFields!=7||old.DockFn!=9)throw new Exception("Overlay migration");
+   old.Language="ja-JP";WritePrefs(old);if(ReadPrefs().Language!="ja-JP")throw new Exception("Japanese preference");
    old.Language="zh-CN";old.PixelShift=true;old.StandardFields=520;old.CompactFields=8;old.DockMod=1;old.DockFn=3;
    old.CloseAction=1;WritePrefs(old);WritePrefs(new Preferences());
    File.WriteAllText(ConfigPath,"<damaged");
@@ -171,7 +172,7 @@ partial class Harekaze {
      if(dialog.minimise.Checked)File.WriteAllText(pref,"enabled");else File.Delete(pref);
      toTray.Checked=dialog.minimise.Checked;
     }
-   }catch(Exception e){MessageBox.Show(this,e.Message,"Could not save preferences");return;}
+   }catch(Exception e){MessageBox.Show(this,e.Message,UiStrings.Get("Could not save preferences"));return;}
    bool changed=prefs.DockFn!=value.DockFn||prefs.DockMod!=value.DockMod||prefs.OverlayFn!=value.OverlayFn||
     prefs.OverlayMod!=value.OverlayMod||prefs.CornerFn!=value.CornerFn||prefs.CornerMod!=value.CornerMod;
    bool languageChanged=prefs.Language!=value.Language;
@@ -322,7 +323,7 @@ partial class Harekaze {
    Toggle(login,"Start in tray at Windows sign-in",246,111,initialLogin=!a.testing&&LoginEnabled());
    Toggle(minimise,"Minimise to the system tray",246,161,a.toTray.Checked);
    Field(closingChoice,"When closing",223,new[]{"Ask every time","Minimise to tray","Exit Harekaze"},p.CloseAction);
-   Field(language,"Language",282,new[]{"English","简体中文 (Beta)"},p.Language=="zh-CN"?1:0);
+   Field(language,"Language",282,new[]{"English","简体中文","日本語"},p.Language=="zh-CN"?1:p.Language=="ja-JP"?2:0);
    building=1;
    TextAt("Appearance",246,40,340,true);
    for(int j=0;j<4;j++){
@@ -431,7 +432,7 @@ partial class Harekaze {
    var settings=Value();var style=new OverlayStyle(settings);
    int mask=settings.Compact?settings.CompactFields:settings.StandardFields;var size=Hud.Measure(mask,settings.Compact);
    bool demo=app.pins.Count==0;
-   var labels=demo?new[]{"Mouse","Keyboard","Headset"}:app.pins.Select(app.PinName).ToArray();
+   var labels=demo?new[]{UiStrings.Get("Mouse"),UiStrings.Get("Keyboard"),UiStrings.Get("Headset")}:app.pins.Select(app.PinName).ToArray();
    var levels=demo?new[]{68,100,42}:app.pins.Select(k=>app.devices.ContainsKey(k)?app.devices[k].Level:-1).ToArray();
    var widths=Strip.MeasureLabels(labels);
    var stripSize=new Size(widths.Sum(),Px(26));
@@ -514,12 +515,12 @@ partial class Harekaze {
    }
    appearance.SelectedIndex=start;SelectTone(chosen);
   }
-  public void ChineseShots(){
-   if(Value().Language!="zh-CN")throw new Exception("Language picker");
+  public void LocalizedShots(string locale){
+   if(Value().Language!=locale)throw new Exception("Language picker");
    for(int i=0;i<pages.Length;i++){
     navigation[i].PerformClick();
     using(var shot=new Bitmap(Width,Height)){
-     DrawToBitmap(shot,new Rectangle(Point.Empty,shot.Size));shot.Save("test-data/zh-settings-"+i+".png");
+     DrawToBitmap(shot,new Rectangle(Point.Empty,shot.Size));shot.Save("test-data/"+locale+"-settings-"+i+".png");
     }
    }
    language.SelectedIndex=0;
@@ -582,26 +583,30 @@ partial class Harekaze {
     if(p.Black!=(i==1)||p.Aero!=(i==2)||p.Light!=(i==3)||p.Accent!=app.prefs.Accent)throw new Exception("Appearance selection");
    }
   }
-  public Preferences Value(){return new Preferences{Language=language.SelectedIndex==1?"zh-CN":"en-AU",DockMod=mods[0].SelectedIndex,OverlayMod=mods[1].SelectedIndex,CornerMod=mods[2].SelectedIndex,DockFn=functions[0].SelectedIndex+1,OverlayFn=functions[1].SelectedIndex+1,CornerFn=functions[2].SelectedIndex+1,WallFn=functions[3].SelectedIndex+1,DragModifier=dragKey.SelectedIndex,StandardFields=standardFields,CompactFields=compactFields,CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,PixelShift=pixelShift.Checked,AutoOverlay=automatic.Checked};}
+  public Preferences Value(){return new Preferences{Language=language.SelectedIndex==1?"zh-CN":language.SelectedIndex==2?"ja-JP":"en-AU",DockMod=mods[0].SelectedIndex,OverlayMod=mods[1].SelectedIndex,CornerMod=mods[2].SelectedIndex,DockFn=functions[0].SelectedIndex+1,OverlayFn=functions[1].SelectedIndex+1,CornerFn=functions[2].SelectedIndex+1,WallFn=functions[3].SelectedIndex+1,DragModifier=dragKey.SelectedIndex,StandardFields=standardFields,CompactFields=compactFields,CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,PixelShift=pixelShift.Checked,AutoOverlay=automatic.Checked};}
  }
- void TestChinese(){
+ void TestLanguages(){
+  UiStrings.CheckCatalog();
+  foreach(var locale in new[]{"zh-CN","ja-JP"})TestLanguage(locale);
+ }
+ void TestLanguage(string locale){
   var saved=prefs;
   try{
    Switch(true,true);
-   SetPreferences(new Preferences{Language="zh-CN",Aero=true});
+   SetPreferences(new Preferences{Language=locale,Aero=true});
    points.Add(Sensors.Read());System.Threading.Thread.Sleep(130);points.Add(Sensors.Read());RefreshDisplay();
-   if(UiStrings.Get("Devices")!="设备"||grid.Columns[0].HeaderText!="游戏或文件夹")throw new Exception("Chinese navigation");
-   using(var dialog=new OptionsWindow(this)){dialog.Show(this);dialog.ChineseShots();}
+   if(UiStrings.Get("Devices")!=(locale=="zh-CN"?"设备":"デバイス")||grid.Columns[0].HeaderText!=UiStrings.Get("Game or folder"))throw new Exception("Chinese navigation");
+   using(var dialog=new OptionsWindow(this)){dialog.Show(this);dialog.LocalizedShots(locale);}
    foreach(string page in new[]{"Overview","Storage","Connection","Devices"}){
-    if(page=="Storage")Switch(false,true);
-    if(page=="Connection")OpenHealth();
+    if(page=="Storage"){Switch(false,true);Render();}
+    if(page=="Connection"){OpenHealth();RenderHealth();}
     if(page=="Devices"){
      devices[Beast]=new Peripheral{Key=Beast,Name="WLmouse Beast X 4K",Level=71,Status="Beast X live"};
      OpenPeripherals();RenderDevices(Beast);
     }
     CheckHeader();
     using(var shot=new Bitmap(Width,Height)){
-     DrawToBitmap(shot,new Rectangle(Point.Empty,shot.Size));shot.Save("test-data/zh-"+page+".png");
+     DrawToBitmap(shot,new Rectangle(Point.Empty,shot.Size));shot.Save("test-data/"+locale+"-"+page+".png");
     }
    }
   }finally{devices.Remove(Beast);Switch(true,true);SetPreferences(saved);}

@@ -95,25 +95,25 @@ partial class Harekaze {
   const string Filter="Harekaze settings (*.harekaze)|*.harekaze";
   public static void Export(Form owner){
    try{
-    using(var d=new SaveFileDialog{Filter=Filter,DefaultExt="harekaze",FileName="Harekaze-"+DateTime.Now.ToString("yyyy-MM-dd-HHmmss")+".harekaze"}){
+    using(var d=new SaveFileDialog{Filter=UiStrings.Get(Filter),DefaultExt="harekaze",FileName="Harekaze-"+DateTime.Now.ToString("yyyy-MM-dd-HHmmss")+".harekaze"}){
      if(d.ShowDialog(owner)!=DialogResult.OK)return;
      if(!d.FileName.EndsWith(".harekaze",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Use the .harekaze extension.");
      Put(d.FileName,Pack(Capture()));
-     MessageBox.Show(owner,"Saved settings backed up.","Harekaze");
+     MessageBox.Show(owner,UiStrings.Get("Saved settings backed up."),"Harekaze");
     }
-   }catch(Exception ex){MessageBox.Show(owner,ex.Message,"Backup failed");}
+   }catch(Exception ex){MessageBox.Show(owner,UiStrings.Get(ex.Message),UiStrings.Get("Backup failed"));}
   }
   public static void Restore(Form owner){
    try{
     if(Queued){File.Delete(Pending);return;}
-    using(var d=new OpenFileDialog{Filter=Filter}){
+    using(var d=new OpenFileDialog{Filter=UiStrings.Get(Filter)}){
      if(Directory.Exists(Folder))d.InitialDirectory=Folder;
      if(d.ShowDialog(owner)!=DialogResult.OK)return;
      var values=Load(d.FileName);
-     if(MessageBox.Show(owner,"Restore "+Path.GetFileName(d.FileName)+" on the next launch?\n\nOnly use your own trusted backups. Dock shortcuts can open programs and websites. Your current settings will be backed up first.\n\nThis closes Settings and discards unsaved edits. Use Menu > Exit and reopen Harekaze to finish.","Restore settings",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+     if(MessageBox.Show(owner,string.Format(UiStrings.Get("Restore {0} on the next launch?\n\nOnly use your own trusted backups. Dock shortcuts can open programs and websites. Your current settings will be backed up first.\n\nThis closes Settings and discards unsaved edits. Use Menu > Exit and reopen Harekaze to finish."),Path.GetFileName(d.FileName)),UiStrings.Get("Restore settings"),MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
      Put(Pending,Pack(values));owner.DialogResult=DialogResult.Cancel;
     }
-   }catch(Exception ex){MessageBox.Show(owner,ex.Message,"Could not queue restore");}
+   }catch(Exception ex){MessageBox.Show(owner,UiStrings.Get(ex.Message),UiStrings.Get("Could not queue restore"));}
   }
   public static void Test(){
    var previous=home;

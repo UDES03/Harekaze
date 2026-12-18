@@ -144,7 +144,7 @@ partial class Harekaze {
    if(policy.SelectedIndex<0||healthMode==policy.SelectedIndex)return;
    healthMode=policy.SelectedIndex;
    if(!test)try{Directory.CreateDirectory(Path.GetDirectoryName(modePath));File.WriteAllText(modePath,healthMode.ToString());}
-   catch(Exception){MessageBox.Show(this,"Could not save connection monitoring mode. This choice applies until restart.");}
+   catch(Exception){MessageBox.Show(this,UiStrings.Get("Could not save connection monitoring mode. This choice applies until restart."));}
    if(!WatchConnection&&!book.Enabled&&!prefs.AutoOverlay&&!DockEnabled)detected="";
    UpdateGameWatch();SyncHealth();
   };
