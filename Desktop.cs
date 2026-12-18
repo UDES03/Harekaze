@@ -116,6 +116,7 @@ partial class Harekaze {
   Disposed+=delegate{tray.Visible=false;tray.Dispose();trayMenu.Dispose();Icon.Dispose();};
  }
  void RestoreWindow(){
+  if(wall!=null)wall.Close();
   if(hiddenInTray)TraceRun("Restored from tray");hiddenInTray=false;Show();WindowState=FormWindowState.Normal;
   tray.Visible=false;if(!testing){Activate();if(running&&!busy)Poll();}
  }

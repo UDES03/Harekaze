@@ -1,5 +1,10 @@
-﻿# Harekaze 1.1 RC9 | 晴風
+﻿# Harekaze 1.1 RC10 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
+
+## Sensor Wall
+Select Sensor Wall on Overview or press F11 for borderless monitoring on the current display. Right-click Sensor Wall to choose a different screen. Click the red corner or press Esc or F11 to return. The wall temporarily resumes paused readings. The dashboard keeps its previous position.
+
+The wall uses the monitoring interval. Windows supplies the processor clock, logical processor activity, memory and I/O. System I/O includes activity beyond physical disks and appears when disk counters are unavailable. Network speeds are for the active adapter. Board power is the NVIDIA GPU reading. CPU package power and temperature replace commit and available memory when Libre Hardware Monitor exposes compatible WMI sensors at entry. No additional driver is installed. Missing readings appear as dashes.
 
 ## Version and keyboard shortcuts
 Open Menu > Settings > About for the release number, Copy version and shortcut reference. Change the sensor refresh interval under Monitoring.
@@ -60,6 +65,11 @@ Close older releases before starting this build. Launching a second copy of 0.9.
 The NVIDIA connection is reused between readings. Failed initialisation and loss of core GPU sensors trigger delayed retries. The tray and overlay keep the chosen sampling rate. Hidden analytics windows skip refreshes and the manual benchmark list is cached until its directory changes.
 
 After a second successful session save, games.xml.bak contains the prior checkpoint. If games.xml becomes unreadable, Harekaze tries the backup with tracking disabled. Review it before enabling tracking again. The next save preserves the damaged original under a timestamped name. If both copies are unreadable, session writes are blocked to protect them.
+
+## Sensor Wall
+Select Sensor Wall on Overview or press F11 for borderless monitoring on the current display. Right-click Sensor Wall to choose a different screen. Click the red corner or press Esc or F11 to return. The wall temporarily resumes paused readings. The dashboard keeps its previous position.
+
+The wall uses the monitoring interval. Windows supplies the processor clock, logical processor activity, memory and I/O. System I/O includes activity beyond physical disks and appears when disk counters are unavailable. Network speeds are for the active adapter. Board power is the NVIDIA GPU reading. CPU package power and temperature replace commit and available memory when Libre Hardware Monitor exposes compatible WMI sensors at entry. No additional driver is installed. Missing readings appear as dashes.
 
 ## Version and keyboard shortcuts
 Open Menu > Settings > About for the release number, Copy version and shortcut reference. Change the sensor refresh interval under Monitoring.

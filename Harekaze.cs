@@ -296,7 +296,7 @@ partial class Harekaze : Form {
      }
      if(app.tiles.Count==0)throw new Exception("Map");
      app.GlassShot("storage-glass");app.TestNavigation();app.TestMonitor();app.TestReliability();app.launcher.Check();
-     File.WriteAllText("test-report.txt","PASS recovery + second launch + backup + settings + analytics + sessions + peripherals + energy + network + monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
+     File.WriteAllText("test-report.txt","PASS recovery + second launch + backup + settings + sensor wall + analytics + sessions + peripherals + energy + network + monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
     }
    }catch(Exception ex){File.WriteAllText("test-report.txt",ex.ToString());Environment.ExitCode=1;}
    return;

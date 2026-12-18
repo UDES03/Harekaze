@@ -19,7 +19,7 @@ public class Preferences {
 partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(172,151,255),Color.FromArgb(93,233,182),Color.FromArgb(255,157,127)};
  static readonly XmlSerializer prefsXml=new XmlSerializer(typeof(Preferences));
- const string DisplayVersion="1.1 RC9";
+ const string DisplayVersion="1.1 RC10";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -273,8 +273,8 @@ partial class Harekaze {
     catch(System.Runtime.InteropServices.ExternalException){copy.Text="Try again";}
    };
    TextAt("Shortcuts",246,183,510,true);
-   string[] actions={"Show or hide dock","Toggle overlay","Next overlay corner","Move companion"};
-   string[] keys={"Ctrl + Alt + F9","Ctrl + Alt + F10","Ctrl + Alt + F11","Shift + drag"};
+   string[] actions={"Show or hide dock","Toggle overlay","Next overlay corner","Move companion","Sensor Wall"};
+   string[] keys={"Ctrl + Alt + F9","Ctrl + Alt + F10","Ctrl + Alt + F11","Shift + drag","F11"};
    for(int i=0;i<keys.Length;i++){TextAt(actions[i],246,240+43*i,270);TextAt(keys[i],555,240+43*i,210);}
    building=-1;
    var cancel=new SoftButton{DialogResult=DialogResult.Cancel};app.StyleButton(cancel,"Cancel",panel);Place(this,cancel,484,478,118,42);

@@ -10,6 +10,7 @@ using System.Windows.Forms;
 [assembly:DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 partial class Harekaze {
  class Reading {
+  public WallData Extra;
   public string Card="NVIDIA GPU unavailable";
   public double Cpu=-1,Ram=-1,Total=-1,Gpu=-1,Temp=-1,Watts=-1,Limit=-1,Clock=-1,Fan=-1,Vram=-1,Capacity=-1;
   public DateTime Time=DateTime.Now;
@@ -48,9 +49,10 @@ partial class Harekaze {
    }
   }
   public static void Reset(){lastTotal=0;}
-  public static Reading Read(){lock(gate){return ReadLocked();}}
-  static Reading ReadLocked(){
+  public static Reading Read(bool detailed=false){lock(gate){return ReadLocked(detailed);}}
+  static Reading ReadLocked(bool detailed){
    var r=new Reading();
+   if(detailed)r.Extra=new WallData();
    ulong i,k,u;
    if(GetSystemTimes(out i,out k,out u)){
     ulong t=k+u;
@@ -58,7 +60,7 @@ partial class Harekaze {
     lastIdle=i;lastTotal=t;
    }
    Memory m=new Memory{size=(uint)Marshal.SizeOf(typeof(Memory))};
-   if(GlobalMemoryStatusEx(ref m)){r.Total=m.total/1073741824d;r.Ram=(m.total-m.free)/1073741824d;}
+   if(GlobalMemoryStatusEx(ref m)){if(detailed)r.Extra.Commit=(m.page-m.pageFree)/1073741824d;r.Total=m.total/1073741824d;r.Ram=(m.total-m.free)/1073741824d;}
    try{
     if(!connected){
      if(DateTime.UtcNow<retry)return r;
@@ -71,7 +73,7 @@ partial class Harekaze {
     if(model!=null)r.Card=model;
     var d=device;Usage usage;Video v;uint n;
     int util=nvmlDeviceGetUtilizationRates(d,out usage);
-    if(util==0)r.Gpu=usage.gpu;
+    if(util==0){r.Gpu=usage.gpu;if(detailed)r.Extra.Controller=usage.memory;}
     int temp=nvmlDeviceGetTemperature(d,0,out n);
     if(temp==0)r.Temp=n;
     int memory=nvmlDeviceGetMemoryInfo(d,out v);
@@ -79,6 +81,7 @@ partial class Harekaze {
     if(nvmlDeviceGetPowerUsage(d,out n)==0)r.Watts=n/1000d;
     if(nvmlDeviceGetPowerManagementLimit(d,out n)==0)r.Limit=n/1000d;
     if(nvmlDeviceGetClockInfo(d,0,out n)==0)r.Clock=n;
+    if(detailed&&nvmlDeviceGetClockInfo(d,2,out n)==0)r.Extra.MemoryClock=n;
     if(nvmlDeviceGetFanSpeed(d,out n)==0)r.Fan=n;
     if(util!=0&&temp!=0&&memory!=0)Disconnect();
    }catch(DllNotFoundException){Disconnect();}catch(EntryPointNotFoundException){Disconnect();}catch(BadImageFormatException){Disconnect();}
@@ -102,7 +105,7 @@ partial class Harekaze {
 
   Place(this,monitor,28,86,1064,537,right|AnchorStyles.Bottom|AnchorStyles.Left);
   Place(monitor,pause,958,197,91,32,right);Place(monitor,reset,847,197,104,32,right);
-  SetupOverview();
+  SetupOverview();SetupWall();
   Paint+=delegate(object sender,PaintEventArgs e){PaintSakura(e.Graphics,0,0);};
   monitor.VisibleChanged+=delegate{Invalidate();};
   monitor.Resize+=delegate{ClearSakura();if(daylight)Invalidate();};
@@ -131,7 +134,7 @@ partial class Harekaze {
   if(!show&&!test&&!started){started=true;if(history.Count==0)Run();else ReadSpace();}
  }
  bool NeedsSensors(){
-  return playing.Count>0||recording||(running&&(hud.Visible||(!hiddenInTray&&Visible&&WindowState!=FormWindowState.Minimized)));
+  return playing.Count>0||recording||(running&&(wall!=null||hud.Visible||(!hiddenInTray&&Visible&&WindowState!=FormWindowState.Minimized)));
  }
  void SyncSensors(){
   if(IsDisposed||Disposing)return;
@@ -149,7 +152,12 @@ partial class Harekaze {
   if(busy||!NeedsSensors())return;
   busy=true;int id=generation;
   try{
-   var r=await Task.Run(()=>Sensors.Read());
+   var target=wall;
+   var r=await Task.Run(()=>{
+    var sample=Sensors.Read(target!=null);
+    if(target!=null)target.sampler.Sample(sample.Extra);
+    return sample;
+   });
    if(!IsDisposed)foreach(var session in playing.Values)session.Sample(r.Gpu,r.Temp,r.Watts,gameClock.ElapsedMilliseconds);
    if(!IsDisposed&&running&&id==generation){if(recording)AddEnergy(r);points.Add(r);while(points.Count>1&&(r.Time-points[0].Time).TotalSeconds>120)points.RemoveAt(0);RefreshDisplay();}
   }finally{busy=false;}
@@ -193,7 +201,7 @@ partial class Harekaze {
    if(!glass)using(var chartFill=new SolidBrush(daylight?Color.FromArgb(177,panel):prefs.Black?Color.FromArgb(12,13,16):Color.FromArgb(16,30,48)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
    double span=points.Count==0?10:Math.Min(120,Math.Max(10,Math.Ceiling((r.Time-points[0].Time).TotalSeconds/10)*10));
    label(running?"Utilisation":"Utilisation · Paused",16,198,med,textInk);
-   if(detected!="")TextRenderer.DrawText(g,detected,small,new Rectangle(Px(209),Px(201),Px(w-645),Px(26)),muted,TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+   if(detected!="")TextRenderer.DrawText(g,detected,small,new Rectangle(Px(209),Px(201),Px(w-780),Px(26)),muted,TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
    label("●  CPU",w-418,201,small,mint);label("●  GPU",w-330,201,small,gold);
    for(int j=0;j<=4;j++){
     int y=top+(low-top)*j/4;g.DrawLine(line,58,y,w-16,y);label((100-25*j)+"%",7,y-10,small,muted);
@@ -237,7 +245,7 @@ partial class Harekaze {
   System.IO.File.WriteAllText("test-data/sensors.txt",processor+" "+r.Card+" "+r.Cpu+" "+r.Total+" "+r.Gpu+" "+r.Temp+" "+r.Watts+" "+r.Limit+" "+r.Fan);
   if(r.Cpu<0||r.Cpu>100||r.Total<=0)throw new Exception("Windows sensors");
   using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/hardware.png");}
-  TestAero();TestSettings();TestOverlay();TestTray();TestFrames();
+  TestWall();TestAero();TestSettings();TestOverlay();TestTray();TestFrames();
   pause.PerformClick();if(running||timer.Enabled)throw new Exception("Pause");
   reset.PerformClick();if(points.Count!=0)throw new Exception("Reset");
   if(monitor.GetChildAtPoint(new Point(pause.Left+2,pause.Top+2))!=pause||monitor.GetChildAtPoint(new Point(reset.Left+2,reset.Top+2))!=reset)throw new Exception("Chart actions");

@@ -145,6 +145,7 @@ partial class Harekaze {
   RefreshDisplay();
  }
  void RefreshDisplay(){
+  if(wall!=null&&!wall.IsDisposed)wall.UpdateReadings();
   if(monitor.Visible&&WindowState!=FormWindowState.Minimized)monitor.Invalidate();
   if(hud.IsDisposed)return;
   hud.Sample=points.LastOrDefault();hud.ActiveSample=running;if(hud.Visible)hud.Invalidate();
@@ -152,6 +153,7 @@ partial class Harekaze {
   if(overlayButton.Text!=t){StyleButton(overlayButton,t,hud.Visible?mint:panel);overlayButton.AccessibleName=hud.Visible?"Overlay on":"Overlay off";}
  }
  protected override bool ProcessCmdKey(ref Message msg,Keys keyData){
+  if(keyData==Keys.F11&&monitor.Visible){OpenWall(Screen.FromControl(this).Bounds);return true;}
   if(!showBound&&keyData==(Keys.Control|Keys.Alt|Keys.F10)){ToggleOverlay();return true;}
   if(!moveBound&&keyData==(Keys.Control|Keys.Alt|Keys.F11)){corner=(corner+1)%4;PositionHud(true);return true;}
   return base.ProcessCmdKey(ref msg,keyData);
@@ -164,7 +166,7 @@ partial class Harekaze {
    if(m.WParam.ToInt32()==MoveKey){corner=(corner+1)%4;PositionHud(true);return;}
   }
   if((m.Msg==0x7e||(m.Msg==0x1a&&m.WParam.ToInt64()==47))&&!testing&&!IsDisposed&&IsHandleCreated){
-   BeginInvoke((Action)delegate{if(IsDisposed||Disposing)return;if(hud.Visible)PositionHud(false);if(launcher!=null)launcher.DisplayChanged();});
+   BeginInvoke((Action)delegate{if(IsDisposed||Disposing)return;if(wall!=null)wall.Bounds=Screen.FromRectangle(wall.Bounds).Bounds;if(hud.Visible)PositionHud(false);if(launcher!=null)launcher.DisplayChanged();});
   }
   base.WndProc(ref m);
  }

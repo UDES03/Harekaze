@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.10
+
+- Open Sensor Wall from Overview or press F11. Right-click the button to select a monitor.
+- View CPU and GPU history, logical processor activity, 16 sensor tiles and compact trends in landscape or portrait.
+- Press Esc or F11 or click the red corner to return to the dashboard.
+
 ## v1.1.0-rc.9
 
 - Move the version and keyboard shortcuts to Settings > About. Add Copy version.
