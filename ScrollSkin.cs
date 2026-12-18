@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 partial class Harekaze {
  // The original control keeps its scrolling range, keyboard handling and mouse wheel.
- // Grid rails live inside the native bars. Non-client bars use sibling rails.
+ // Sibling rails cover the reserved strips. Clip native grid bars so SetScrollInfo cannot flash through.
  sealed class ScrollSkin:NativeWindow {
   [StructLayout(LayoutKind.Sequential)]
   struct Info {public uint size,mask; public int min,max,page,pos,track;}
@@ -24,7 +24,8 @@ partial class Harekaze {
    horizontal=new Rail(this,false);
    foreach(Control part in new Control[]{vertical,horizontal,corner}){
     var rail=part as Rail;
-    var parent=rail!=null&&rail.Bar!=null?rail.Bar:c.Parent;
+    var parent=c.Parent;
+    if(rail!=null&&rail.Bar!=null)rail.Bar.Region=new Region(Rectangle.Empty);
     parent.Controls.Add(part);part.BringToFront();
    }
    c.LocationChanged+=Changed;c.SizeChanged+=Changed;c.VisibleChanged+=Changed;
@@ -33,7 +34,7 @@ partial class Harekaze {
    if(table!=null){
     table.Scroll+=delegate{Sync();};table.RowsAdded+=delegate{Sync();};table.RowsRemoved+=delegate{Sync();};
     foreach(var bar in table.Controls.OfType<ScrollBar>()){
-     bar.VisibleChanged+=Changed;bar.SizeChanged+=Changed;bar.ValueChanged+=Changed;
+     bar.LocationChanged+=Changed;bar.VisibleChanged+=Changed;bar.SizeChanged+=Changed;bar.ValueChanged+=Changed;
     }
    }
    if(c.IsHandleCreated)Attach();
@@ -59,7 +60,7 @@ partial class Harekaze {
    }
   }
   public static void Check(Control c,bool verticalAxis=true){
-   var parents=c is DataGridView?c.Controls.OfType<ScrollBar>().Cast<Control>():new[]{c.Parent};
+   var parents=new[]{c.Parent};
    var rail=parents.SelectMany(p=>p.Controls.OfType<Rail>()).Single(r=>r.Vertical==verticalAxis&&r.Target==c);
    rail.Exercise();
   }
@@ -73,6 +74,17 @@ partial class Harekaze {
     if(vertical.Visible||horizontal.Visible){m.Result=IntPtr.Zero;return;}
    }
    base.WndProc(ref m);
+   // WM_PRINT ignores native window regions. Composite the themed strips last.
+   if(table!=null&&m.Msg==0x317&&m.WParam!=IntPtr.Zero){
+    using(var g=Graphics.FromHdc(m.WParam)){
+     foreach(var rail in new[]{vertical,horizontal})if(rail.Visible){
+      var state=g.Save();
+      g.TranslateTransform(rail.Left-table.Left,rail.Top-table.Top);
+      g.SetClip(rail.ClientRectangle,CombineMode.Intersect);
+      rail.DrawRail(g);g.Restore(state);
+     }
+    }
+   }
    switch(m.Msg){
     case 15:case 0x85:case 0x114:case 0x115:case 0x20a:case 0x20e:case 0x101:case 0x202:Sync();break;
    }
@@ -98,7 +110,7 @@ partial class Harekaze {
    if(table!=null){
     ScrollBar bar=rail.Bar;
     if(bar==null||!bar.Visible){rail.Visible=false;return;}
-    rect=bar.ClientRectangle;
+    rect=bar.Bounds;
     if(v){
      page=Math.Max(1,table.DisplayedRowCount(false));
      max=Math.Max(0,table.Rows.Count-page);
@@ -117,8 +129,15 @@ partial class Harekaze {
     page=Math.Max(1,info.page);max=Math.Max(0,info.max-info.min-page+1);pos=info.pos-info.min;
    }
    if(rect.Width<1||rect.Height<1){rail.Visible=false;return;}
-   if(table==null)rect.Offset(owner.Location);
-   rail.Bounds=rect;rail.Range(pos,max,page);rail.Visible=true;
+   rect.Offset(owner.Location);
+   if(table!=null&&rail.Bounds!=rect){
+    using(var path=Curve(table.ClientRectangle,Px(7))){
+     var region=new Region(path);
+     region.Translate(table.Left-rect.Left,table.Top-rect.Top);
+     rail.Region=region;
+    }
+   }
+   rail.Bounds=rect;rail.Range(pos,max,page);if(!rail.Visible){rail.BringToFront();rail.Visible=true;}
   }
   void Move(bool v,int value){
    if(!owner.IsHandleCreated)return;
@@ -146,7 +165,7 @@ partial class Harekaze {
    public Rail(ScrollSkin parent,bool v){
     skin=parent;Vertical=v;
     if(parent.table!=null)Bar=parent.table.Controls.OfType<ScrollBar>().FirstOrDefault(b=>v?b is VScrollBar:b is HScrollBar);
-    Visible=false;TabStop=false;DoubleBuffered=true;ResizeRedraw=true;
+    Visible=false;TabStop=false;DoubleBuffered=true;ResizeRedraw=true;SetStyle(ControlStyles.Opaque,true);
     SetStyle(ControlStyles.Selectable,false);
     AccessibleRole=AccessibleRole.ScrollBar;
    }
@@ -157,6 +176,7 @@ partial class Harekaze {
    public Control Target{get{return skin.owner;}}
    public void Exercise(){
     skin.Sync();
+    if(Bar!=null&&(Bounds!=new Rectangle(Target.Left+Bar.Left,Target.Top+Bar.Top,Bar.Width,Bar.Height)||Bar.Region==null||Bar.Region.IsVisible(1,1)))throw new Exception("Grid scroll strip");
     if(pos>0){skin.Move(Vertical,0);skin.Sync();}
     if(!Visible||max<=0||Parent.GetChildAtPoint(new Point(Left+Width/2,Top+Height/2),GetChildAtPointSkip.Invisible)!=this)
      throw new Exception("Scroll hit target "+Target.GetType().Name+" "+Bounds+" "+max);
@@ -165,6 +185,13 @@ partial class Harekaze {
     OnMouseUp(new MouseEventArgs(MouseButtons.Left,1,Width-2,Height-2,0));
     skin.Sync();
     if(pos<=0)throw new Exception("Scroll drag "+Target.GetType().Name+" "+max+"/"+page);
+    if(Bar!=null){
+     for(int i=0;i<16;i++)skin.Move(Vertical,i%2==0?0:max);
+     using(var shot=new Bitmap(Target.Width,Target.Height)){
+      Target.DrawToBitmap(shot,Target.ClientRectangle);
+      if(shot.GetPixel(Bar.Left+Width/2,Bar.Top+Height/2).GetBrightness()>.93f&&!daylight)throw new Exception("Native scroll paint");
+     }
+    }
     skin.Move(Vertical,0);skin.Sync();
     if(pos!=0)throw new Exception("Scroll reset "+Target.GetType().Name);
    }
@@ -197,11 +224,16 @@ partial class Harekaze {
     }
    }
    protected override void OnPaint(PaintEventArgs e){
-    var g=e.Graphics;g.Clear(Tint(panel,bg,45));g.SmoothingMode=SmoothingMode.AntiAlias;
+    DrawRail(e.Graphics);
+   }
+   public void DrawRail(Graphics g){
+    using(var track=new SolidBrush(Tint(panel,bg,45)))g.FillRectangle(track,ClientRectangle);
+    g.SmoothingMode=SmoothingMode.AntiAlias;
     if(max<=0)return;
     int cross=Vertical?Width:Height;
     int thickness=Math.Min(cross-2,Px(hot||Capture?9:6));
     if(thickness<2)return;
+    if((cross-thickness)%2!=0)thickness++;
     int inset=(cross-thickness)/2;
     var r=Vertical?new Rectangle(inset,Offset,thickness,ThumbSize):new Rectangle(Offset,inset,ThumbSize,thickness);
     using(var fill=new SolidBrush(hot||Capture?mint:Tint(panel,mint,daylight?62:54)))Card(g,fill,r,thickness/2);

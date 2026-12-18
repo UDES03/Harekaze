@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.24
+
+- Choose a ping destination in Connection. Save an IPv4 address or use one of three presets.
+- Keep samples for different destinations separate and show the address on history row hover.
+- Clip native grid scrollbars, centre the themed thumb and tighten Overlay spacing.
+- Redraw Sensor Wall navigation, fullscreen and restore controls for each appearance.
+
 ## v1.1.0-rc.23
 
 - Remove manual GPU comparisons, frame tests and route tests. Activity keeps automatic session data and GPU energy estimates.

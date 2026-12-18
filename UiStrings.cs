@@ -10,6 +10,10 @@ partial class Harekaze {
    Chinese.Add(key,zh);Japanese.Add(key,ja);
   }
   static UiStrings(){
+   Add("Ping target","检测目标","Ping 送信先");
+   Add("Some servers ignore ping.","部分服务器不会响应 Ping。","Ping に応答しないサーバーもあります。");
+   Add("Enter a valid IPv4 destination.","请输入有效的 IPv4 目标地址。","有効な IPv4 アドレスを入力してください。");
+   Add("Could not save ping target.","无法保存检测目标。","送信先を保存できませんでした。");
    Add("Router and internet latency vary","路由器和外网延迟均有波动","ルーターと外部の遅延がともに不安定です");
    Add("Router stable · Internet replies missing","路由器稳定，外网有请求未响应","ルーターは安定・外部から一部応答なし");
    Add("Router stable · Internet latency varies","路由器稳定，外网延迟波动","ルーターは安定・外部への遅延が不安定です");
@@ -440,7 +444,7 @@ partial class Harekaze {
    if(english.StartsWith("of ")&&english.EndsWith(" GiB"))return (jp?"合計 ":"共 ")+english.Substring(3);
    if(english.StartsWith("Version "))return (jp?"バージョン ":"版本 ")+english.Substring(8);
    if(english.Contains(" GiB free")||english.Contains(" free   /   "))return english.Replace(" free",(jp?" 空き":" 可用")).Replace(" used",(jp?" 使用":" 已用")).Replace("Low space",(jp?"空き容量不足":"空间不足"));
-   if(english.EndsWith("1.1.1.1")&&english.Contains("    ·    "))return Get(english.Substring(0,english.LastIndexOf("    ·    ",StringComparison.Ordinal)))+"    ·    1.1.1.1";
+   // Connection translates the verdict before appending the chosen address.
    if(english.EndsWith(" missed"))return english.Replace("Jitter ",(jp?"ジッター ":"抖动 ")).Replace(" missed",(jp?" 応答なし":" 未响应"));
    if(english.StartsWith("Hide dock    ")||english.StartsWith("Resume dock    "))return english.Replace("Hide dock",(jp?"ドックを隠す":"隐藏快捷栏")).Replace("Resume dock",(jp?"ドックを再開":"恢复快捷栏"));
    return english;

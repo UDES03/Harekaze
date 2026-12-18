@@ -23,7 +23,45 @@ partial class Harekaze {
  readonly List<RouteRun> windows=new List<RouteRun>();
  static readonly Lazy<XmlSerializer> healthXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(List<RouteRun>)));
  static XmlSerializer healthXml {get{return healthXmlCache.Value;}}
- static readonly IPAddress publicTarget=IPAddress.Parse("1.1.1.1");
+ static readonly IPAddress defaultTarget=IPAddress.Parse("1.1.1.1");
+ IPAddress publicTarget=defaultTarget;
+ string targetPath{get{return Path.Combine(RunsDir,"Health","target.txt");}}
+ static bool ParseTarget(string raw,out IPAddress address){
+  address=null;
+  if(!IPAddress.TryParse(raw,out address)||address.AddressFamily!=AddressFamily.InterNetwork||address.ToString()!=raw)return false;
+  byte first=address.GetAddressBytes()[0];
+  return first>0&&first<224&&!IPAddress.IsLoopback(address);
+ }
+ void PickTarget(){
+  using(var form=new DialogFrame{Text=UiStrings.Get("Ping target"),ClientSize=new Size(Px(416),Px(204)),StartPosition=FormStartPosition.CenterParent,BackColor=bg,ForeColor=textInk,Font=Font,MaximizeBox=false,MinimizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog}){
+   var input=new TextBox{Text=publicTarget.ToString(),MaxLength=15,BackColor=panel,ForeColor=textInk};
+   Place(form,input,20,20,376,32);
+   int x=20;
+   foreach(string ip in new[]{"1.1.1.1","8.8.8.8","9.9.9.9"}){
+    string choice=ip;
+    var b=new SoftButton();StyleButton(b,choice,panel);Place(form,b,x,62,120,36);x+=128;
+    b.Click+=delegate{input.Text=choice;};
+   }
+   var note=new UiLabel{Text="Some servers ignore ping.",ForeColor=muted};
+   Place(form,note,20,106,376,28);
+   var ok=new SoftButton();StyleButton(ok,"Save",mint);Place(form,ok,276,146,120,39);
+   var cancel=new SoftButton{DialogResult=DialogResult.Cancel};StyleButton(cancel,"Cancel",panel);Place(form,cancel,144,146,120,39);
+   form.AcceptButton=ok;form.CancelButton=cancel;
+   ok.Click+=delegate{
+    IPAddress next;
+    if(!ParseTarget(input.Text.Trim(),out next)){note.Text="Enter a valid IPv4 destination.";input.Focus();return;}
+    if(!testing)try{Directory.CreateDirectory(Path.GetDirectoryName(targetPath));File.WriteAllText(targetPath,next.ToString());}
+    catch(Exception){note.Text="Could not save ping target.";return;}
+    ChangeTarget(next);form.Close();
+   };
+   form.ShowDialog(this);
+  }
+ }
+ void ChangeTarget(IPAddress next){
+  if(next.Equals(publicTarget))return;
+  epoch++;FinishWindow();lastLink=null;publicTarget=next;
+  SyncHealth();UpdateOverview();
+ }
  string healthPath{get{return Path.Combine(RunsDir,"Health","recent.xml");}}
  string modePath{get{return Path.Combine(RunsDir,"Health","mode.txt");}}
  int healthMode,epoch;
@@ -66,6 +104,8 @@ partial class Harekaze {
   policy.Items.AddRange(new[]{"Games + this tab","Always","Off"});policy.AccessibleName="Connection monitoring";
   Place(health,policy,778,6,228,33);
   Place(health,statusLine,0,52,1015,28);statusLine.ForeColor=textInk;statusLine.AutoEllipsis=true;
+  var targetButton=new SoftButton();StyleButton(targetButton,"Ping target",panel);Place(health,targetButton,846,49,160,32);
+  targetButton.Click+=delegate{PickTarget();};
   var titles=new UiLabel[4];
   for(int i=0;i<4;i++){
    titles[i]=new UiLabel{Text=new[]{"Internet ping","Jitter","No reply","Router ping"}[i],ForeColor=muted};
@@ -109,7 +149,7 @@ partial class Harekaze {
   FitPage(health,delegate(int w,int h,bool wide){
    int gap=Px(14);
    policy.Left=w-policy.Width;modeLabel.Left=policy.Left-gap-modeLabel.Width;
-   statusLine.Width=w;
+   targetButton.Left=w-targetButton.Width;statusLine.Width=targetButton.Left-gap;
    int columns=wide?2:4;
    int cardWidth=wide?Math.Min(Px(620),w*37/100):w;
    int top=Px(84),label=Px(27);
@@ -130,6 +170,8 @@ partial class Harekaze {
    checks.SetBounds(0,tableY,w,Math.Max(Px(64),h-tableY));
   });
   if(!test){
+   try{IPAddress saved;if(File.Exists(targetPath)&&ParseTarget(File.ReadAllText(targetPath).Trim(),out saved))publicTarget=saved;}
+   catch(IOException){}catch(UnauthorizedAccessException){}
    try{int n;if(File.Exists(modePath)&&int.TryParse(File.ReadAllText(modePath),out n)&&n>=0&&n<=2)healthMode=n;}
    catch(Exception){healthMode=2;}
    Shown+=delegate{
@@ -183,10 +225,10 @@ partial class Harekaze {
   public long Down,Up,Time=Stopwatch.GetTimestamp();
  }
  [DllImport("iphlpapi.dll")]static extern int GetBestInterface(uint target,out uint index);
- static LinkSnapshot Link(){
+ static LinkSnapshot Link(IPAddress target=null){
   var result=new LinkSnapshot();
   try{
-   uint index;if(GetBestInterface(BitConverter.ToUInt32(publicTarget.GetAddressBytes(),0),out index)!=0)return result;
+   uint index;if(GetBestInterface(BitConverter.ToUInt32((target??defaultTarget).GetAddressBytes(),0),out index)!=0)return result;
    foreach(var nic in NetworkInterface.GetAllNetworkInterfaces()){
     if(nic.OperationalStatus!=OperationalStatus.Up||!nic.Supports(NetworkInterfaceComponent.IPv4))continue;
     var props=nic.GetIPProperties();var ipv4=props.GetIPv4Properties();if(ipv4==null||ipv4.Index!=index)continue;
@@ -207,16 +249,16 @@ partial class Harekaze {
  }
  async void Measure(){
   if(busyPing||!pulse.Enabled||testing||healthClosing)return;
-  int id=epoch;busyPing=true;
+  int id=epoch;var destination=publicTarget;busyPing=true;
   try{
-   var link=await Task.Run(()=>Link());
+   var link=await Task.Run(()=>Link(destination));
    if(id!=epoch||healthClosing||IsDisposed)return;
-   var pair=await Task.WhenAll(PingOne(publicTarget),PingOne(link.Router));
+   var pair=await Task.WhenAll(PingOne(destination),PingOne(link.Router));
    if(id!=epoch||healthClosing||IsDisposed)return;
    if(!ShouldCheck)return;
    if(currentWindow!=null&&(lastLink==null||lastLink.Id!=link.Id||!Equals(lastLink.Router,link.Router)||
       (link.Time-lastLink.Time)/(double)Stopwatch.Frequency>10))FinishWindow();
-   if(currentWindow==null)currentWindow=new RouteRun{Started=DateTime.Now,Game=detected==""?"Desktop":detected,Address="1.1.1.1",Route=link.Kind};
+   if(currentWindow==null)currentWindow=new RouteRun{Started=DateTime.Now,Game=detected==""?"Desktop":detected,Address=destination.ToString(),Route=link.Kind};
    currentWindow.Remote.Add(pair[0]);if(link.Router!=null)currentWindow.Local.Add(pair[1]);
    linkLine.Text=LinkText(lastLink,link);lastLink=link;
    if(health.Visible)RenderHealth();
@@ -254,7 +296,7 @@ partial class Harekaze {
   meters[0].Text=data.Count==0?"—":Ms(data.Last());
   meters[1].Text=Ms(Jitter(data));meters[2].Text=NoReply(data);
   meters[3].Text=r.Local.Count==0?"—":Ms(r.Local.Last());
-  statusLine.Text=healthMode==2?"Off":Verdict(data,r.Local)+"    ·    1.1.1.1";
+  statusLine.Text=healthMode==2?"Off":UiStrings.Get(Verdict(data,r.Local))+"    ·    "+publicTarget;
   if(currentWindow==null)linkLine.Text=healthMode==2?"":"Checking the active network adapter…";
   timeline.Invalidate();
  }
@@ -272,10 +314,17 @@ partial class Harekaze {
  }
  void FillChecks(){
   checks.Rows.Clear();
-  foreach(var r in windows)checks.Rows.Add(r.Started.ToString(UiStrings.DatePattern),r.Game,r.Remote.Count,Ms(Percentile(r.Remote,.5)),Ms(Percentile(r.Remote,.95)),Ms(Jitter(r.Remote)),NoReply(r.Remote),Ms(Percentile(r.Local,.95)));
+  foreach(var r in windows){int index=checks.Rows.Add(r.Started.ToString(UiStrings.DatePattern),r.Game,r.Remote.Count,Ms(Percentile(r.Remote,.5)),Ms(Percentile(r.Remote,.95)),Ms(Jitter(r.Remote)),NoReply(r.Remote),Ms(Percentile(r.Local,.95)));
+   foreach(DataGridViewCell cell in checks.Rows[index].Cells)cell.ToolTipText=r.Address??"";
+  }
   checks.ClearSelection();
  }
  void TestHealth(){
+  IPAddress ip;
+  if(ParseTarget("127.0.0.1",out ip)||ParseTarget("224.1.1.1",out ip)||ParseTarget("1.2",out ip)||ParseTarget("::1",out ip)||!ParseTarget("8.8.8.8",out ip))throw new Exception("Ping destination");
+  ChangeTarget(ip);RenderHealth();
+  if(!statusLine.Text.Contains("8.8.8.8"))throw new Exception("Target change");
+  ChangeTarget(defaultTarget);
   var smooth=new List<int>{1,2,1,1,2};
   var spikes=new List<int>{14,90,12,75,11};
   if(Verdict(spikes,smooth)!="Router stable · Internet latency varies"||Verdict(spikes,spikes)!="Router and internet latency vary"||

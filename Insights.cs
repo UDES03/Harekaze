@@ -70,10 +70,10 @@ partial class Harekaze {
   if(healthMode==2)Summary(1,"Monitoring off");
   else if(r!=null&&r.Remote.Count>0){
    int last=r.Remote.Last();
-   Summary(1,last<0?(last==-2?"Probe error":"No reply from 1.1.1.1"):Ms(last)+"   ·   Jitter "+Ms(Jitter(r.Remote))+"   ·   "+NoReply(r.Remote)+" missed",last<0||Jitter(r.Remote)>10);
-  }else if(windows.Count>0){
+   Summary(1,last<0?(last==-2?"Probe error":UiStrings.Get("No reply from 1.1.1.1").Replace("1.1.1.1",publicTarget.ToString())):Ms(last)+"   ·   Jitter "+Ms(Jitter(r.Remote))+"   ·   "+NoReply(r.Remote)+" missed",last<0||Jitter(r.Remote)>10);
+  }else if(windows.Count>0&&windows[0].Address==publicTarget.ToString()){
    var prior=windows[0];Summary(1,"Last "+prior.Started.ToString(UiStrings.DatePattern)+"   ·   Median "+Ms(Percentile(prior.Remote,.5)));
-  }else Summary(1,pulse.Enabled?"Checking 1.1.1.1":"Ready for games");
+  }else Summary(1,pulse.Enabled?UiStrings.Get("Checking 1.1.1.1").Replace("1.1.1.1",publicTarget.ToString()):"Ready for games");
   var liveDevices=devices.Values.Where(x=>x.Level>=0).OrderBy(x=>x.Level).ToList();
   if(liveDevices.Count==0)Summary(2,deviceTimer.Enabled?(scanning?"Checking batteries":"No live batteries"):"Open to check batteries");
   else{

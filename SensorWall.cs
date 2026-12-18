@@ -180,20 +180,34 @@ partial class Harekaze {
    protected override void OnPaint(PaintEventArgs e){
     var g=e.Graphics;g.Clear(bg);g.SmoothingMode=SmoothingMode.AntiAlias;
     bool hot=hover||Focused&&ShowFocusCues;
-    Color ink=hot?mint:textInk;
     var area=new Rectangle(1,1,Width-3,Height-3);
-    using(var b=new SolidBrush(panel))Card(g,b,area,Width/4);
-    HighlightFace(g,Width/4);g.ScaleTransform(Width/40f,Height/40f);
-    using(var pen=new Pen(ink,2.1f)){
+    int radius=daylight?Width/3:Width/5;
+    if(glass)GlassFace(g,area,mint,true,hot);
+    else if(daylight)DayCard(g,area,false,false,radius);
+    else using(var fill=new SolidBrush(panel))Card(g,fill,area,radius);
+    HighlightFace(g,radius);
+    g.ScaleTransform(Width/40f,Height/40f);
+    if(daylight){
+     var saved=g.Save();
+     g.TranslateTransform(32,8);
+     using(var pink=new SolidBrush(Color.FromArgb(231,100,150))){
+      for(int i=0;i<5;i++){g.FillEllipse(pink,-1.45f,-5,2.9f,4.5f);g.RotateTransform(72);}
+     }
+     g.FillEllipse(Brushes.White,-1,-1,2,2);
+     g.Restore(saved);
+     g.TranslateTransform(2,4);g.ScaleTransform(.86f,.86f);
+    }
+    using(var pen=new Pen(glass&&hot?bg:hot?textInk:mint,daylight?2.6f:2.2f)){
      pen.StartCap=pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;
      if(IsBack){
-      g.DrawLines(pen,new[]{new Point(17,11),new Point(10,18),new Point(17,25)});
-      g.DrawLine(pen,10,18,23,18);g.DrawArc(pen,16,18,14,14,270,90);g.DrawLine(pen,30,25,30,29);
+      g.DrawLines(pen,new[]{new Point(18,11),new Point(9,20),new Point(18,29)});
+      g.DrawLine(pen,10,20,30,20);
      }else{
       g.TranslateTransform(20,20);
       for(int i=0;i<4;i++){
-       int a=Inward?4:10,b=Inward?10:4;
+       int a=Inward?4:10,b=Inward?11:3;
        g.DrawLines(pen,new[]{new Point(a,-b),new Point(a,-a),new Point(b,-a)});
+       g.DrawLine(pen,Inward?5:9,Inward?-5:-9,Inward?11:4,Inward?-11:-4);
        g.RotateTransform(90);
       }
      }
