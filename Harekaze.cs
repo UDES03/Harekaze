@@ -18,7 +18,8 @@ public class Snapshot {
 }
 partial class Harekaze : Form {
  static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Harekaze","Storage");
- static XmlSerializer xml=new XmlSerializer(typeof(Snapshot));
+ static readonly Lazy<XmlSerializer> xmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Snapshot)));
+ static XmlSerializer xml {get{return xmlCache.Value;}}
  static Color bg=Color.FromArgb(12,21,35), panel=Color.FromArgb(23,39,60), mint=Color.FromArgb(65,222,245);
  Label status=new UiLabel(), drives=new UiLabel();
  Button scan=new SoftButton();
@@ -175,6 +176,11 @@ partial class Harekaze : Form {
   grid.SelectionChanged+=delegate{SelectRow();};
   filter.SelectedIndexChanged+=delegate{Render();};baseline.SelectedIndexChanged+=delegate{Render();};
   scan.Click+=delegate{Run();};folders.Click+=delegate{Manage();};SetupMonitor(test);SetupDesktop();
+  if(!test)Switch(true,true);
+ }
+ protected override void OnShown(EventArgs e){
+  if(!testing&&Opacity>0)Refresh();
+  base.OnShown(e);
  }
  void Manage(){
   using(var dialog=new FolderBrowserDialog{Description="Add a local folder, or select an existing custom folder to stop tracking it.",ShowNewFolderButton=false}){

@@ -49,7 +49,8 @@ partial class Harekaze {
  int watchGeneration;
  string sessionNotice="";
  string bookPath{get{return Path.Combine(home,"Sessions","games.xml");}}
- static readonly XmlSerializer bookXml=new XmlSerializer(typeof(SessionBook));
+ static readonly Lazy<XmlSerializer> bookXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(SessionBook)));
+ static XmlSerializer bookXml {get{return bookXmlCache.Value;}}
  Form journal;
  DataGridView gameRows;
  Label sessionInfo,sessionHint;
@@ -104,8 +105,7 @@ partial class Harekaze {
   sessionMenu.Click+=delegate{RestoreWindow();OpenJournal();};
   sessionTimer.Tick+=delegate{DetectGames();};
   if(!testing){
-   LoadBook();
-   Shown+=delegate{UpdateGameWatch();};
+   Shown+=delegate{LoadBook();UpdateGameWatch();};
    FormClosed+=delegate{closingSession=true;sessionTimer.Stop();if(book.Enabled)AdvanceGames(new HashSet<string>(),gameClock.ElapsedMilliseconds,"App closed");};
   }
   Disposed+=delegate{sessionTimer.Dispose();};

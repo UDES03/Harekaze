@@ -216,6 +216,26 @@ partial class Harekaze {
   }
   g.Restore(state);
  }
+ sealed class UiCheck:CheckBox {
+  public UiCheck(){DoubleBuffered=true;AutoSize=false;Cursor=Cursors.Hand;}
+  protected override void OnPaint(PaintEventArgs e){
+   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+   int d=Px(14),x=Px(1),y=(Height-d)/2;
+   Color ink=Enabled?textInk:Tint(bg,textInk,55);
+   Color tone=Enabled?mint:ink;
+   using(var path=Curve(new Rectangle(x,y,d,d),Px(3)))
+   using(var fill=new SolidBrush(Checked?tone:panel))
+   using(var rim=new Pen(Checked?Color.Transparent:Tint(ink,panel,40),Math.Max(1f,scale))){
+    g.FillPath(fill,path);g.DrawPath(rim,path);
+   }
+   if(Checked)using(var pen=new Pen(daylight?Color.White:bg,1.8f*scale)){
+    pen.LineJoin=LineJoin.Round;pen.StartCap=pen.EndCap=LineCap.Round;
+    g.DrawLines(pen,new[]{new Point(x+Px(3),y+Px(7)),new Point(x+Px(6),y+Px(10)),new Point(x+Px(11),y+Px(4))});
+   }
+   DrawCaption(g,Text,new Rectangle(Px(22),0,Width-Px(22),Height),ink,ContentAlignment.MiddleLeft);
+   if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,ClientRectangle,ink,bg);
+  }
+ }
  sealed class UiLabel:Label {
   protected override void OnPaint(PaintEventArgs e){
    if(BackColor==panel&&(glass||daylight)){

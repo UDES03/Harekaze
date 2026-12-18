@@ -29,6 +29,7 @@ partial class Harekaze {
  readonly ToolStripMenuItem peripheralMenu=new ToolStripMenuItem("Peripherals…");
  const string Beast="VID_36A7&PID_A887";
  Panel peripheralWindow;
+ Action arrangeDevices;
  DataGridView deviceList;
  Label help,batteryLog;
  Button readScreen;
@@ -42,7 +43,8 @@ partial class Harekaze {
  }
  string deviceFolder {get{return Path.Combine(home,"Peripherals");}}
  string samplesFile {get{return Path.Combine(deviceFolder,"history.xml");}}
- static readonly XmlSerializer batteryXml=new XmlSerializer(typeof(List<BatterySample>));
+ static readonly Lazy<XmlSerializer> batteryXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(List<BatterySample>)));
+ static XmlSerializer batteryXml {get{return batteryXmlCache.Value;}}
  readonly Dictionary<string,string> names=new Dictionary<string,string>();
  int threshold=15;
  bool hideEmpty=true;
@@ -89,14 +91,15 @@ partial class Harekaze {
   if(peripheralWindow!=null&&!peripheralWindow.IsDisposed){
    peripheralWindow.Show();if(!deviceTimer.Enabled)EnableBattery();else ScanDevices();RenderDevices(SelectedKey());return;
   }
-  var f=peripheralWindow=new Panel{BackColor=bg,ForeColor=textInk,AutoScroll=true};
-  Place(this,f,4,79,1112,638,AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom);
+  var f=peripheralWindow=new Panel{BackColor=bg,ForeColor=textInk,AutoScroll=false};
+  f.Bounds=new Rectangle(Px(4),Px(79),ClientSize.Width-Px(8),ClientSize.Height-Px(82));
+  f.Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom;Controls.Add(f);
   Place(f,new UiLabel{Text="Devices",Font=new Font("Segoe UI Semibold",19)},22,17,300,45);
   var refresh=new SoftButton();StyleButton(refresh,"Refresh",panel);Place(f,refresh,870,20,136,38);
   scanNote=new UiLabel{Text=lastCheck,ForeColor=muted,TextAlign=ContentAlignment.MiddleRight};
   Place(f,scanNote,322,20,253,38);
   refresh.Click+=delegate{ScanDevices(true);};
-  var hide=new CheckBox{Text="Hide empty Omni channels",Checked=hideEmpty};Place(f,hide,593,20,270,38);
+  var hide=new UiCheck{Text="Hide empty Omni channels",Checked=hideEmpty};Place(f,hide,593,20,270,38);
   hide.CheckedChanged+=delegate{hideEmpty=hide.Checked;SavePreferences();RenderDevices(SelectedKey());};
   deviceList=new DataGridView{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false};
   deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);
@@ -129,17 +132,35 @@ partial class Harekaze {
   bool extra=false;
   var manualField=manual.Parent.Parent;
   manualField.Visible=add.Visible=readScreen.Visible=false;
+  Action arrange=null;
   advanced.Click+=delegate{
    extra=!extra;manualField.Visible=add.Visible=readScreen.Visible=extra;
    advanced.Text=extra?"Hide troubleshooting":"Troubleshooting";
    help.Text=extra?instructions:"";
-   if(extra)f.ScrollControlIntoView(readScreen);
+   arrange();
   };
   Place(f,new UiLabel{Text="Low battery",ForeColor=muted},24,462,110,30);
   var limit=new NumericUpDown{Minimum=0,Maximum=100,Value=threshold,BackColor=panel,ForeColor=textInk};
   Place(f,limit,140,460,80,34);limit.ValueChanged+=delegate{threshold=(int)limit.Value;warned.Clear();SavePreferences();deviceList.Invalidate();UpdateStrip();};
   Place(f,new UiLabel{Text="%     0 disables alerts",ForeColor=muted},231,462,610,32);
-  AddPinControls(f);
+  var clear=AddPinControls(f);
+  var footer=f.Controls.Cast<Control>().Where(c=>c.Top>=Px(368)).Select(c=>new{Item=c,Y=c.Top-Px(368)}).ToArray();
+  arrange=delegate{
+   int w=f.ClientSize.Width-Px(48),h=f.ClientSize.Height;
+   if(w<Px(400)||h<Px(300))return;
+   f.SuspendLayout();
+   int right=Px(24)+w;
+   refresh.Left=right-refresh.Width;hide.Left=refresh.Left-Px(12)-hide.Width;
+   scanNote.Left=hide.Left-Px(16)-scanNote.Width;clear.Left=right-clear.Width;
+   int rowsHeight=deviceList.ColumnHeadersHeight+Math.Max(4,deviceList.RowCount)*deviceList.RowTemplate.Height+Px(2);
+   int y=Math.Min(deviceList.Top+rowsHeight+Px(10),Math.Max(Px(180),h-Px(extra?255:184)));
+   deviceList.Width=batteryLog.Width=help.Width=w;
+   deviceList.Height=y-Px(10)-deviceList.Top;
+   foreach(var entry in footer)entry.Item.Top=y+entry.Y;
+   f.ResumeLayout(false);
+  };
+  arrangeDevices=arrange;
+  f.ClientSizeChanged+=delegate{arrange();};arrange();
   if(!testing){if(!deviceTimer.Enabled)EnableBattery();else ScanDevices();RenderDevices(null);}
  }
  void LoadSamples(){
@@ -324,6 +345,7 @@ partial class Harekaze {
    deviceList.Rows[i].Tag=d.Key;deviceList.Rows[i].Cells[0].ToolTipText=d.Count+" HID interfaces";
    if(d.Key==select)deviceList.CurrentCell=deviceList.Rows[i].Cells[0];
   }
+  if(arrangeDevices!=null)arrangeDevices();
   UpdateLog();
  }
  [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();

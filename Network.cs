@@ -18,7 +18,8 @@ public class RouteRun {
 }
 partial class Harekaze {
  static Color amber=Color.FromArgb(255,184,103);
- static readonly XmlSerializer runXml=new XmlSerializer(typeof(RouteRun));
+ static readonly Lazy<XmlSerializer> runXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(RouteRun)));
+ static XmlSerializer runXml {get{return runXmlCache.Value;}}
  string RunsDir {get{return Path.Combine(home,"Network");}}
  Panel network=new Panel();
  Button netButton=new SoftButton(),probe=new SoftButton();
@@ -42,6 +43,11 @@ partial class Harekaze {
  }
  void SetupNetwork(){
   Place(this,netButton,485,13,123,52);
+  netButton.Click+=delegate{OpenHealth();};
+  network.Visible=false;
+ }
+ void BuildNetworkWindow(){
+  network.Visible=true;
   networkWindow=new DialogFrame{Text="Harekaze   /   Network tests",Font=Font,BackColor=bg,ForeColor=textInk,
    StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(1056),Px(656)),MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedSingle};
   AddOwnedForm(networkWindow);
@@ -49,7 +55,7 @@ partial class Harekaze {
   networkWindow.FormClosing+=delegate(object sender,FormClosingEventArgs e){
    if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;stopRequested=true;networkWindow.Hide();}
   };
-  netButton.Click+=delegate{OpenHealth();};
+
   NetField(game,"Game / region",0,195,"General","Genshin Asia","Delta Force CN","Apex Sydney","War Thunder","Star Rail Asia");
   NetField(destination,"Ping target",205,208,"In-game readings","1.1.1.1","8.8.8.8");
   NetField(route,"Active connection",423,172,"Direct","Mudfish","UU","VeryKuai","SoftEther");
@@ -93,6 +99,7 @@ partial class Harekaze {
  }
  DialogFrame networkWindow;
  void OpenNetwork(){
+  if(networkWindow==null)BuildNetworkWindow();
   if(!networkWindow.Visible){
    if(testing){networkWindow.StartPosition=FormStartPosition.Manual;networkWindow.Location=new Point(-30000,-30000);networkWindow.ShowInTaskbar=false;}
    networkWindow.Show(this);

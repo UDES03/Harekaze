@@ -10,7 +10,7 @@ partial class Harekaze {
  const long GiB=1073741824L;
  readonly Timer capacityTimer=new Timer{Interval=300000};
  readonly Timer schedule=new Timer{Interval=60000};
- readonly CheckBox daily=new CheckBox{Text="Daily folder scan",Cursor=Cursors.Hand};
+ readonly CheckBox daily=new UiCheck{Text="Daily folder scan",Cursor=Cursors.Hand};
  readonly Label growth=new UiLabel{AutoEllipsis=true};
  readonly Panel overview=new Panel();
  readonly SummaryButton[] summary=new SummaryButton[3];

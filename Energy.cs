@@ -29,7 +29,8 @@ partial class Harekaze {
  TextBox workload,profile;
  NumericUpDown fps;
  DataGridView sessions;
- static XmlSerializer energyXml=new XmlSerializer(typeof(PowerSession));
+ static readonly Lazy<XmlSerializer> energyXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(PowerSession)));
+ static XmlSerializer energyXml {get{return energyXmlCache.Value;}}
  string SessionDir {get{return Path.Combine(home,"Power");}}
  void OpenEnergy(){
   if(energy!=null&&!energy.IsDisposed){energy.Show();energy.WindowState=FormWindowState.Normal;energy.Activate();return;}

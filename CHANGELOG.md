@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.13
+
+- Fit Connection and Devices to the current window, including when opening Devices after resizing.
+- Use a single rounded edge for Sakura previews and overlays. Rosewood replaces Coral in Sakura Light, with pink secondary readings.
+- Match checkbox text and check marks to the selected theme.
+- Paint Overview before starting sensor sampling. Defer XML readers, session history and the Network Tests window.
+
 ## v1.1.0-rc.12
 
 - Show the overlay and battery strip together on a contrasting preview canvas in all four styles.

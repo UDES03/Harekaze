@@ -21,7 +21,8 @@ partial class Harekaze {
  readonly StatCard[] meters=new StatCard[4];
  readonly DataGridView checks=new DataGridView();
  readonly List<RouteRun> windows=new List<RouteRun>();
- static readonly XmlSerializer healthXml=new XmlSerializer(typeof(List<RouteRun>));
+ static readonly Lazy<XmlSerializer> healthXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(List<RouteRun>)));
+ static XmlSerializer healthXml {get{return healthXmlCache.Value;}}
  static readonly IPAddress publicTarget=IPAddress.Parse("1.1.1.1");
  string healthPath{get{return Path.Combine(RunsDir,"Health","recent.xml");}}
  string modePath{get{return Path.Combine(RunsDir,"Health","mode.txt");}}
@@ -38,12 +39,15 @@ partial class Harekaze {
   Place(this,health,28,86,1064,616,AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Bottom|AnchorStyles.Right);
   health.Visible=false;
   Place(health,new UiLabel{Text="Connection health",Font=new Font("Segoe UI Semibold",19)},0,0,362,49);
-  Place(health,new UiLabel{Text="Monitor",ForeColor=muted,TextAlign=ContentAlignment.MiddleRight},648,6,116,33);
+  var modeLabel=new UiLabel{Text="Monitor",ForeColor=muted,TextAlign=ContentAlignment.MiddleRight};
+  Place(health,modeLabel,648,6,116,33);
   policy.Items.AddRange(new[]{"Games + this tab","Always","Off"});policy.AccessibleName="Connection monitoring";
   Place(health,policy,778,6,228,33);
   Place(health,statusLine,0,52,1015,28);statusLine.ForeColor=textInk;statusLine.AutoEllipsis=true;
+  var titles=new UiLabel[4];
   for(int i=0;i<4;i++){
-   Place(health,new UiLabel{Text=new[]{"Internet ping","Jitter","No reply","Router ping"}[i],ForeColor=muted},i*255,98,229,25);
+   titles[i]=new UiLabel{Text=new[]{"Internet ping","Jitter","No reply","Router ping"}[i],ForeColor=muted};
+   Place(health,titles[i],i*255,98,229,25);
    meters[i]=new StatCard{Font=new Font("Segoe UI Semibold",18),BackColor=panel};
    Place(health,meters[i],i*255,124,241,56);
   }
@@ -79,13 +83,34 @@ partial class Harekaze {
    col.FillWeight=title=="Activity"?190:title=="Started"?136:93;
   }
   checks.CellPainting+=PaintGlassTable;
-  Place(health,checks,0,458,1006,147,AnchorStyles.Top|AnchorStyles.Bottom|AnchorStyles.Left);
+  Place(health,checks,0,458,1006,147);
+  Action arrange=delegate{
+   int w=health.ClientSize.Width,h=health.ClientSize.Height,gap=Px(14);
+   if(w<Px(400)||h<Px(300))return;
+   health.SuspendLayout();
+   policy.Left=w-policy.Width;modeLabel.Left=policy.Left-gap-modeLabel.Width;
+   statusLine.Width=legend.Width=timeline.Width=linkLine.Width=summaryLine.Width=w;
+   for(int j=0;j<4;j++){
+    int left=j*(w+gap)/4,right=(j+1)*(w+gap)/4-gap;
+    titles[j].Left=meters[j].Left=left;
+    titles[j].Width=meters[j].Width=right-left;
+   }
+   timeline.Height=Math.Max(Px(85),Px(144)+(h-Px(616))*2/5);
+   linkLine.Top=timeline.Bottom+Px(13);summaryLine.Top=linkLine.Bottom+Px(12);
+   int y=summaryLine.Bottom+Px(2);
+   checks.SetBounds(0,y,w,Math.Max(Px(62),h-y-Px(5)));
+   health.ResumeLayout(false);
+  };
+  health.ClientSizeChanged+=delegate{arrange();};arrange();
   if(!test){
    try{int n;if(File.Exists(modePath)&&int.TryParse(File.ReadAllText(modePath),out n)&&n>=0&&n<=2)healthMode=n;}
    catch(Exception){healthMode=2;}
+   Shown+=delegate{
    try{if(File.Exists(healthPath))using(var f=File.OpenRead(healthPath))
     windows.AddRange(((List<RouteRun>)healthXml.Deserialize(f)).Where(r=>r!=null&&r.Remote!=null&&r.Local!=null&&r.Remote.Count>0&&r.Remote.Count<=Samples).Take(20));}
    catch(Exception){TraceRun("Connection history unavailable");}
+   FillChecks();UpdateOverview();
+   };
   }
   policy.SelectedIndex=healthMode;
   policy.SelectedIndexChanged+=delegate{
@@ -227,6 +252,12 @@ partial class Harekaze {
   RenderHealth();
   if(windows.Count!=20||!statusLine.Text.Contains("varies"))throw new Exception("Connection history");
   GlassShot("connection-glass");
+  var saved=Size;
+  foreach(var size in new[]{MinimumSize,new Size(Px(1420),Px(850)),saved}){
+   Size=size;
+   if(checks.Right!=health.ClientSize.Width||meters[3].Right!=checks.Right||policy.Right!=checks.Right||timeline.Right!=checks.Right||checks.Bottom>health.ClientSize.Height)throw new Exception("Connection resize");
+   if(size.Width>saved.Width)GlassShot("wide-connection-glass");
+  }
   if(!Verdict(new List<int>{-2,-2},new List<int>()).Contains("errors")||!Verdict(new List<int>{-1,-1},new List<int>()).Contains("filtered"))throw new Exception("Probe failures");
   currentWindow=null;health.Visible=false;
   if(ShouldCheck)throw new Exception("Idle probing");

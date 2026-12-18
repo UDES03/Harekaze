@@ -121,7 +121,7 @@ partial class Harekaze {
   VisibleChanged+=delegate{SyncSensors();};Resize+=delegate{SyncSensors();};hud.VisibleChanged+=delegate{SyncSensors();};
   Disposed+=delegate{running=false;timer.Dispose();};
   SetupOverlay(test);
-  if(!test)Shown+=delegate{Switch(true,false);};
+  if(!test)Shown+=delegate{if(hardwareActive)Sampling(true);};
  }
  void Switch(bool show,bool test){
   HidePeripherals();

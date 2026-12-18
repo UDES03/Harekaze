@@ -19,7 +19,7 @@ partial class Harekaze {
   Hide();
  }
  class CloseChoice:DialogFrame {
-  public CheckBox remember=new CheckBox{Text="Don't ask again"};
+  public CheckBox remember=new UiCheck{Text="Don't ask again"};
   public CloseChoice(Harekaze app){
    Text="Harekaze";BackColor=bg;ForeColor=textInk;Font=app.Font;
    ClientSize=new Size(Px(470),Px(207));StartPosition=FormStartPosition.CenterParent;

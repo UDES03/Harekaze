@@ -17,15 +17,16 @@ partial class Harekaze {
    else if(LoginEnabled())key.DeleteValue("Harekaze",false);
   }
  }
- static void DayCard(Graphics g,Rectangle r,bool backdrop=false,bool flower=true,int radius=12){
+ static void DayCard(Graphics g,Rectangle r,bool backdrop=false,bool flower=true,int radius=12,bool edgeToEdge=false){
   if(r.Width<4||r.Height<4)return;
   var state=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
-  using(var path=Curve(r,radius))
+  using(var path=Curve(r,edgeToEdge?0:radius))
   using(var wash=new LinearGradientBrush(r,Color.FromArgb(255,244,246),Color.FromArgb(241,252,255),26f))
   using(var border=new Pen(Color.FromArgb(193,214,227))){
    wash.InterpolationColors=new ColorBlend{Positions=new[]{0f,.36f,1f},Colors=new[]{Color.FromArgb(255,239,243),Color.White,Color.FromArgb(212,239,255)}};
    if(backdrop)using(var veil=new LinearGradientBrush(r,Color.FromArgb(175,255,255,255),Color.FromArgb(55,255,255,255),0f))g.FillPath(veil,path);
-   else g.FillPath(wash,path);g.DrawPath(border,path);
+   else g.FillPath(wash,path);
+   if(!edgeToEdge)g.DrawPath(border,path);
    if(flower&&r.Width>=62&&r.Height>=32)using(var blossom=new SolidBrush(Color.FromArgb(142,231,112,157))){
     float petal=Math.Min(1.45f,Math.Min(r.Width/155f,r.Height/66f));
     g.TranslateTransform(r.Right-19*petal,r.Top+18*petal);g.ScaleTransform(petal,petal);

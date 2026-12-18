@@ -47,13 +47,14 @@ partial class Harekaze {
   }
   SavePins();RenderDevices(key);
  }
- void AddPinControls(Panel f){
+ Button AddPinControls(Panel f){
   Place(f,new UiLabel{Text="Tray gap (px)",ForeColor=muted},449,415,115,29);
   var gap=new NumericUpDown{Minimum=0,Maximum=900,Value=trayGap,BackColor=panel,ForeColor=textInk};
   Place(f,gap,566,412,94,34);
   gap.ValueChanged+=delegate{trayGap=(int)gap.Value;SavePins();UpdateStrip();};
   var clear=new SoftButton();StyleButton(clear,"Clear pins",panel);Place(f,clear,868,405,138,39);
   clear.Click+=delegate{pins.Clear();SavePins();RenderDevices(SelectedKey());};
+  return clear;
  }
  string PinName(string key){
   Peripheral d;
@@ -178,6 +179,16 @@ partial class Harekaze {
    if(peripheralWindow.GetChildAtPoint(new Point(x,y),GetChildAtPointSkip.Invisible)!=clear)throw new Exception("Blocked Clear pins");
   using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/fixed.png");}
   GlassShot("peripherals-glass");
+  var original=Size;
+  var extra=peripheralWindow.Controls.OfType<Button>().Single(b=>b.Text=="Troubleshooting");
+  foreach(var size in new[]{MinimumSize,new Size(Px(1420),Px(850)),original}){
+   Size=size;
+   if(deviceList.Right!=clear.Right||peripheralWindow.ClientSize.Width-deviceList.Right!=Px(24)||batteryLog.Top<=deviceList.Bottom)throw new Exception("Devices resize");
+   if(size.Width>original.Width)GlassShot("wide-devices-glass");
+   extra.PerformClick();
+   if(!readScreen.Visible||readScreen.Bottom>peripheralWindow.Height||deviceList.Bottom>batteryLog.Top)throw new Exception("Device tools resize");
+   extra.PerformClick();
+  }
   clear.PerformClick();LoadPins();if(pins.Count!=0)throw new Exception("Clear pins");
   SetPreferences(new Preferences());
   using(var strip=new Strip()){

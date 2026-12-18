@@ -39,7 +39,7 @@ partial class Harekaze {
    using(var small=new Font("Segoe UI",Px(11),FontStyle.Bold,GraphicsUnit.Pixel))
    using(var brush=new SolidBrush(mint)){
     Action<string,int,int,Color> text=(t,x,y,c)=>OverlayText(g,style,t,f,new Rectangle(Px(x),Px(y),size.Width-Px(x),Px(20)),c,TextFormatFlags.NoPadding);
-    if(!style.Glass)g.FillRectangle(brush,0,0,Px(3),size.Height);
+    if(!style.Glass&&!style.Light)g.FillRectangle(brush,0,0,Px(3),size.Height);
     OverlayText(g,style,"H A R E K A Z E",small,new Rectangle(Px(14),Px(5),Px(155),Px(18)),mint,TextFormatFlags.NoPadding);
     string state=!ActiveSample?"PAUSED":Sample==null?"WAITING":"";
     if(state!="")OverlayText(g,style,state,small,new Rectangle(Px(180),Px(5),Px(128),Px(16)),ActiveSample?mint:amber,TextFormatFlags.Right);
