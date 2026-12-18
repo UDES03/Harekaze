@@ -19,7 +19,7 @@ partial class Harekaze {
  readonly Timer pulse=new Timer{Interval=2000};
  readonly Label statusLine=new UiLabel(),linkLine=new UiLabel(),summaryLine=new UiLabel();
  readonly StatCard[] meters=new StatCard[4];
- readonly DataGridView checks=new DataGridView();
+ readonly DataGridView checks=new SakuraGrid();
  readonly List<RouteRun> windows=new List<RouteRun>();
  static readonly Lazy<XmlSerializer> healthXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(List<RouteRun>)));
  static XmlSerializer healthXml {get{return healthXmlCache.Value;}}
@@ -58,7 +58,7 @@ partial class Harekaze {
  void SetupHealth(bool test){
 
 
-  Controls.Add(health);
+  health.Paint+=PaintPage;Controls.Add(health);
   health.Visible=false;
   Place(health,new UiLabel{Text="Connection health",Font=new Font("Segoe UI Semibold",19)},0,0,362,49);
   var modeLabel=new UiLabel{Text="Monitor",ForeColor=muted,TextAlign=ContentAlignment.MiddleRight};
@@ -76,7 +76,7 @@ partial class Harekaze {
   var legend=new Surface{AccessibleName="Internet, router, timeout, error"};
   Place(health,legend,0,197,1006,26);
   string[] series={"Internet","Router","Timeout","Error"};
-  legend.Paint+=delegate(object sender,PaintEventArgs e){
+  legend.Paint+=PaintPage;legend.Paint+=delegate(object sender,PaintEventArgs e){
    var colors=new[]{mint,amber,Color.Salmon,Color.Gray};
    for(int i=0;i<series.Length;i++){
     int x=Px(107*i);
@@ -87,7 +87,7 @@ partial class Harekaze {
   Place(health,timeline,0,227,1006,144);timeline.Paint+=delegate(object sender,PaintEventArgs e){
    if(currentWindow!=null&&currentWindow.Remote.Count>0)PaintLatency(e.Graphics,timeline,currentWindow);
    else{
-    e.Graphics.Clear(panel);
+    e.Graphics.Clear(panel);SakuraSurface(timeline,e.Graphics,timeline.ClientRectangle,170);
     TextRenderer.DrawText(e.Graphics,healthMode==2?"Monitoring is off":"Waiting for the first probe",Font,timeline.ClientRectangle,muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
    }
   };

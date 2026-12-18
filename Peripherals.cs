@@ -92,7 +92,7 @@ partial class Harekaze {
    peripheralWindow.Show();if(!deviceTimer.Enabled)EnableBattery();else ScanDevices();RenderDevices(SelectedKey());return;
   }
   var f=peripheralWindow=new Panel{BackColor=bg,ForeColor=textInk,AutoScroll=false};
-  Controls.Add(f);
+  f.Paint+=PaintPage;Controls.Add(f);
   Place(f,new UiLabel{Text="Devices",Font=new Font("Segoe UI Semibold",19)},0,0,300,49);
   var refresh=new SoftButton();StyleButton(refresh,"Refresh",panel);Place(f,refresh,870,20,136,38);
   scanNote=new UiLabel{Text=lastCheck,ForeColor=muted,TextAlign=ContentAlignment.MiddleRight};
@@ -100,7 +100,7 @@ partial class Harekaze {
   refresh.Click+=delegate{ScanDevices(true);};
   var hide=new UiCheck{Text="Hide empty Omni channels",Checked=hideEmpty};Place(f,hide,593,20,270,38);
   hide.CheckedChanged+=delegate{hideEmpty=hide.Checked;SavePreferences();RenderDevices(SelectedKey());};
-  deviceList=new DataGridView{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false};
+  deviceList=new SakuraGrid{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false};
   deviceList.Name="DevicesTable";deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,16);deviceList.DefaultCellStyle.SelectionForeColor=textInk;
   deviceList.ColumnHeadersDefaultCellStyle.BackColor=panel;deviceList.ColumnHeadersDefaultCellStyle.ForeColor=mint;
   deviceList.ColumnHeadersHeight=Px(31);deviceList.RowTemplate.Height=Px(34);

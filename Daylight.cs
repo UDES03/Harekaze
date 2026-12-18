@@ -40,8 +40,9 @@ partial class Harekaze {
   if(sakuraBackdrop!=null){sakuraBackdrop.Dispose();sakuraBackdrop=null;}
  }
  void PaintSakura(Graphics target,int dx,int dy){
-  if(!daylight||!monitor.Visible)return;
-  int top=Px(70),h=monitor.Bottom-top;
+  if(!daylight)return;
+  int top=Px(70),h=ClientSize.Height-(Px(720)-Px(86)-Px(537))-top;
+  if(sakuraBackdrop!=null&&sakuraBackdrop.Height!=h)ClearSakura();
   if(h<=0)return;
   if(sakuraBackdrop==null){
    int w=Math.Min(Px(500),(int)(h*.86));
@@ -66,7 +67,36 @@ partial class Harekaze {
     }
    }
   }
-  target.DrawImageUnscaled(sakuraBackdrop,-dx,top-dy);
+  var dest=new Rectangle(-dx,top-dy,sakuraBackdrop.Width,sakuraBackdrop.Height);
+  var visible=Rectangle.Intersect(dest,Rectangle.Ceiling(target.VisibleClipBounds));
+  if(visible.Width<=0||visible.Height<=0)return;
+  target.DrawImage(sakuraBackdrop,visible,visible.X-dest.X,visible.Y-dest.Y,visible.Width,visible.Height,GraphicsUnit.Pixel);
+  if(!monitor.Visible)using(var wash=new SolidBrush(Color.FromArgb(78,bg)))target.FillRectangle(wash,visible);
+ }
+ // Child controls sample a single window-space portrait, including when scrolled.
+ static bool SakuraSurface(Control c,Graphics g,Rectangle clip,int veil=0){
+  if(!daylight||c.Parent==null)return false;
+  int x=0,y=0;
+  Control host=c;
+  while(host!=null&&!(host is Form)){x+=host.Left;y+=host.Top;host=host.Parent;}
+  var app=host as Harekaze;
+  if(app==null||x+clip.Left>=Px(500)||y+clip.Bottom<=Px(70))return false;
+  var state=g.Save();
+  g.SetClip(clip,CombineMode.Intersect);
+  app.PaintSakura(g,x,y);
+  if(veil>0)using(var wash=new SolidBrush(Color.FromArgb(veil,panel)))g.FillRectangle(wash,clip);
+  g.Restore(state);
+  return true;
+ }
+ sealed class SakuraGrid:DataGridView {
+  public SakuraGrid(){DoubleBuffered=true;}
+  protected override void PaintBackground(Graphics g,Rectangle clip,Rectangle bounds){
+   base.PaintBackground(g,clip,bounds);
+   SakuraSurface(this,g,Rectangle.Intersect(clip,bounds));
+  }
+ }
+ void PaintPage(object sender,PaintEventArgs e){
+  var page=(Control)sender;SakuraSurface(page,e.Graphics,page.ClientRectangle);
  }
  void LightShot(string name){
   var previous=prefs;
@@ -75,7 +105,22 @@ partial class Harekaze {
    SetPreferences(new Preferences{Light=true});
    CheckHeader();
    using(var image=new Bitmap(Width,Height)){
-    DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));if(name=="hardware"){
+    DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));
+    if(name=="hardware"||name=="storage"||name=="connection"||name=="peripherals"||name=="wide-connection"||name=="wide-devices"){
+     if(sakuraBackdrop==null||sakuraBackdrop.Height!=ClientSize.Height-(Px(720)-Px(86)-Px(537))-Px(70))
+      throw new Exception("Sakura backdrop size on "+name);
+     var origin=PointToScreen(Point.Empty);origin.Offset(-Left,-Top);
+     using(var probe=new Bitmap(Px(22),Px(240))){
+      using(var paint=Graphics.FromImage(probe))PaintSakura(paint,0,0);
+      int matches=0;
+      for(int y=Px(120);y<Px(230);y+=3){
+       var pixel=probe.GetPixel(Px(12),y);
+       if(pixel.ToArgb()!=bg.ToArgb()&&pixel.ToArgb()==image.GetPixel(origin.X+Px(12),origin.Y+y).ToArgb())matches++;
+      }
+      if(matches<10)throw new Exception("Sakura position on "+name);
+     }
+    }
+    if(name=="hardware"){
      if(monitor.Bounds!=originalMonitor||overview.Bounds!=originalSummary||sakuraBackdrop==null)throw new Exception("Sakura layout");
      var origin=PointToClient(monitor.PointToScreen(Point.Empty));
      int cell=(monitor.Width-Px(36))/4;

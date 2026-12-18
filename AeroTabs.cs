@@ -39,7 +39,11 @@ partial class Harekaze {
   bool batteryCell=view==deviceList&&e.ColumnIndex==2&&e.RowIndex>=0;
   if(e.RowIndex<0||selected){
    Color tone=Tint(panel,mint,selected?26:6);
-   if(selected&&view==deviceList){using(var fill=new SolidBrush(Tint(panel,mint,16)))e.Graphics.FillRectangle(fill,r);}else if(daylight){
+   if(daylight&&e.RowIndex<0&&view is SakuraGrid){
+    e.Graphics.FillRectangle(Brushes.White,r);
+    SakuraSurface(view,e.Graphics,r);
+    using(var tint=new LinearGradientBrush(r,Color.FromArgb(165,Color.White),Color.FromArgb(165,214,239,255),90f))e.Graphics.FillRectangle(tint,r);
+   }else if(selected&&view==deviceList){using(var fill=new SolidBrush(Tint(panel,mint,16)))e.Graphics.FillRectangle(fill,r);}else if(daylight){
     using(var fill=new LinearGradientBrush(r,selected?Tint(panel,mint,12):Color.White,selected?Tint(panel,mint,22):Color.FromArgb(214,239,255),90f))e.Graphics.FillRectangle(fill,r);
    }else using(var fill=Vertical(r,new[]{0f,.48f,.51f,1f},Tint(tone,Color.White,14),Tint(tone,Color.White,4),tone,Tint(tone,bg,22)))e.Graphics.FillRectangle(fill,r);
    using(var line=new Pen(Color.FromArgb(selected?160:98,mint)))e.Graphics.DrawLine(line,r.Left,r.Bottom-1,r.Right,r.Bottom-1);
@@ -49,7 +53,13 @@ partial class Harekaze {
     TextRenderer.DrawText(e.Graphics,Convert.ToString(e.FormattedValue),e.CellStyle.Font,textArea,daylight?mint:Color.White,TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
     e.Handled=true;return;
    }
-  }else e.PaintBackground(e.ClipBounds,false);
+  }else{
+   e.PaintBackground(e.ClipBounds,false);
+   if(daylight&&view is SakuraGrid){
+    var area=Rectangle.Intersect(e.ClipBounds,Rectangle.Inflate(r,0,-1));
+    if(!area.IsEmpty)SakuraSurface(view,e.Graphics,area,125);
+   }
+  }
   if(batteryCell){
    var key=view.Rows[e.RowIndex].Tag as string;
    Peripheral d;

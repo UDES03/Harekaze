@@ -23,7 +23,7 @@ partial class Harekaze : Form {
  static Color bg=Color.FromArgb(12,21,35), panel=Color.FromArgb(23,39,60), mint=Color.FromArgb(65,222,245);
  Label status=new UiLabel(), drives=new UiLabel();
  Button scan=new SoftButton();
- DataGridView grid=new DataGridView();
+ DataGridView grid=new SakuraGrid();
  static string FormatBytes(long n) {
   return Math.Abs(n)>=1073741824 ? (n/1073741824d).ToString("N2")+" GiB" : (n/1048576d).ToString("N2")+" MiB";
  }
@@ -155,7 +155,7 @@ partial class Harekaze : Form {
   Place(this,new UiLabel{Text="Compare with",ForeColor=muted},702,156,111,28,right);
   Place(this,baseline,814,154,279,29,right);
   Place(this,map,26,198,1068,192,wide);map.Cursor=Cursors.Hand;
-  map.Paint+=PaintMap;grid.CellPainting+=PaintGlassTable;
+  map.Paint+=PaintPage;map.Paint+=PaintMap;grid.CellPainting+=PaintGlassTable;
   map.MouseClick+=(o,a)=>{
    var hit=tiles.FirstOrDefault(t=>t.Value.Contains(a.Location)).Key;
    if(hit!=null)grid.CurrentCell=grid.Rows[rows.IndexOf(hit)].Cells[0];
@@ -218,7 +218,7 @@ partial class Harekaze : Form {
    foreach(var pair in tiles){
     var r=pair.Value;var e=pair.Key;
     var tile=TileColor(index++);
-    if(daylight)DayCard(a.Graphics,r,false,r.Width>Px(130)&&r.Height>Px(56));
+    if(daylight)DayCard(a.Graphics,r,map.Left+r.Left<Px(500),r.Width>Px(130)&&r.Height>Px(56));
     else if(glass)Pane(a.Graphics,r,tile);
     else using(var brush=new SolidBrush(tile))Card(a.Graphics,brush,r,Px(8));
     if(e==selected)using(var pen=new Pen(mint,2))using(var edge=Curve(r,Px(8)))a.Graphics.DrawPath(pen,edge);

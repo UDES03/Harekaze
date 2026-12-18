@@ -1,5 +1,10 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.19
+
+- Keep the Sakura Light mascot in the same position across Overview, Storage, Connection and Devices.
+- Soften the artwork behind data and keep selected rows opaque.
+
 ## v1.1.0-rc.18
 
 - Choose different readings for the one-row Compact and two-row Standard layouts in Settings > Overlay. Poll only the readings needed by active views, recordings and sessions.

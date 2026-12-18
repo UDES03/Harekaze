@@ -111,7 +111,7 @@ partial class Harekaze {
   SetupOverview();SetupWall();
   Paint+=delegate(object sender,PaintEventArgs e){PaintSakura(e.Graphics,0,0);};
   monitor.VisibleChanged+=delegate{Invalidate();};
-  monitor.Resize+=delegate{ClearSakura();if(daylight)Invalidate();};
+  ClientSizeChanged+=delegate{if(daylight&&WindowState!=FormWindowState.Minimized)Invalidate(true);};
   monitor.Disposed+=delegate{ClearSakura();};
   monitor.Paint+=DrawMonitor;
   monitor.Disposed+=delegate{FreeGlass();};

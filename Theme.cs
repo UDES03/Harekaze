@@ -81,7 +81,7 @@ partial class Harekaze {
  class StatCard:Label{
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;g.Clear(bg);g.SmoothingMode=SmoothingMode.AntiAlias;
-   if(daylight)DayCard(g,new Rectangle(1,1,Width-3,Height-3));else if(glass)GlassFace(g,new Rectangle(1,1,Width-3,Height-3),mint,true,false);
+   if(daylight)DayCard(g,new Rectangle(1,1,Width-3,Height-3),SakuraSurface(this,g,ClientRectangle,90));else if(glass)GlassFace(g,new Rectangle(1,1,Width-3,Height-3),mint,true,false);
    else using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(0,0,Width-1,Height-1),Px(10));
    TextRenderer.DrawText(g,Text,Font,new Rectangle(Px(13),0,Width-Px(16),Height),ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding);
   }
@@ -264,6 +264,7 @@ partial class Harekaze {
  }
  sealed class UiLabel:Label {
   protected override void OnPaint(PaintEventArgs e){
+   if(daylight&&BackColor==bg)SakuraSurface(this,e.Graphics,ClientRectangle);
    if(BackColor==panel&&(glass||daylight)){
     var r=new Rectangle(1,1,Width-3,Height-3);
     if(glass)Pane(e.Graphics,r,panel);else DayCard(e.Graphics,r);
