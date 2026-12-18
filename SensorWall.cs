@@ -125,66 +125,135 @@ partial class Harekaze {
  readonly Button wallButton=new SoftButton();
  void SetupWall(){
   Place(monitor,wallButton,513,197,115,32,AnchorStyles.Right|AnchorStyles.Top);
-  hints.SetToolTip(wallButton,"F11   ·   Right-click to choose a display");
+  hints.SetToolTip(wallButton,"F11   ·   Right-click for fullscreen on another display");
   StyleButton(wallButton,"Sensor Wall",panel);
-  wallButton.Click+=delegate{OpenWall(Screen.FromControl(this).Bounds);};
+  wallButton.Click+=delegate{OpenWall();};
   wallButton.MouseUp+=delegate(object sender,MouseEventArgs e){
    if(e.Button!=MouseButtons.Right)return;
    var menu=new ContextMenuStrip();ThemeMenu(menu);
    foreach(var screen in Screen.AllScreens){
     var target=screen;
-    menu.Items.Add(screen.DeviceName.Split('\\').Last()+(screen.Primary?"   ·   Primary":""),null,delegate{OpenWall(target.Bounds);});
+    menu.Items.Add("Fullscreen on "+screen.DeviceName.Split('\\').Last()+(screen.Primary?"   ·   Primary":""),null,delegate{OpenWall();wall.ExpandTo(target.Bounds);});
    }
    menu.Closed+=delegate{BeginInvoke((Action)menu.Dispose);};
    menu.Show(wallButton,0,wallButton.Height);
   };
   Disposed+=delegate{if(wall!=null)wall.Dispose();};
  }
- void OpenWall(Rectangle bounds){
-  if(wall!=null){wall.Activate();return;}
+ void OpenWall(){
+  if(wall!=null)return;
   bool paused=!running;
-  var view=new SensorWall(this,bounds);
+  var view=new SensorWall(this);
+  var shown=Controls.Cast<Control>().Where(c=>c.Visible).ToArray();
   wall=view;
   view.FormClosed+=delegate{
    wall=null;
    if(IsDisposed||Disposing)return;
-   Show();Activate();
+   SuspendLayout();
+   foreach(var c in shown)if(!c.IsDisposed)c.Visible=true;
+   ResumeLayout(true);
+   if(!Visible)Show();
+   Activate();wallButton.Focus();
    if(paused)Sampling(false);else SyncSensors();
   };
-  view.Show();Hide();
+  SuspendLayout();
+  foreach(var c in shown)c.Visible=false;
+  Controls.Add(view);view.BringToFront();view.Show();
+  ResumeLayout(true);view.Focus();
   if(paused)Sampling(true);else{SyncSensors();if(!busy)Poll();}
-  view.Activate();
  }
  sealed class SensorWall:Form {
   readonly Harekaze app;
   public readonly WallSampler sampler=new WallSampler();
-  readonly Button back=new Button();
+  readonly WallAction back=new WallAction(),expand=new WallAction();
+  readonly ToolTip actions=new ToolTip();
+  Form screenHost;
+  public bool Expanded{get{return screenHost!=null;}}
   Package package=new Package();
   bool pending,disabled;
-  public SensorWall(Harekaze owner,Rectangle bounds){
-   app=owner;Text="Harekaze";BackColor=bg;DoubleBuffered=true;ResizeRedraw=true;
-   AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;
-   MaximizeBox=MinimizeBox=ControlBox=false;Bounds=bounds;ShowInTaskbar=!owner.testing;
-   back.AccessibleName="Return to Overview";back.FlatStyle=FlatStyle.Flat;back.FlatAppearance.BorderSize=0;
-   back.BackColor=bg;back.FlatAppearance.MouseOverBackColor=panel;back.Cursor=Cursors.Hand;
-   back.Paint+=delegate(object sender,PaintEventArgs e){
-    var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-    float z=back.Width/48f;
-    using(var pen=new Pen(daylight?Color.FromArgb(154,22,56):Color.FromArgb(255,113,132),3*z)){
-     pen.LineJoin=LineJoin.Round;pen.StartCap=pen.EndCap=LineCap.Round;
-     g.DrawLines(pen,new[]{new PointF(12*z,13*z),new PointF(35*z,13*z),new PointF(35*z,36*z)});
+  sealed class WallAction:Button {
+   public bool IsBack,Inward;
+   public WallAction(){
+    FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;
+    Cursor=Cursors.Hand;DoubleBuffered=true;
+   }
+   protected override void OnPaint(PaintEventArgs e){
+    var g=e.Graphics;g.Clear(bg);g.SmoothingMode=SmoothingMode.AntiAlias;
+    bool hot=ClientRectangle.Contains(PointToClient(Cursor.Position))||Focused&&ShowFocusCues;
+    Color ink=hot?mint:textInk;
+    var area=new Rectangle(1,1,Width-3,Height-3);
+    using(var b=new SolidBrush(hot?Tint(panel,mint,22):panel))Card(g,b,area,Width/4);
+    g.ScaleTransform(Width/40f,Height/40f);
+    using(var pen=new Pen(ink,2.1f)){
+     pen.StartCap=pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;
+     if(IsBack){
+      g.DrawLines(pen,new[]{new Point(17,11),new Point(10,18),new Point(17,25)});
+      g.DrawLine(pen,10,18,23,18);g.DrawArc(pen,16,18,14,14,270,90);g.DrawLine(pen,30,25,30,29);
+     }else{
+      g.TranslateTransform(20,20);
+      for(int i=0;i<4;i++){
+       int a=Inward?4:10,b=Inward?10:4;
+       g.DrawLines(pen,new[]{new Point(a,-b),new Point(a,-a),new Point(b,-a)});
+       g.RotateTransform(90);
+      }
+     }
     }
-   };
-   back.Click+=delegate{Close();};Controls.Add(back);
+   }
+  }
+  public SensorWall(Harekaze owner){
+   app=owner;BackColor=bg;DoubleBuffered=true;ResizeRedraw=true;
+   TopLevel=false;FormBorderStyle=FormBorderStyle.None;AutoScaleMode=AutoScaleMode.None;Dock=DockStyle.Fill;
+   back.IsBack=true;back.AccessibleName="Return to Overview";
+   actions.SetToolTip(back,"Return to Overview");
+   back.Click+=delegate{Close();};expand.Click+=delegate{ToggleSize();};
+   Controls.Add(back);Controls.Add(expand);SetAction();
    Resize+=delegate{Fit();};Fit();
-   Disposed+=delegate{graphs.Dispose();threads.Dispose();tiles.Dispose();Task.Run(()=>sampler.Dispose());};
+   Disposed+=delegate{actions.Dispose();graphs.Dispose();threads.Dispose();tiles.Dispose();Task.Run(()=>sampler.Dispose());};
+  }
+  void SetAction(){
+   expand.Inward=Expanded;
+   expand.AccessibleName=Expanded?"Restore window":"Fullscreen";
+   actions.SetToolTip(expand,expand.AccessibleName+"   F11");expand.Invalidate();
   }
   void Fit(){
-   int size=Math.Max(34,Math.Min(Px(52),ClientSize.Height/14));
-   back.SetBounds(ClientSize.Width-size-8,6,size,size);
+   int size=Math.Max(32,Math.Min(Px(40),ClientSize.Height/16));
+   int gap=Math.Max(6,size/5);
+   expand.SetBounds(ClientSize.Width-size-gap*2,gap,size,size);
+   back.SetBounds(expand.Left-size-gap,gap,size,size);
+  }
+  public void ToggleSize(){
+   if(Expanded)RestoreSize();
+   else ExpandTo(app.testing?new Rectangle(-30000,-30000,1920,1080):Screen.FromControl(app).Bounds);
+  }
+  public void ExpandTo(Rectangle bounds){
+   if(Expanded)return;
+   var host=screenHost=new Form{Text="Harekaze",Icon=app.Icon,BackColor=bg,FormBorderStyle=FormBorderStyle.None,
+    StartPosition=FormStartPosition.Manual,AutoScaleMode=AutoScaleMode.None,ShowInTaskbar=!app.testing,Bounds=bounds,KeyPreview=true};
+   host.KeyDown+=delegate(object sender,KeyEventArgs e){
+    if(e.KeyData==Keys.F11||e.KeyData==Keys.Escape){e.SuppressKeyPress=true;RestoreSize();}
+   };
+   host.FormClosing+=delegate(object sender,FormClosingEventArgs e){
+    if(host==screenHost&&e.CloseReason==CloseReason.UserClosing){
+     e.Cancel=true;host.BeginInvoke((Action)RestoreSize);
+    }
+   };
+   host.Controls.Add(this);SetAction();host.Show();app.Hide();Focus();
+  }
+  public void RestoreSize(){
+   if(!Expanded)return;
+   var host=screenHost;screenHost=null;
+   app.Controls.Add(this);BringToFront();SetAction();app.Show();host.Dispose();app.Activate();Focus();
+  }
+  public void DisplayChanged(){
+   if(Expanded)screenHost.Bounds=Screen.FromRectangle(screenHost.Bounds).Bounds;
+  }
+  protected override void OnFormClosing(FormClosingEventArgs e){
+   if(Expanded)RestoreSize();
+   base.OnFormClosing(e);
   }
   protected override bool ProcessCmdKey(ref Message m,Keys k){
-   if(k==Keys.Escape||k==Keys.F11){Close();return true;}
+   if(k==Keys.F11){ToggleSize();return true;}
+   if(k==Keys.Escape){if(Expanded)RestoreSize();else Close();return true;}
    return base.ProcessCmdKey(ref m,k);
   }
   public async void UpdateReadings(){
@@ -283,7 +352,7 @@ partial class Harekaze {
    using(var large=Face(Math.Min(55*unit,hero*.33f)))using(var number=Face(Math.Min(36*unit,row*.37f)))
    using(var fill=new SolidBrush(panel)){
     LabelAt(g,"H A R E K A Z E",title,mint,new Rectangle(x,0,wide/2,top));
-    LabelAt(g,r.Time.ToString("HH:mm:ss"),title,app.muted,new Rectangle(w/2,0,w/2-back.Width-2*gap,top),true);
+    LabelAt(g,r.Time.ToString("HH:mm:ss"),title,app.muted,new Rectangle(w/2,0,back.Left-w/2-gap,top),true);
     for(int i=0;i<2;i++){
      int width=(wide-gap)/2,left=x+i*(width+gap);
      var tone=i==0?mint:amber;
@@ -348,14 +417,17 @@ partial class Harekaze {
     }
    }
   }
-  public void SyncColors(){BackColor=back.BackColor=bg;back.FlatAppearance.MouseOverBackColor=panel;Invalidate();}
+  public void SyncColors(){BackColor=back.BackColor=expand.BackColor=bg;Invalidate();}
   public void Return(){back.PerformClick();}
+  public void ClickSize(){expand.PerformClick();}
  }
 
  void TestWall(){
   var before=Bounds;
   if(monitor.GetChildAtPoint(new Point(wallButton.Left+5,wallButton.Top+5))!=wallButton)throw new Exception("Wall button");
-  OpenWall(new Rectangle(-30000,-30000,1920,1080));
+  wallButton.PerformClick();
+  if(!Visible||wall==null||wall.Parent!=this||wall.ClientSize!=ClientSize||Bounds!=before)throw new Exception("Windowed entry");
+  wall.ClickSize();
   if(Visible||!wall.Visible||!timer.Enabled||wall.FormBorderStyle!=FormBorderStyle.None)throw new Exception("Wall entry");
   var watch=Stopwatch.StartNew();
   while(watch.ElapsedMilliseconds<11000&&(points.Last().Extra==null||points.Last().Extra.Threads.Length==0||points.Last().Extra.Threads[0]<0)){
@@ -365,7 +437,7 @@ partial class Harekaze {
   if(d==null||d.Commit<0||d.Threads.Any(t=>t>100))throw new Exception("Wall sample");
   System.IO.File.WriteAllText("test-data/wall-data.txt",string.Join(" ",d.Threads)+" MHz "+d.MHz+" commit "+d.Commit+" disk "+d.Read+" network "+d.Down+" mem clock "+d.MemoryClock);
   foreach(var size in new[]{new Size(1920,1080),new Size(1080,1920),new Size(2560,1440),new Size(1280,720)}){
-   wall.ClientSize=size;
+   wall.Parent.ClientSize=size;
    using(var img=new Bitmap(size.Width,size.Height)){
     wall.DrawToBitmap(img,new Rectangle(Point.Empty,size));
     img.Save("test-data/wall-"+size.Width+".png");
@@ -384,12 +456,19 @@ partial class Harekaze {
     }
    }
   }finally{SetPreferences(savedStyle);}
+  wall.ClickSize();
+  if(!Visible||wall.Parent!=this||wall.ClientSize!=ClientSize||Bounds!=before)throw new Exception("Wall restore");
+  using(var img=new Bitmap(Width,Height)){
+   DrawToBitmap(img,new Rectangle(Point.Empty,img.Size));
+   img.Save("test-data/wall-window.png");
+  }
   wall.Return();
-  if(wall!=null||!Visible||Bounds!=before||!running)throw new Exception("Wall return");
+  if(wall!=null||!Visible||!monitor.Visible||!overview.Visible||!wallButton.Visible||Bounds!=before||!running)throw new Exception("Wall return");
   Sampling(false);
-  OpenWall(new Rectangle(-30000,-30000,1280,720));
+  OpenWall();
+  wall.ToggleSize();
   if(!running||!timer.Enabled)throw new Exception("Wall from pause");
-  wall.Close();
+  wall.Return();
   if(running||!Visible||Bounds!=before)throw new Exception("Wall pause restore");
   Sampling(true);
  }

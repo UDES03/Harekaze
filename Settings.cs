@@ -19,7 +19,7 @@ public class Preferences {
 partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(172,151,255),Color.FromArgb(93,233,182),Color.FromArgb(255,157,127)};
  static readonly XmlSerializer prefsXml=new XmlSerializer(typeof(Preferences));
- const string DisplayVersion="1.1 RC11";
+ const string DisplayVersion="1.1 RC12";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -231,7 +231,7 @@ partial class Harekaze {
    Field(appearance,"Style",105,new[]{"Modern Metro","OLED Black","Aero Glass","Sakura Light"},p.Light?3:p.Aero?2:p.Black?1:0);
    appearance.SelectedIndexChanged+=delegate{SelectTone(accent);};
    TextAt("Overlay preview",246,232,250);
-   preview.BackColor=Color.Transparent;Place(this,preview,246,273,506,165);preview.Paint+=DrawPreview;
+   preview.BackColor=Color.Transparent;Place(this,preview,246,265,506,182);preview.Paint+=DrawPreview;
    var reset=new SoftButton();app.StyleButton(reset,"Reset style",panel);Place(this,reset,618,37,133,39);
    reset.Click+=delegate{appearance.SelectedIndex=0;SelectTone(0);};
    building=2;
@@ -275,7 +275,7 @@ partial class Harekaze {
     catch(System.Runtime.InteropServices.ExternalException){copy.Text="Try again";}
    };
    TextAt("Shortcuts",246,183,510,true);
-   string[] actions={"Show or hide dock","Toggle overlay","Next overlay corner","Move companion","Sensor Wall"};
+   string[] actions={"Show or hide dock","Toggle overlay","Next overlay corner","Move companion","Sensor Wall / fullscreen"};
    string[] keys={"Ctrl + Alt + F9","Ctrl + Alt + F10","Ctrl + Alt + F11","Shift + drag","F11"};
    for(int i=0;i<keys.Length;i++){TextAt(actions[i],246,240+43*i,270);TextAt(keys[i],555,240+43*i,210);}
    building=-1;
@@ -288,36 +288,40 @@ partial class Harekaze {
    using(var image=new Bitmap(size.Width,size.Height,System.Drawing.Imaging.PixelFormat.Format24bppRgb))
    using(var attr=new System.Drawing.Imaging.ImageAttributes()){
     using(var layer=Graphics.FromImage(image))paint(layer);
-    float ratio=Math.Min(1f,Px(504)/(float)size.Width);
-    var dest=new Rectangle(0,y,(int)(size.Width*ratio),(int)(size.Height*ratio));
+    float ratio=Math.Min(1f,(preview.Width-Px(24))/(float)size.Width);
+    var dest=new Rectangle(Px(12),y,(int)(size.Width*ratio),(int)(size.Height*ratio));
     var state=target.Save();
     using(var shape=Curve(dest,Px(radius)))target.SetClip(shape,System.Drawing.Drawing2D.CombineMode.Intersect);
     attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix{Matrix33=opacity});
     target.DrawImage(image,dest,0,0,size.Width,size.Height,GraphicsUnit.Pixel,attr);
     target.Restore(state);
-    if(appearance.SelectedIndex==0){
-     var saved=target.Save();
-     target.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-     var rim=new Rectangle(dest.X,dest.Y,dest.Width-1,dest.Height-1);
-     using(var shape=Curve(rim,Px(radius)))
-     using(var line=new Pen(Tint(Color.FromArgb(12,21,35),accents[accent],48),1f))
-      target.DrawPath(line,shape);
-     target.Restore(saved);
-    }
    }
   }
   void DrawPreview(object sender,PaintEventArgs e){
    var settings=Value();var style=new OverlayStyle(settings);
    var size=new Size(Px(320),Px(settings.Compact?53:100));
-   PreviewLayer(e.Graphics,size,0,9,settings.Opacity/100f,g=>Hud.PaintReadings(g,size,style,app.points.LastOrDefault(),app.running,settings.Compact));
    bool demo=app.pins.Count==0;
    var labels=demo?new[]{"Mouse","Keyboard","Headset"}:app.pins.Select(app.PinName).ToArray();
    var levels=demo?new[]{68,100,42}:app.pins.Select(k=>app.devices.ContainsKey(k)?app.devices[k].Level:-1).ToArray();
    var widths=Strip.MeasureLabels(labels);
    var stripSize=new Size(widths.Sum(),Px(26));
-   int y=size.Height+Px(6);
-   TextRenderer.DrawText(e.Graphics,demo?"Battery strip (sample)":"Battery strip",Font,new Point(0,y),app.muted,TextFormatFlags.NoPadding);
-   PreviewLayer(e.Graphics,stripSize,y+Px(24),7,.97f,g=>Strip.PaintLevels(g,stripSize,style,labels,levels,widths,app.threshold));
+   int pad=Px(12),labelY=pad+size.Height+Px(5),stripY=labelY+Px(23);
+   int width=Math.Min(preview.Width,Math.Max(size.Width,stripSize.Width)+2*pad);
+   var area=new Rectangle(0,0,width-1,stripY+stripSize.Height+pad);
+   var g=e.Graphics;
+   var state=g.Save();
+   g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+   using(var clip=Curve(area,Px(12)))
+   using(var wash=new System.Drawing.Drawing2D.LinearGradientBrush(area,Color.FromArgb(85,112,139),Color.FromArgb(64,65,99),24f)){
+    g.FillPath(wash,clip);
+    g.SetClip(clip,System.Drawing.Drawing2D.CombineMode.Intersect);
+    using(var light=new SolidBrush(Color.FromArgb(17,Color.White)))
+     g.FillPolygon(light,new[]{new Point(0,0),new Point(width*3/4,0),new Point(width/3,area.Height),new Point(0,area.Height)});
+   }
+   g.Restore(state);
+   PreviewLayer(g,size,pad,9,settings.Opacity/100f,layer=>Hud.PaintReadings(layer,size,style,app.points.LastOrDefault(),app.running,settings.Compact));
+   DrawCaption(g,demo?"Battery strip (sample)":"Battery strip",new Rectangle(pad,labelY,width-pad*2,Px(22)),Color.White,ContentAlignment.MiddleLeft);
+   PreviewLayer(g,stripSize,stripY,7,.97f,layer=>Strip.PaintLevels(layer,stripSize,style,labels,levels,widths,app.threshold));
   }
   public void CheckStyles(){
    for(int page=0;page<pages.Length;page++){Page(page);
@@ -336,7 +340,14 @@ partial class Harekaze {
    dockOn.Checked=enabled;dockPosition.SelectedIndex=before;
    for(int i=0;i<4;i++){
     appearance.SelectedIndex=i;var p=Value();
-    using(var bmp=new Bitmap(preview.Width,preview.Height)){preview.DrawToBitmap(bmp,preview.ClientRectangle);bmp.Save("test-data/overlay-preview-"+i+".png");}
+    foreach(bool small in new[]{false,true}){
+     compact.Checked=small;
+     using(var bmp=new Bitmap(preview.Width,preview.Height)){
+      preview.DrawToBitmap(bmp,preview.ClientRectangle);
+      if(bmp.GetPixel(Px(6),Px(25))==bmp.GetPixel(Px(35),Px(25)))throw new Exception("Missing preview canvas");
+      bmp.Save("test-data/overlay-preview-"+i+(small?"-compact":"")+".png");
+     }
+    }
     if(p.Black!=(i==1)||p.Aero!=(i==2)||p.Light!=(i==3)||p.Accent!=app.prefs.Accent)throw new Exception("Appearance selection");
    }
   }

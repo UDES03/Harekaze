@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.12
+
+- Show the overlay and battery strip together on a contrasting preview canvas in all four styles.
+- Open Sensor Wall inside the current window and provide separate icons for returning and toggling fullscreen.
+- Keep direct fullscreen display selection on right-click. Esc returns one step at a time.
+
 ## v1.1.0-rc.11
 
 - Fix overlapping labels blocking Reset style and Copy version in Settings.

@@ -134,7 +134,7 @@ partial class Harekaze {
   if(!show&&!test&&!started){started=true;if(history.Count==0)Run();else ReadSpace();}
  }
  bool NeedsSensors(){
-  return playing.Count>0||recording||(running&&(wall!=null||hud.Visible||(!hiddenInTray&&Visible&&WindowState!=FormWindowState.Minimized)));
+  return playing.Count>0||recording||(running&&(wall!=null&&wall.Expanded||hud.Visible||(!hiddenInTray&&Visible&&WindowState!=FormWindowState.Minimized)));
  }
  void SyncSensors(){
   if(IsDisposed||Disposing)return;
