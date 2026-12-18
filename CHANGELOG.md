@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.25
+
+- Hide the title bar in windowed Sensor Wall. Drag its header to move it and use the edges to resize.
+- Shrink the Sensor Wall controls and remove the blossom decorations from both buttons.
+- Align the Overlay switch, label and location arrow and centre the popup under the arrow.
+- Lock manual table resizing and match header and row edges while keeping automatic window scaling.
+
 ## v1.1.0-rc.24
 
 - Choose a ping destination in Connection. Save an IPv4 address or use one of three presets.

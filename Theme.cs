@@ -276,6 +276,7 @@ partial class Harekaze {
     TextRenderer.DrawText(e.Graphics,caption,Font,ClientRectangle,ForeColor,TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);return;
    }
    var box=new Rectangle(Padding.Left+Px(2),Padding.Top,Width-Padding.Horizontal-Px(4),Height-Padding.Vertical);
+   if(Tag as string=="overlay-label")box.Y-=Px(1);
    DrawCaption(e.Graphics,Text,box,ForeColor,TextAlign,!AutoEllipsis&&Height>=Px(41));
   }
  }
@@ -366,8 +367,17 @@ partial class Harekaze {
       else using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(1,1,Width-2,Height-2),Px(10));
       HighlightFace(g,Px(10));DrawCaption(g,"Menu",new Rectangle(0,0,Width-Px(20),Height),colour,ContentAlignment.MiddleCenter);
      }
-     if(role=="position")HighlightFace(g,Px(8));int x=role=="menu"?Width-Px(21):Width/2,y=Height/2;
+     if(role=="position"){
+      HighlightFace(g,Px(8));
+      float cx=(Width-1)*.5f,cy=(Height-1)*.5f,half=5*scale;
+      using(var stroke=new Pen(colour,1.6f*scale)){
+       stroke.LineJoin=LineJoin.Round;
+       g.DrawLines(stroke,new[]{new PointF(cx-half,cy-half/2),new PointF(cx,cy+half/2),new PointF(cx+half,cy-half/2)});
+      }
+     }else{
+     int x=Width-Px(21),y=Height/2;
      using(var pen=new Pen(colour,1.6f*scale))g.DrawLines(pen,new[]{new Point(x-Px(5),y-Px(2)),new Point(x,y+Px(3)),new Point(x+Px(5),y-Px(2))});
+     }
     }
     if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-3,-3),textInk,bg);
     return;

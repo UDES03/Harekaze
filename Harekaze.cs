@@ -120,7 +120,13 @@ partial class Harekaze : Form {
   if(c is NumericUpDown)c=new NumberField((NumericUpDown)c);
   c.SetBounds(Px(x),Px(y),Px(w),Px(h));c.Anchor=anchor;parent.Controls.Add(c);
   if(c is DataGridView||c is ListBox||c is TextBox&&((TextBox)c).Multiline||c is Panel&&((Panel)c).AutoScroll)new ScrollSkin(c);
-  if(c is DataGridView)((DataGridView)c).ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;
+  if(c is DataGridView){
+   var table=(DataGridView)c;
+   table.AllowUserToResizeRows=table.AllowUserToResizeColumns=false;
+   table.ColumnHeadersHeightSizeMode=DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+   table.ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;
+   table.CellBorderStyle=DataGridViewCellBorderStyle.SingleHorizontal;
+  }
   if(c is DataGridView||c is ComboBox||c is TextBox||(c is Label&&c.BackColor==panel))ClipEdges(c,7);
  }
  void StyleButton(Button b,string t,Color fill){

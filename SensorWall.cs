@@ -122,6 +122,30 @@ partial class Harekaze {
   }
  }
  SensorWall wall;
+ FormBorderStyle overviewFrame;
+ void RefitWallFrame(){
+  var outer=Bounds;
+  if(wall!=null)overviewFrame=FormBorderStyle;
+  FormBorderStyle=wall==null?overviewFrame:FormBorderStyle.None;
+  if(WindowState==FormWindowState.Normal)Bounds=outer;
+ }
+ int WallHit(Point p){
+  if(wall==null||wall.Expanded||!ClientRectangle.Contains(p))return 0;
+  if(WindowState==FormWindowState.Normal){
+   int edge=Px(5);
+   bool left=p.X<edge,right=p.X>=ClientSize.Width-edge;
+   if(p.Y<edge)return left?13:right?14:12;
+   if(p.Y>=ClientSize.Height-edge)return left?16:right?17:15;
+   if(left||right)return left?10:11;
+  }
+  return p.Y<wall.DragHeight?2:0;
+ }
+ bool WallFrameMessage(ref Message m){
+  if(m.Msg!=0x84||wall==null)return false;
+  int hit=WallHit(PointToClient(new Point(unchecked((int)m.LParam.ToInt64()))));
+  if(hit==0)return false;
+  m.Result=(IntPtr)hit;return true;
+ }
  readonly Button wallButton=new SoftButton();
  void SetupWall(){
   Place(monitor,wallButton,513,197,115,32,AnchorStyles.Right|AnchorStyles.Top);
@@ -149,6 +173,7 @@ partial class Harekaze {
   view.FormClosed+=delegate{
    wall=null;
    if(IsDisposed||Disposing)return;
+   RefitWallFrame();
    SuspendLayout();
    foreach(var c in shown)if(!c.IsDisposed)c.Visible=true;
    ResumeLayout(true);
@@ -156,6 +181,7 @@ partial class Harekaze {
    Activate();wallButton.Focus();
    if(paused)Sampling(false);else SyncSensors();
   };
+  RefitWallFrame();
   SuspendLayout();
   foreach(var c in shown)c.Visible=false;
   Controls.Add(view);view.BringToFront();view.Show();
@@ -187,16 +213,7 @@ partial class Harekaze {
     else using(var fill=new SolidBrush(panel))Card(g,fill,area,radius);
     HighlightFace(g,radius);
     g.ScaleTransform(Width/40f,Height/40f);
-    if(daylight){
-     var saved=g.Save();
-     g.TranslateTransform(32,8);
-     using(var pink=new SolidBrush(Color.FromArgb(231,100,150))){
-      for(int i=0;i<5;i++){g.FillEllipse(pink,-1.45f,-5,2.9f,4.5f);g.RotateTransform(72);}
-     }
-     g.FillEllipse(Brushes.White,-1,-1,2,2);
-     g.Restore(saved);
-     g.TranslateTransform(2,4);g.ScaleTransform(.86f,.86f);
-    }
+
     using(var pen=new Pen(glass&&hot?bg:hot?textInk:mint,daylight?2.6f:2.2f)){
      pen.StartCap=pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;
      if(IsBack){
@@ -230,10 +247,20 @@ partial class Harekaze {
    actions.SetToolTip(expand,expand.AccessibleName+"   F"+app.prefs.WallFn);expand.Invalidate();
   }
   void Fit(){
-   int size=Math.Max(32,Math.Min(Px(40),ClientSize.Height/16));
+   int size=Math.Max(26,Math.Min(Px(30),ClientSize.Height/20));
    int gap=Math.Max(6,size/5);
    expand.SetBounds(ClientSize.Width-size-gap*2,gap,size,size);
    back.SetBounds(expand.Left-size-gap,gap,size,size);
+  }
+  public int DragHeight{get{return back.Bottom+4;}}
+  protected override void WndProc(ref Message m){
+   if(m.Msg==0x84&&!Expanded&&back!=null&&expand!=null){
+    var p=PointToClient(new Point(unchecked((int)m.LParam.ToInt64())));
+    if(app!=null&&app.WallHit(p)!=0&&!back.Bounds.Contains(p)&&!expand.Bounds.Contains(p)){
+     m.Result=(IntPtr)(-1);return;
+    }
+   }
+   base.WndProc(ref m);
   }
   public void ToggleSize(){
    if(Expanded)RestoreSize();
@@ -437,10 +464,11 @@ partial class Harekaze {
  }
 
  void TestWall(){
-  var before=Bounds;
+  var before=Bounds;var originalClient=ClientSize;
   if(monitor.GetChildAtPoint(new Point(wallButton.Left+5,wallButton.Top+5))!=wallButton)throw new Exception("Wall button");
   wallButton.PerformClick();
   if(!Visible||wall==null||wall.Parent!=this||wall.ClientSize!=ClientSize||Bounds!=before)throw new Exception("Windowed entry");
+  if(FormBorderStyle!=FormBorderStyle.None||ClientSize!=Size||WallHit(new Point(40,15))!=2||WallHit(new Point(1,1))!=13)throw new Exception("Wall caption still visible");
   wall.ClickSize();
   if(Visible||!wall.Visible||!timer.Enabled||wall.FormBorderStyle!=FormBorderStyle.None)throw new Exception("Wall entry");
   var watch=Stopwatch.StartNew();
@@ -477,7 +505,7 @@ partial class Harekaze {
    img.Save("test-data/wall-window.png");
   }
   wall.Return();
-  if(wall!=null||!Visible||!monitor.Visible||!overview.Visible||!wallButton.Visible||Bounds!=before||!running)throw new Exception("Wall return");
+  if(FormBorderStyle!=overviewFrame||ClientSize!=originalClient||wall!=null||!Visible||!monitor.Visible||!overview.Visible||!wallButton.Visible||Bounds!=before||!running)throw new Exception("Wall return");
   Sampling(false);
   OpenWall();
   wall.ToggleSize();

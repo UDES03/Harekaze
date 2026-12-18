@@ -1,8 +1,8 @@
-﻿# Harekaze 1.1 RC24 | 晴風
+﻿# Harekaze 1.1 RC25 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
 ## Sensor Wall
-Select Sensor Wall on Overview or press F11 to open it in the dashboard window. The four corners button or F11 toggles borderless fullscreen. Right-click Sensor Wall to go straight to fullscreen on a chosen display. The return arrow goes directly to Overview. Esc steps out of fullscreen first. The wall temporarily resumes paused readings. The dashboard keeps its previous position.
+Select Sensor Wall on Overview or press F11 to open it in the dashboard window. Drag the header to move the window or its edges to resize. The four arrows button or F11 toggles borderless fullscreen. Right-click Sensor Wall to go straight to fullscreen on a chosen display. The return arrow goes directly to Overview. Esc steps out of fullscreen first. The wall temporarily resumes paused readings. The dashboard keeps its previous position.
 
 The wall uses the monitoring interval. Windows supplies the processor clock, logical processor activity, memory and I/O. System I/O includes activity beyond physical disks and appears when disk counters are unavailable. Network speeds are for the active adapter. Board power is the NVIDIA GPU reading. CPU package power and temperature replace commit and available memory when Libre Hardware Monitor exposes compatible WMI sensors at entry. No additional driver is installed. Missing readings appear as dashes.
 

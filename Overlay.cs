@@ -147,6 +147,7 @@ partial class Harekaze {
   var right=AnchorStyles.Top|AnchorStyles.Right;
   Place(this,new UiLabel{Tag="overlay-label",Text="Overlay",TextAlign=ContentAlignment.MiddleCenter,UseMnemonic=false},790,20,86,38,right);
   Place(this,overlayButton,879,28,40,21,right);Place(this,positionButton,925,20,40,38,right);
+  overlayButton.Top=positionButton.Top+(positionButton.Height-overlayButton.Height)/2;
   overlayButton.Tag="toggle";positionButton.Tag="position";positionButton.AccessibleName="Overlay position";
   overlayButton.AccessibleRole=AccessibleRole.CheckButton;
   StyleButton(positionButton,"▼",panel);
@@ -163,7 +164,7 @@ partial class Harekaze {
      positions.Items.Add(item);
     }
    }
-   positions.Show(positionButton,0,positionButton.Height+Px(5));
+   positions.Show(positionButton,(positionButton.Width-positions.GetPreferredSize(Size.Empty).Width)/2,positionButton.Height+Px(5));
   };
   Shown+=delegate{
    if(!test)try{
@@ -244,6 +245,7 @@ partial class Harekaze {
   return base.ProcessCmdKey(ref msg,keyData);
  }
  protected override void WndProc(ref Message m){
+  if(WallFrameMessage(ref m))return;
   if(taskbarCreated!=0&&m.Msg==taskbarCreated)TraceRun("Windows broadcast TaskbarCreated");
   if(m.Msg==0x312){
    if(m.WParam.ToInt32()==DockKey&&launcher!=null){launcher.Toggle();return;}

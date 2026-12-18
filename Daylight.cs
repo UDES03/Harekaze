@@ -140,7 +140,7 @@ partial class Harekaze {
      foreach(var size in new[]{MinimumSize,new Size(Px(1500),Px(820))}){
       Size=size;
       if(monitor.Left!=originalMonitor.Left||overview.Left!=monitor.Left||monitor.Width!=overview.Width||Math.Abs(ClientSize.Width-monitor.Right-Px(28))>1)
-       throw new Exception("Sakura resize");
+       throw new Exception("Sakura resize "+ClientSize+" monitor "+monitor.Bounds+" overview "+overview.Bounds+" original "+originalMonitor);
      }
     }finally{Size=saved;}
    }
