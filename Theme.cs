@@ -26,7 +26,9 @@ partial class Harekaze {
     box.ItemHeight=Math.Max(box.Font.Height+Px(4),Px(22));
     box.DrawItem+=delegate(object sender,DrawItemEventArgs item){
      bool focus=(item.State&DrawItemState.Selected)!=0;
-     using(var fill=new SolidBrush(focus?Tint(panel,mint,25):panel))item.Graphics.FillRectangle(fill,item.Bounds);
+     if(!focus&&glass)Pane(item.Graphics,item.Bounds,panel);
+     else if(!focus&&daylight)DayCard(item.Graphics,item.Bounds,false,false);
+     else using(var fill=new SolidBrush(focus?Tint(panel,mint,25):panel))item.Graphics.FillRectangle(fill,item.Bounds);
      if(item.Index>=0&&item.Index<box.Items.Count)
       TextRenderer.DrawText(item.Graphics,box.GetItemText(box.Items[item.Index]),box.Font,item.Bounds,textInk,
        TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
@@ -43,7 +45,9 @@ partial class Harekaze {
    if(this is OptionsWindow){
     var body=new Rectangle(Px(216),Px(20),Px(568),Px(439));
     if(daylight)DayCard(e.Graphics,body);else Pane(e.Graphics,body,panel,true);
-   }else if(!daylight){
+   }else if(daylight){
+    DayCard(e.Graphics,new Rectangle(1,1,w-3,Math.Min(Px(72),ClientSize.Height)-3),false,false);
+   }else{
     int h=Math.Min(Px(72),ClientSize.Height);
     if(w<2||h<2)return;
     var r=new Rectangle(0,0,w,h);
@@ -80,6 +84,28 @@ partial class Harekaze {
    if(daylight)DayCard(g,new Rectangle(1,1,Width-3,Height-3));else if(glass)GlassFace(g,new Rectangle(1,1,Width-3,Height-3),mint,true,false);
    else using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(0,0,Width-1,Height-1),Px(10));
    TextRenderer.DrawText(g,Text,Font,new Rectangle(Px(13),0,Width-Px(16),Height),ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding);
+  }
+ }
+ sealed class TextField:UserControl {
+  readonly TextBox input;
+  public TextField(TextBox editor){
+   input=editor;DoubleBuffered=true;ResizeRedraw=true;TabStop=false;BackColor=Color.Transparent;
+   input.BorderStyle=BorderStyle.None;Controls.Add(input);
+   input.GotFocus+=delegate{Invalidate();};input.LostFocus+=delegate{Invalidate();};
+   MouseDown+=delegate{input.Focus();};
+  }
+  protected override void OnLayout(LayoutEventArgs e){
+   base.OnLayout(e);
+   if(input==null)return;
+   input.SetBounds(Px(8),(Height-input.PreferredHeight)/2,Math.Max(1,Width-Px(16)),input.PreferredHeight);
+  }
+  protected override void OnPaint(PaintEventArgs e){
+   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+   var r=new Rectangle(1,1,Width-3,Height-3);
+   if(glass)Pane(g,r,panel,false,Px(7));
+   else if(daylight)DayCard(g,r,false,false,Px(7));
+   else using(var fill=new SolidBrush(panel))Card(g,fill,r,Px(7));
+   using(var path=Curve(r,Px(7)))using(var pen=new Pen(ContainsFocus?mint:Tint(panel,textInk,22)))g.DrawPath(pen,path);
   }
  }
  sealed class NumberField:UserControl {
@@ -141,7 +167,10 @@ partial class Harekaze {
    using(var path=Curve(new Rectangle(1,1,Width-3,Height-3),Px(7)))
    using(var fill=new SolidBrush(panel))
    using(var rim=new Pen(ContainsFocus?mint:Tint(panel,textInk,22))){
-    g.FillPath(fill,path);g.DrawPath(rim,path);
+    if(glass)Pane(g,new Rectangle(1,1,Width-3,Height-3),panel,false,Px(7));
+    else if(daylight)DayCard(g,new Rectangle(1,1,Width-3,Height-3),false,false,Px(7));
+    else g.FillPath(fill,path);
+    g.DrawPath(rim,path);
    }
    int x=Width-Px(13);
    using(var pen=new Pen(Tint(panel,textInk,20)))g.DrawLine(pen,Width-Px(25),Px(6),Width-Px(25),Height-Px(6));
@@ -189,6 +218,10 @@ partial class Harekaze {
  }
  sealed class UiLabel:Label {
   protected override void OnPaint(PaintEventArgs e){
+   if(BackColor==panel&&(glass||daylight)){
+    var r=new Rectangle(1,1,Width-3,Height-3);
+    if(glass)Pane(e.Graphics,r,panel);else DayCard(e.Graphics,r);
+   }
    if(Font.SizeInPoints>10.1f||!Enabled){base.OnPaint(e);return;}
    var box=new Rectangle(Padding.Left+Px(2),Padding.Top,Width-Padding.Horizontal-Px(4),Height-Padding.Vertical);
    DrawCaption(e.Graphics,Text,box,ForeColor,TextAlign,!AutoEllipsis&&Height>=Px(41));
@@ -230,7 +263,9 @@ partial class Harekaze {
      PaintSwitch(g,ClientSize,accent,accent?mint:Tint(bg,textInk,28),accent?bg:Color.White);
     }else{
      if(role=="menu"){
-      using(var fill=new SolidBrush(hover?Tint(panel,mint,12):panel))Card(g,fill,new Rectangle(1,1,Width-2,Height-2),Px(10));
+      if(glass)Pane(g,new Rectangle(1,1,Width-3,Height-3),hover?mint:panel);
+      else if(daylight)DayCard(g,new Rectangle(1,1,Width-3,Height-3),false,false);
+      else using(var fill=new SolidBrush(hover?Tint(panel,mint,12):panel))Card(g,fill,new Rectangle(1,1,Width-2,Height-2),Px(10));
       DrawCaption(g,"Menu",new Rectangle(0,0,Width-Px(20),Height),colour,ContentAlignment.MiddleCenter);
      }
      int x=role=="menu"?Width-Px(21):Width/2,y=Height/2;
@@ -246,7 +281,10 @@ partial class Harekaze {
    using(var path=Curve(new Rectangle(1,1,Width-2,Height-2),Px(8)))
    using(var fill=new SolidBrush(face)){
     if(glass&&Enabled)GlassFace(g,new Rectangle(1,1,Width-3,Height-3),accent?mint:ForeColor==bg?BackColor:Tint(face,mint,33),true,(accent||ForeColor==bg));
-    else g.FillPath(fill,path);
+    else if(daylight&&Enabled&&BackColor==panel){
+     DayCard(g,new Rectangle(1,1,Width-3,Height-3),false,false,Px(8));
+     if(hover||pressed)using(var tint=new SolidBrush(Color.FromArgb(pressed?48:22,mint)))g.FillPath(tint,path);
+    }else g.FillPath(fill,path);
     if(Focused&&ShowFocusCues)using(var pen=new Pen(textInk,Px(2)))g.DrawPath(pen,path);
    }
    if(Enabled&&ink.GetBrightness()<.3f&&face.GetBrightness()>.45f){

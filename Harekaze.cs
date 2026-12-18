@@ -115,6 +115,7 @@ partial class Harekaze : Form {
  Color muted=Color.FromArgb(194,209,227);
 
  static void Place(Control parent,Control c,int x,int y,int w,int h,AnchorStyles anchor=AnchorStyles.Top|AnchorStyles.Left){
+  if(c is TextBox&&!((TextBox)c).Multiline)c=new TextField((TextBox)c);
   if(c is NumericUpDown)c=new NumberField((NumericUpDown)c);
   c.SetBounds(Px(x),Px(y),Px(w),Px(h));c.Anchor=anchor;parent.Controls.Add(c);
   if(c is DataGridView)((DataGridView)c).ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;
@@ -211,12 +212,13 @@ partial class Harekaze : Form {
    foreach(var pair in tiles){
     var r=pair.Value;var e=pair.Key;
     var tile=TileColor(index++);
-    if(glass)Pane(a.Graphics,r,tile);
+    if(daylight)DayCard(a.Graphics,r,false,r.Width>Px(130)&&r.Height>Px(56));
+    else if(glass)Pane(a.Graphics,r,tile);
     else using(var brush=new SolidBrush(tile))Card(a.Graphics,brush,r,Px(8));
     if(e==selected)using(var pen=new Pen(mint,2))using(var edge=Curve(r,Px(8)))a.Graphics.DrawPath(pen,edge);
     if(r.Width<58||r.Height<23)continue;
     var flags=TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix;
-    TextRenderer.DrawText(a.Graphics,TitleOf(e),r.Height>Px(56)&&r.Width>140?bold:Font,new Rectangle(r.X+6,r.Y+3,r.Width-12,Math.Min(Px(26),r.Height-3)),textInk,flags);
+    TextRenderer.DrawText(a.Graphics,TitleOf(e),r.Height>Px(56)&&r.Width>140?bold:Font,new Rectangle(r.X+6,r.Y+3,r.Width-12-(daylight&&r.Width>Px(130)&&r.Height>Px(56)?Px(27):0),Math.Min(Px(26),r.Height-3)),textInk,flags);
     if(r.Height>Px(56)&&r.Width>90)TextRenderer.DrawText(a.Graphics,e.Path.Substring(0,2)+"   "+FormatBytes(e.Bytes),Font,new Rectangle(r.X+6,r.Y+Px(31),r.Width-12,Px(24)),Tint(textInk,mint,22),flags);
    }
   }

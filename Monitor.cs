@@ -188,7 +188,7 @@ partial class Harekaze {
    string[] foot={Environment.ProcessorCount+" logical processors","of "+Value(r.Total," GiB"),"Graphics engine","Scale  0–100 °C"};
    for(int j=0;j<4;j++){
     int x=j*(cell+12);
-    if(daylight)DayCard(g,new Rectangle(x,44,cell,134),j==0);else if(!glass)Card(g,navy,new Rectangle(x,44,cell,134),12);
+    if(daylight)DayCard(g,new Rectangle(x,44,cell,134),j==0,j!=0);else if(!glass)Card(g,navy,new Rectangle(x,44,cell,134),12);
     label(titles[j],x+16,57,small,muted);label(values[j],x+15,81,large,textInk);label(foot[j],x+16,130,small,muted);
     if(glass){
      Shine(g,new Rectangle(x+16,159,(int)((cell-32)*Math.Min(1,Math.Max(0,ratios[j]))),8),j<2?mint:gold);

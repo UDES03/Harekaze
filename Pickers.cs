@@ -13,7 +13,11 @@ partial class Harekaze {
  }
  class PopupRenderer:ToolStripProfessionalRenderer{
   public PopupRenderer():base(new MenuPalette()){RoundedEdges=false;}
-  protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e){e.Graphics.Clear(panel);}
+  protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e){
+   e.Graphics.Clear(panel);
+   var r=new Rectangle(0,0,e.ToolStrip.Width-1,e.ToolStrip.Height-1);
+   if(glass)Pane(e.Graphics,r,panel,true);else if(daylight)DayCard(e.Graphics,r,false,false);
+  }
   protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e){
    e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
    using(var pen=new Pen(Tint(panel,mint,22)))
@@ -56,13 +60,19 @@ partial class Harekaze {
    field.BackColor=panel;field.ForeColor=textInk;field.MaxLength=100;field.ShortcutsEnabled=true;
    field.TextChanged+=delegate{Invalidate();OnTextChanged(EventArgs.Empty);if(SelectedIndexChanged!=null)SelectedIndexChanged(this,EventArgs.Empty);};
    field.Click+=delegate{if(!editable)OpenList();};
-   field.KeyDown+=(s,e)=>{
+   PreviewKeyDown+=delegate(object sender,PreviewKeyDownEventArgs key){
+    if(!editable&&(key.KeyCode==Keys.Down||key.KeyCode==Keys.Up||key.KeyCode==Keys.Enter))key.IsInputKey=true;
+   };
+   KeyEventHandler keys=(s,e)=>{
     if(e.KeyCode==Keys.F4||e.Alt&&e.KeyCode==Keys.Down||!editable&&(e.KeyCode==Keys.Enter||e.KeyCode==Keys.Space)){e.SuppressKeyPress=true;OpenList();}
     else if((e.KeyCode==Keys.Down||e.KeyCode==Keys.Up)&&Items.Count>0){e.SuppressKeyPress=true;SelectedIndex=Math.Max(0,Math.Min(Items.Count-1,SelectedIndex+(e.KeyCode==Keys.Down?1:-1)));}
    };
+   field.KeyDown+=keys;KeyDown+=keys;
+   if(!editable){field.Visible=false;TabStop=true;AccessibleRole=AccessibleRole.ComboBox;}
+   GotFocus+=delegate{Invalidate();};LostFocus+=delegate{Invalidate();};
    field.GotFocus+=delegate{Invalidate();};field.LostFocus+=delegate{Invalidate();};
    Controls.Add(field);ThemeMenu(pop);Cursor=Cursors.Hand;
-   Click+=delegate{OpenList();};Disposed+=delegate{pop.Dispose();};
+   Click+=delegate{if(!editable)Focus();OpenList();};Disposed+=delegate{pop.Dispose();};
   }
   protected override void OnLayout(LayoutEventArgs e){
    base.OnLayout(e);if(field!=null)field.SetBounds(Px(9),Math.Max(0,(Height-field.PreferredHeight)/2),Math.Max(1,Width-Px(37)),field.PreferredHeight);
@@ -89,7 +99,14 @@ partial class Harekaze {
    g.SmoothingMode=SmoothingMode.AntiAlias;
    using(var shape=Curve(new Rectangle(1,1,Width-3,Height-3),Px(7)))
    using(var fill=new SolidBrush(panel))
-   using(var edge=new Pen(ContainsFocus?mint:Tint(panel,textInk,15))){g.FillPath(fill,shape);g.DrawPath(edge,shape);}
+   using(var edge=new Pen(ContainsFocus?mint:Tint(panel,textInk,15))){
+    var box=new Rectangle(1,1,Width-3,Height-3);
+    if(glass)Pane(g,box,panel,false,Px(7));
+    else if(daylight)DayCard(g,box,false,false,Px(7));
+    else g.FillPath(fill,shape);
+    g.DrawPath(edge,shape);
+   }
+   if(field.ReadOnly)DrawCaption(g,Text,new Rectangle(Px(9),0,Width-Px(37),Height),Enabled?ForeColor:Color.Gray,ContentAlignment.MiddleLeft);
    int x=Width-Px(15),y=Height/2;
    using(var pen=new Pen(Enabled?mint:Color.Gray,1.5f*scale))g.DrawLines(pen,new[]{new Point(x-Px(4),y-2),new Point(x,y+Px(3)),new Point(x+Px(4),y-2)});
   }

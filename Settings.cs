@@ -19,7 +19,7 @@ public class Preferences {
 partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(172,151,255),Color.FromArgb(93,233,182),Color.FromArgb(255,157,127)};
  static readonly XmlSerializer prefsXml=new XmlSerializer(typeof(Preferences));
- const string DisplayVersion="1.1 RC10";
+ const string DisplayVersion="1.1 RC11";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -65,14 +65,15 @@ partial class Harekaze {
   public OverlayStyle(Preferences p){
    Glass=p.Aero;Light=p.Light;
    Ink=Light?Color.FromArgb(24,41,64):Color.White;
-   Warning=Light?Color.FromArgb(168,62,48):Color.FromArgb(255,184,103);
+   Warning=Light?Color.FromArgb(190,36,105):Color.FromArgb(255,184,103);
    Base=Light?dayBase:Glass?glassBases[p.Accent]:p.Black?Color.Black:Color.FromArgb(12,21,35);
    Panel=Light?Color.FromArgb(255,254,253):Glass?glassPanels[p.Accent]:p.Black?Color.FromArgb(22,24,29):Color.FromArgb(23,39,60);
    Accent=(Light?dayAccents:Glass?glassAccents:accents)[p.Accent];
   }
   public void Background(Graphics g,Size size,int radius){
    g.Clear(Base);
-   if(Glass)PaintPane(g,new Rectangle(1,1,size.Width-3,size.Height-3),Panel,true,Px(radius),Base,Accent);
+   if(Light)DayCard(g,new Rectangle(1,1,size.Width-3,size.Height-3),false,size.Height>=Px(50),Px(radius));
+   else if(Glass)PaintPane(g,new Rectangle(1,1,size.Width-3,size.Height-3),Panel,true,Px(radius),Base,Accent);
   }
  }
  static OverlayStyle appliedStyle=new OverlayStyle(new Preferences());
@@ -107,6 +108,7 @@ partial class Harekaze {
  void SetPreferences(Preferences p){
   p.Validate();prefs=p;
   Color[] old={bg,panel,mint,textInk,muted,amber};Palette(p);muted=ReplaceTone(muted,old);
+  if(wall!=null)wall.SyncColors();
   if(!glass)FreeGlass();
   RepaintTheme(this,old);RepaintTheme(hud,old);if(!daylight)ClearSakura();Invalidate();
   foreach(var f in OwnedForms)if(!(f is OptionsWindow))RepaintTheme(f,old);
@@ -220,7 +222,7 @@ partial class Harekaze {
    Toggle(minimise,"Minimise to the system tray",246,161,a.toTray.Checked);
    Field(closingChoice,"When closing",223,new[]{"Ask every time","Minimise to tray","Exit Harekaze"},p.CloseAction);
    building=1;
-   TextAt("Appearance",246,45,500,true);
+   TextAt("Appearance",246,40,340,true);
    for(int j=0;j<4;j++){
     int i=j;var b=tones[j]=new SoftButton();
     app.StyleButton(b,new[]{"Cyan","Lilac","Mint","Coral"}[j],panel);
@@ -266,7 +268,7 @@ partial class Harekaze {
    TextAt("Restores on next launch after saving a recovery copy.",246,211,536);
    building=6;
    TextAt("Harekaze   /   晴風",246,45,510,true);
-   TextAt("Version "+DisplayVersion+"    ·    Windows x64",246,98,510);
+   TextAt("Version "+DisplayVersion+"    ·    Windows x64",246,97,337);
    var copy=new SoftButton();app.StyleButton(copy,"Copy version",panel);Place(this,copy,603,94,148,39);
    copy.Click+=delegate{
     try{Clipboard.SetText("Harekaze "+DisplayVersion+" (Windows x64)");copy.Text="Copied";}
@@ -318,7 +320,13 @@ partial class Harekaze {
    PreviewLayer(e.Graphics,stripSize,y+Px(24),7,.97f,g=>Strip.PaintLevels(g,stripSize,style,labels,levels,widths,app.threshold));
   }
   public void CheckStyles(){
-   for(int page=0;page<pages.Length;page++){Page(page);if(sections.Any(pair=>pair.Key.Visible!=(pair.Value==page)))throw new Exception("Settings navigation");using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size));bmp.Save("test-data/settings-"+page+".png");}}
+   for(int page=0;page<pages.Length;page++){Page(page);
+    foreach(var b in Controls.OfType<Button>().Where(b=>b.Visible&&(b.Text=="Reset style"||b.Text=="Copy version")))
+     foreach(int x in new[]{b.Left+Px(8),b.Left+b.Width/2,b.Right-Px(8)})
+      if(GetChildAtPoint(new Point(x,b.Top+b.Height/2),GetChildAtPointSkip.Invisible)!=b)throw new Exception("Blocked "+b.Text);
+    if(app.prefs.Black&&(page==1||page==6))using(var shot=new Bitmap(Width,Height)){DrawToBitmap(shot,new Rectangle(Point.Empty,shot.Size));shot.Save("test-data/oled-settings-"+page+".png");}
+    if(sections.Any(pair=>pair.Key.Visible!=(pair.Value==page)))throw new Exception("Settings navigation");using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size));if(!app.prefs.Black)bmp.Save("test-data/settings-"+page+".png");}}
+   if(app.prefs.Black)return;
    Page(1);
    var before=app.launcher.PlaceIndex;
    bool enabled=app.DockEnabled;
@@ -346,6 +354,7 @@ partial class Harekaze {
   if(prefs.CloseAction!=1||!prefs.AutoOverlay||bg!=Color.Black||timer.Interval!=1000||hud.Height!=Px(53)||mint!=accents[1])throw new Exception("Preferences");
   CheckHeader();
   using(var img=new Bitmap(Width,Height)){DrawToBitmap(img,new Rectangle(0,0,Width,Height));img.Save("test-data/oled.png");}
+  using(var dialog=new OptionsWindow(this)){dialog.Show(this);dialog.CheckStyles();}
   WritePrefs(saved);SetPreferences(ReadPrefs());CheckHeader();
   if(timer.Interval!=2000||hud.Height!=Px(100)||mint!=accents[0])throw new Exception("Preference restore");
  }

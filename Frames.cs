@@ -79,7 +79,8 @@ partial class Harekaze {
   Place(result,new UiLabel{Text="Frame time   /   0–"+max+" ms   ·   peak per column   ·   oldest to newest",ForeColor=muted},20,65,660,35);
   var chart=new Surface{BackColor=panel};Place(result,chart,20,102,660,210);
   chart.Paint+=(o,a)=>{
-   if(glass)Pane(a.Graphics,new Rectangle(1,1,chart.Width-3,chart.Height-3),panel,true);
+   if(daylight)DayCard(a.Graphics,new Rectangle(1,1,chart.Width-3,chart.Height-3),false,false);
+   else if(glass)Pane(a.Graphics,new Rectangle(1,1,chart.Width-3,chart.Height-3),panel,true);
    using(var pen=new Pen(mint)){
     for(int x=0;x<chart.Width;x++){
      int i=(int)((long)x*ms.Length/chart.Width),end=(int)((long)(x+1)*ms.Length/chart.Width);

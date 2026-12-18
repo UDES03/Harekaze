@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.11
+
+- Fix overlapping labels blocking Reset style and Copy version in Settings.
+- Extend Aero Glass and Sakura Light to Sensor Wall, selectors, input frames, menus and charts.
+- Use pink as the Sakura Light secondary colour for all four accents. Add blossom details where space permits.
+- Cache Sensor Wall tile backgrounds and check all eight Aero and Sakura colour combinations.
+
 ## v1.1.0-rc.10
 
 - Open Sensor Wall from Overview or press F11. Right-click the button to select a monitor.

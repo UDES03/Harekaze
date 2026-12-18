@@ -33,7 +33,8 @@ partial class Harekaze {
    var g=e.Graphics;g.Clear(bg);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
    var rect=new Rectangle(1,1,Width-3,Height-3);
    Color tone=Warning?amber:mint;
-   if(glass)Pane(g,rect,over?tone:panel,true);
+   if(daylight){DayCard(g,rect);if(over)using(var wash=new SolidBrush(Color.FromArgb(28,tone)))Card(g,wash,rect,Px(10));}
+   else if(glass)Pane(g,rect,over?tone:panel,true);
    else using(var fill=new SolidBrush(over?Tint(panel,tone,12):panel))Card(g,fill,rect,Px(10));
    if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(rect,-3,-3),textInk,bg);
    var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter;

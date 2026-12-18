@@ -205,9 +205,10 @@ partial class Harekaze {
    double ceiling=Math.Max(1,Math.Ceiling(values.Max()));if(m==4)ceiling=100;
    int left=Px(75),bottom=chart.Height-Px(35),height=bottom-Px(19);
    double step=(chart.Width-left-Px(17))/(double)days.Length;
-   if(glass)Pane(g,new Rectangle(1,1,chart.Width-3,chart.Height-3),panel,true);
+   if(daylight)DayCard(g,new Rectangle(1,1,chart.Width-3,chart.Height-3),false,false);
+   else if(glass)Pane(g,new Rectangle(1,1,chart.Width-3,chart.Height-3),panel,true);
    else using(var brush=new SolidBrush(panel))Card(g,brush,new Rectangle(0,0,chart.Width-1,chart.Height-1),Px(12));
-   using(var line=new Pen(Color.FromArgb(47,68,89)))for(int j=0;j<3;j++){
+   using(var line=new Pen(daylight?Color.FromArgb(54,mint):Color.FromArgb(47,68,89)))for(int j=0;j<3;j++){
     int y=bottom-height*j/2;g.DrawLine(line,left,y,chart.Width-Px(17),y);
     TextRenderer.DrawText(g,(ceiling*j/2).ToString("0.#")+units[m],Font,new Rectangle(0,y-Px(10),left-Px(8),Px(22)),owner.muted,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);
    }

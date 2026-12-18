@@ -177,7 +177,7 @@ partial class Harekaze {
    };
    back.Click+=delegate{Close();};Controls.Add(back);
    Resize+=delegate{Fit();};Fit();
-   Disposed+=delegate{Task.Run(()=>sampler.Dispose());};
+   Disposed+=delegate{graphs.Dispose();threads.Dispose();tiles.Dispose();Task.Run(()=>sampler.Dispose());};
   }
   void Fit(){
    int size=Math.Max(34,Math.Min(Px(52),ClientSize.Height/14));
@@ -246,6 +246,28 @@ partial class Harekaze {
     }
    }
   }
+  // Reuse one background per tile size across readings.
+  sealed class WallTile:IDisposable{
+   Bitmap image;
+   Color baseTone,accent;
+   int curve;
+   public void Draw(Graphics g,Brush fill,Rectangle r,int radius,bool flower){
+    if(!glass&&!daylight){Card(g,fill,r,radius);return;}
+    if(image==null||image.Size!=r.Size||baseTone!=bg||accent!=mint||curve!=radius){
+     Dispose();
+     image=new Bitmap(r.Width,r.Height,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+     baseTone=bg;accent=mint;curve=radius;
+     using(var canvas=Graphics.FromImage(image)){
+      var bounds=new Rectangle(1,1,r.Width-3,r.Height-3);
+      if(glass)Pane(canvas,bounds,panel,false,radius);
+      else DayCard(canvas,bounds,false,flower,radius);
+     }
+    }
+    g.DrawImageUnscaled(image,r.Location);
+   }
+   public void Dispose(){if(image!=null)image.Dispose();image=null;}
+  }
+  readonly WallTile graphs=new WallTile(),threads=new WallTile(),tiles=new WallTile();
   static Font Face(float size){return new Font("Segoe UI Semibold",Math.Max(10,size),FontStyle.Regular,GraphicsUnit.Pixel);}
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;g.Clear(bg);g.SmoothingMode=SmoothingMode.AntiAlias;
@@ -265,8 +287,8 @@ partial class Harekaze {
     for(int i=0;i<2;i++){
      int width=(wide-gap)/2,left=x+i*(width+gap);
      var tone=i==0?mint:amber;
-     Card(g,fill,new Rectangle(left,top,width,hero),gap);
-     LabelAt(g,i==0?app.processor:r.Card,caption,app.muted,new Rectangle(left+gap,top+gap/2,width-gap*2,hero/5));
+     graphs.Draw(g,fill,new Rectangle(left,top,width,hero),gap,true);
+     LabelAt(g,i==0?app.processor:r.Card,caption,app.muted,new Rectangle(left+gap,top+gap/2,width-gap*2-(daylight?40:0),hero/5));
      LabelAt(g,(i==0?"CPU   ":"GPU   ")+Num(i==0?r.Cpu:r.Gpu,"%"),large,tone,new Rectangle(left+gap,top+hero/4,width-gap*2,hero/3));
      int floor=top+hero-gap;
      using(var pen=new Pen(tone,Math.Max(1.6f,unit*2)))using(var under=new SolidBrush(Color.FromArgb(27,tone))){
@@ -285,7 +307,7 @@ partial class Harekaze {
      }
     }
     int y=top+hero+gap;
-    Card(g,fill,new Rectangle(x,y,wide,band),gap);
+    threads.Draw(g,fill,new Rectangle(x,y,wide,band),gap,false);
     int count=d.Threads.Length;
     if(count==0)LabelAt(g,"CPU threads   —",caption,app.muted,new Rectangle(x+gap,y,wide-gap*2,band));
     for(int i=0;i<count;i++){
@@ -317,15 +339,16 @@ partial class Harekaze {
     if(package.Watts>=0){names[3]="CPU package";values[3]=Num(package.Watts," W",1);}
     for(int i=0;i<16;i++){
      int left=x+i%cols*(cell+gap),ty=start+i/cols*(row+gap);
-     Card(g,fill,new Rectangle(left,ty,cell,row),gap);
-     LabelAt(g,names[i],caption,app.muted,new Rectangle(left+gap,ty+row/12,cell-gap*2,row/3));
+     tiles.Draw(g,fill,new Rectangle(left,ty,cell,row),gap,true);
+     LabelAt(g,names[i],caption,app.muted,new Rectangle(left+gap,ty+row/12,cell-gap*2-(daylight?32:0),row/3));
      Color ink=values[i]=="—"?app.muted:i==4&&r.Temp>=85?amber:i>=12?mint:textInk;
      LabelAt(g,values[i],number,ink,new Rectangle(left+gap,ty+row*4/10,cell-gap*2,row/2));
      if(TextRenderer.MeasureText(values[i],number).Width+2*gap<cell*.68)
-      Trend(g,i,new Rectangle(left+cell*7/10,ty+row/2,cell*3/10-gap,row/4),i>=4&&i<12?amber:mint);
+      Trend(g,i,new Rectangle(left+cell*7/10,ty+row*56/100,cell*3/10-gap,row/4),i>=4&&i<12?amber:mint);
     }
    }
   }
+  public void SyncColors(){BackColor=back.BackColor=bg;back.FlatAppearance.MouseOverBackColor=panel;Invalidate();}
   public void Return(){back.PerformClick();}
  }
 
@@ -348,6 +371,19 @@ partial class Harekaze {
     img.Save("test-data/wall-"+size.Width+".png");
    }
   }
+  var savedStyle=prefs;
+  try{
+   foreach(bool light in new[]{true,false})for(int i=0;i<4;i++){
+    SetPreferences(new Preferences{Light=light,Aero=!light,Accent=i});
+    wall.SyncColors();
+    if(light&&amber!=Color.FromArgb(190,36,105))throw new Exception("Sakura secondary colour");
+    using(var img=new Bitmap(wall.Width,wall.Height)){
+     wall.DrawToBitmap(img,new Rectangle(Point.Empty,img.Size));
+     if(img.GetPixel(105,94)==img.GetPixel(105,170))throw new Exception("Flat wall");
+     img.Save("test-data/wall-"+(light?"sakura":"aero")+i+".png");
+    }
+   }
+  }finally{SetPreferences(savedStyle);}
   wall.Return();
   if(wall!=null||!Visible||Bounds!=before||!running)throw new Exception("Wall return");
   Sampling(false);
