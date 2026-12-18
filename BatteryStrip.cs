@@ -47,15 +47,6 @@ partial class Harekaze {
   }
   SavePins();RenderDevices(key);
  }
- Button AddPinControls(Panel f){
-  Place(f,new UiLabel{Text="Tray gap (px)",ForeColor=muted},449,415,115,29);
-  var gap=new NumericUpDown{Minimum=0,Maximum=900,Value=trayGap,BackColor=panel,ForeColor=textInk};
-  Place(f,gap,566,412,94,34);
-  gap.ValueChanged+=delegate{trayGap=(int)gap.Value;SavePins();UpdateStrip();};
-  var clear=new SoftButton();StyleButton(clear,"Clear pins",panel);Place(f,clear,868,405,138,39);
-  clear.Click+=delegate{pins.Clear();SavePins();RenderDevices(SelectedKey());};
-  return clear;
- }
  string PinName(string key){
   Peripheral d;
   if(names.ContainsKey(key))return names[key];
@@ -183,12 +174,22 @@ partial class Harekaze {
   var extra=peripheralWindow.Controls.OfType<Button>().Single(b=>b.Text=="Troubleshooting");
   foreach(var size in new[]{MinimumSize,new Size(Px(1420),Px(850)),original}){
    Size=size;
-   if(deviceList.Right!=clear.Right||peripheralWindow.ClientSize.Width-deviceList.Right!=Px(24)||batteryLog.Top<=deviceList.Bottom)throw new Exception("Devices resize");
+   if(peripheralWindow.Width!=ClientSize.Width-2*Px(28)||clear.Right!=peripheralWindow.ClientSize.Width||deviceList.Bounds.IntersectsWith(batteryLog.Bounds)||deviceList.Bounds.IntersectsWith(clear.Bounds))throw new Exception("Devices resize");
    if(size.Width>original.Width)GlassShot("wide-devices-glass");
    extra.PerformClick();
-   if(!readScreen.Visible||readScreen.Bottom>peripheralWindow.Height||deviceList.Bottom>batteryLog.Top)throw new Exception("Device tools resize");
+   if(!readScreen.Visible||readScreen.Bottom>peripheralWindow.Height||deviceList.Bounds.IntersectsWith(readScreen.Bounds))throw new Exception("Device tools resize");
    extra.PerformClick();
   }
+  int split=Px(1280)+2*Px(28);
+  extra.PerformClick();
+  foreach(int width in new[]{split-1,split,split+1,Px(2048),split-1}){
+   ClientSize=new Size(width,Px(680));Height=MinimumSize.Height;
+   if(sideTools!=(width>=split)||deviceList.Bounds.IntersectsWith(clear.Bounds)||help.Bottom>peripheralWindow.Height||readScreen.Bottom>peripheralWindow.Height||deviceList.Width<Px(900))throw new Exception("Device tools breakpoint "+width);
+  }
+  extra.PerformClick();
+  Switch(true,true);ClientSize=new Size(split,Px(720));OpenPeripherals();
+  if(!sideTools||clear.Right!=peripheralWindow.Width)throw new Exception("Devices after hidden resize");
+  Size=original;
   clear.PerformClick();LoadPins();if(pins.Count!=0)throw new Exception("Clear pins");
   SetPreferences(new Preferences());
   using(var strip=new Strip()){

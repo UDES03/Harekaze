@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.14
+
+- Fit Connection and Devices to the window when opening a tab or resizing.
+- On wide windows, place readings beside the connection chart and device tools beside the table.
+- Test layout changes with Troubleshooting open and after resizing on another tab.
+
 ## v1.1.0-rc.13
 
 - Fit Connection and Devices to the current window, including when opening Devices after resizing.

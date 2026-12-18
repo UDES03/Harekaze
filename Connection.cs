@@ -33,10 +33,28 @@ partial class Harekaze {
  LinkSnapshot lastLink;
  bool WatchConnection{get{return healthMode==0;}}
  bool ShouldCheck{get{return healthMode==1||WatchConnection&&(detected!=""||health.Visible&&WindowState!=FormWindowState.Minimized);}}
+ static bool WidePage(int width){return width>=Px(1280);}
+ // Derive both pages from the current client rectangle, including on first show
+ // after resizing another tab. Keep one margin and one breakpoint for both.
+ Action FitPage(Panel page,Action<int,int,bool> layout){
+  Action fit=delegate{
+   if(page.IsDisposed||WindowState==FormWindowState.Minimized)return;
+   int x=Px(28),top=Px(86),w=ClientSize.Width-2*x,h=ClientSize.Height-top-Px(23);
+   if(w<Px(700)||h<Px(360))return;
+   page.SuspendLayout();
+   try{
+    page.SetBounds(x,top,w,h);
+    layout(w,h,WidePage(w));
+   }finally{page.ResumeLayout(false);}
+  };
+  ClientSizeChanged+=delegate{if(page.Visible)fit();};
+  page.VisibleChanged+=delegate{if(page.Visible)fit();};
+  fit();return fit;
+ }
  void SetupHealth(bool test){
 
 
-  Place(this,health,28,86,1064,616,AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Bottom|AnchorStyles.Right);
+  Controls.Add(health);
   health.Visible=false;
   Place(health,new UiLabel{Text="Connection health",Font=new Font("Segoe UI Semibold",19)},0,0,362,49);
   var modeLabel=new UiLabel{Text="Monitor",ForeColor=muted,TextAlign=ContentAlignment.MiddleRight};
@@ -84,24 +102,29 @@ partial class Harekaze {
   }
   checks.CellPainting+=PaintGlassTable;
   Place(health,checks,0,458,1006,147);
-  Action arrange=delegate{
-   int w=health.ClientSize.Width,h=health.ClientSize.Height,gap=Px(14);
-   if(w<Px(400)||h<Px(300))return;
-   health.SuspendLayout();
+  FitPage(health,delegate(int w,int h,bool wide){
+   int gap=Px(14);
    policy.Left=w-policy.Width;modeLabel.Left=policy.Left-gap-modeLabel.Width;
-   statusLine.Width=legend.Width=timeline.Width=linkLine.Width=summaryLine.Width=w;
+   statusLine.Width=w;
+   int columns=wide?2:4;
+   int cardWidth=wide?Math.Min(Px(620),w*37/100):w;
+   int top=Px(84),label=Px(27);
+   int cardHeight=wide?Math.Max(Px(64),Math.Min(Px(130),(h-Px(240))/5)):Px(56);
    for(int j=0;j<4;j++){
-    int left=j*(w+gap)/4,right=(j+1)*(w+gap)/4-gap;
-    titles[j].Left=meters[j].Left=left;
-    titles[j].Width=meters[j].Width=right-left;
+    int col=j%columns,left=col*(cardWidth+gap)/columns,right=(col+1)*(cardWidth+gap)/columns-gap;
+    int y=top+j/columns*(cardHeight+gap+label);
+    titles[j].SetBounds(left,y,right-left,label);
+    meters[j].SetBounds(left,y+label,right-left,cardHeight);
    }
-   timeline.Height=Math.Max(Px(85),Px(144)+(h-Px(616))*2/5);
-   linkLine.Top=timeline.Bottom+Px(13);summaryLine.Top=linkLine.Bottom+Px(12);
-   int y=summaryLine.Bottom+Px(2);
-   checks.SetBounds(0,y,w,Math.Max(Px(62),h-y-Px(5)));
-   health.ResumeLayout(false);
-  };
-  health.ClientSizeChanged+=delegate{arrange();};arrange();
+   int graphX=wide?cardWidth+Px(24):0;
+   legend.SetBounds(graphX,wide?top:meters[3].Bottom+Px(10),w-graphX,label);
+   int graphHeight=wide?meters[3].Bottom-legend.Bottom:Math.Max(Px(90),(h-legend.Bottom-Px(80))*46/100);
+   timeline.SetBounds(graphX,legend.Bottom,w-graphX,graphHeight);
+   linkLine.SetBounds(0,timeline.Bottom+Px(9),w,Px(28));
+   summaryLine.SetBounds(0,linkLine.Bottom+Px(6),w,Px(32));
+   int tableY=summaryLine.Bottom+Px(2);
+   checks.SetBounds(0,tableY,w,Math.Max(Px(64),h-tableY));
+  });
   if(!test){
    try{int n;if(File.Exists(modePath)&&int.TryParse(File.ReadAllText(modePath),out n)&&n>=0&&n<=2)healthMode=n;}
    catch(Exception){healthMode=2;}
@@ -255,9 +278,17 @@ partial class Harekaze {
   var saved=Size;
   foreach(var size in new[]{MinimumSize,new Size(Px(1420),Px(850)),saved}){
    Size=size;
-   if(checks.Right!=health.ClientSize.Width||meters[3].Right!=checks.Right||policy.Right!=checks.Right||timeline.Right!=checks.Right||checks.Bottom>health.ClientSize.Height)throw new Exception("Connection resize");
+   if(health.Width!=ClientSize.Width-2*Px(28)||checks.Right!=health.ClientSize.Width||meters.Any(m=>m.Bounds.IntersectsWith(timeline.Bounds))||policy.Right!=checks.Right||timeline.Right!=checks.Right||checks.Bottom!=health.ClientSize.Height||checks.Height<Px(90))throw new Exception("Connection resize");
    if(size.Width>saved.Width)GlassShot("wide-connection-glass");
   }
+  int split=Px(1280)+2*Px(28);
+  foreach(int width in new[]{split-1,split,split+1,Px(2048),split-1}){
+   ClientSize=new Size(width,Px(680));
+   if((timeline.Left>0)!=(width>=split)||timeline.Right!=health.Width||checks.Bottom!=health.Height)throw new Exception("Connection breakpoint "+width);
+  }
+  Switch(true,true);ClientSize=new Size(split,Px(720));OpenHealth();
+  if(timeline.Left==0||checks.Right!=health.Width)throw new Exception("Connection after hidden resize");
+  Size=saved;
   if(!Verdict(new List<int>{-2,-2},new List<int>()).Contains("errors")||!Verdict(new List<int>{-1,-1},new List<int>()).Contains("filtered"))throw new Exception("Probe failures");
   currentWindow=null;health.Visible=false;
   if(ShouldCheck)throw new Exception("Idle probing");

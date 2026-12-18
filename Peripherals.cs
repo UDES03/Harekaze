@@ -29,7 +29,7 @@ partial class Harekaze {
  readonly ToolStripMenuItem peripheralMenu=new ToolStripMenuItem("Peripherals…");
  const string Beast="VID_36A7&PID_A887";
  Panel peripheralWindow;
- Action arrangeDevices;
+ bool sideTools;
  DataGridView deviceList;
  Label help,batteryLog;
  Button readScreen;
@@ -92,9 +92,8 @@ partial class Harekaze {
    peripheralWindow.Show();if(!deviceTimer.Enabled)EnableBattery();else ScanDevices();RenderDevices(SelectedKey());return;
   }
   var f=peripheralWindow=new Panel{BackColor=bg,ForeColor=textInk,AutoScroll=false};
-  f.Bounds=new Rectangle(Px(4),Px(79),ClientSize.Width-Px(8),ClientSize.Height-Px(82));
-  f.Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom;Controls.Add(f);
-  Place(f,new UiLabel{Text="Devices",Font=new Font("Segoe UI Semibold",19)},22,17,300,45);
+  Controls.Add(f);
+  Place(f,new UiLabel{Text="Devices",Font=new Font("Segoe UI Semibold",19)},0,0,300,49);
   var refresh=new SoftButton();StyleButton(refresh,"Refresh",panel);Place(f,refresh,870,20,136,38);
   scanNote=new UiLabel{Text=lastCheck,ForeColor=muted,TextAlign=ContentAlignment.MiddleRight};
   Place(f,scanNote,322,20,253,38);
@@ -139,28 +138,72 @@ partial class Harekaze {
    help.Text=extra?instructions:"";
    arrange();
   };
-  Place(f,new UiLabel{Text="Low battery",ForeColor=muted},24,462,110,30);
+  var lowLabel=new UiLabel{Text="Low battery (%)",ForeColor=muted};
+  var gapLabel=new UiLabel{Text="Tray gap (px)",ForeColor=muted};
+  var historyTitle=new UiLabel{Text="Recent readings",ForeColor=muted};
+  f.Controls.AddRange(new Control[]{lowLabel,gapLabel,historyTitle});
   var limit=new NumericUpDown{Minimum=0,Maximum=100,Value=threshold,BackColor=panel,ForeColor=textInk};
-  Place(f,limit,140,460,80,34);limit.ValueChanged+=delegate{threshold=(int)limit.Value;warned.Clear();SavePreferences();deviceList.Invalidate();UpdateStrip();};
-  Place(f,new UiLabel{Text="%     0 disables alerts",ForeColor=muted},231,462,610,32);
-  var clear=AddPinControls(f);
-  var footer=f.Controls.Cast<Control>().Where(c=>c.Top>=Px(368)).Select(c=>new{Item=c,Y=c.Top-Px(368)}).ToArray();
-  arrange=delegate{
-   int w=f.ClientSize.Width-Px(48),h=f.ClientSize.Height;
-   if(w<Px(400)||h<Px(300))return;
-   f.SuspendLayout();
-   int right=Px(24)+w;
-   refresh.Left=right-refresh.Width;hide.Left=refresh.Left-Px(12)-hide.Width;
-   scanNote.Left=hide.Left-Px(16)-scanNote.Width;clear.Left=right-clear.Width;
-   int rowsHeight=deviceList.ColumnHeadersHeight+Math.Max(4,deviceList.RowCount)*deviceList.RowTemplate.Height+Px(2);
-   int y=Math.Min(deviceList.Top+rowsHeight+Px(10),Math.Max(Px(180),h-Px(extra?255:184)));
-   deviceList.Width=batteryLog.Width=help.Width=w;
-   deviceList.Height=y-Px(10)-deviceList.Top;
-   foreach(var entry in footer)entry.Item.Top=y+entry.Y;
-   f.ResumeLayout(false);
-  };
-  arrangeDevices=arrange;
-  f.ClientSizeChanged+=delegate{arrange();};arrange();
+  Place(f,limit,0,0,80,34);
+  limit.ValueChanged+=delegate{threshold=(int)limit.Value;warned.Clear();SavePreferences();deviceList.Invalidate();UpdateStrip();};
+  var gap=new NumericUpDown{Minimum=0,Maximum=900,Value=trayGap,BackColor=panel,ForeColor=textInk};
+  Place(f,gap,0,0,94,34);
+  gap.ValueChanged+=delegate{trayGap=(int)gap.Value;SavePins();UpdateStrip();};
+  var lowField=limit.Parent.Parent;var gapField=gap.Parent.Parent;
+  hints.SetToolTip(lowLabel,"Set to 0 to disable alerts");
+  var clear=new SoftButton();StyleButton(clear,"Clear pins",panel);f.Controls.Add(clear);
+  clear.Click+=delegate{pins.Clear();SavePins();RenderDevices(SelectedKey());};
+  arrange=FitPage(f,delegate(int w,int h,bool wide){
+   int space=Px(12),button=Px(38),number=Px(34),top=Px(61);
+   int rail=wide?Math.Min(Px(420),Math.Max(Px(328),w/4)):0;
+   int left=w-rail,tableWidth=wide?left-Px(22):w;
+   refresh.SetBounds(w-Px(136),Px(6),Px(136),button);
+   hide.SetBounds(refresh.Left-Px(257),Px(6),Px(245),button);
+   scanNote.SetBounds(Px(300),Px(6),hide.Left-Px(316),button);
+   if(wide){
+    deviceList.SetBounds(0,top,tableWidth,h-top);
+    historyTitle.SetBounds(left,top,rail,Px(27));
+    batteryLog.SetBounds(left,historyTitle.Bottom+Px(4),rail,extra?Math.Max(Px(24),Math.Min(Px(99),h-Px(461))):Px(99));
+    batteryLog.AutoEllipsis=false;
+    int half=(rail-space)/2,y=batteryLog.Bottom+Px(8);
+    rename.SetBounds(left,y,half,button);
+    clear.SetBounds(left+half+space,y,rail-half-space,button);
+    y+=button+Px(15);
+    lowLabel.SetBounds(left,y,rail-Px(112),number);
+    lowField.SetBounds(w-Px(96),y,Px(96),number);
+    y+=number+space;
+    gapLabel.SetBounds(left,y,rail-Px(112),number);
+    gapField.SetBounds(w-Px(96),y,Px(96),number);
+    y+=number+Px(16);
+    advanced.SetBounds(left,y,rail,button);
+    y+=button+space;
+    manualField.SetBounds(left,y,Px(84),number);
+    add.SetBounds(left+Px(96),y,rail-Px(96),number);
+    readScreen.SetBounds(left,add.Bottom+space,rail,button);
+    int helpTop=(extra?readScreen.Bottom:advanced.Bottom)+Px(7);
+    help.SetBounds(left,helpTop,rail,Math.Max(Px(46),h-helpTop));
+   }else{
+    int footer=h-Px(extra?176:126);
+    deviceList.SetBounds(0,top,w,footer-top-Px(9));
+    historyTitle.SetBounds(0,footer,Px(139),Px(29));
+    batteryLog.AutoEllipsis=true;
+    batteryLog.SetBounds(Px(145),footer,w-Px(145),Px(29));
+    int y=footer+Px(37);
+    rename.SetBounds(0,y,Px(110),button);
+    advanced.SetBounds(Px(122),y,Px(195),button);
+    clear.SetBounds(w-Px(135),y,Px(135),button);
+    int mid=(advanced.Right+clear.Left-Px(466))/2;
+    lowLabel.SetBounds(mid,y,Px(129),button);
+    lowField.SetBounds(mid+Px(133),y+Px(2),Px(80),number);
+    gapLabel.SetBounds(mid+Px(242),y,Px(118),button);
+    gapField.SetBounds(mid+Px(364),y+Px(2),Px(94),number);
+    help.SetBounds(0,y+button+Px(6),w,Px(40));
+    int last=h-button;
+    manualField.SetBounds(0,last+Px(2),Px(84),number);
+    add.SetBounds(Px(96),last,Px(160),button);
+    readScreen.SetBounds(Px(268),last,Px(250),button);
+   }
+   sideTools=wide;UpdateLog();
+  });
   if(!testing){if(!deviceTimer.Enabled)EnableBattery();else ScanDevices();RenderDevices(null);}
  }
  void LoadSamples(){
@@ -327,7 +370,7 @@ partial class Harekaze {
  void UpdateLog(){
   var key=SelectedKey();
   var items=recent.Where(x=>x.Key==key).Reverse().Take(4).Select(x=>x.When.ToString("dd MMM HH:mm")+"  "+x.Level+"% ("+x.Source+")");
-  batteryLog.Text=items.Any()?String.Join("    •    ",items):"No readings yet";
+  batteryLog.Text=items.Any()?String.Join(sideTools?Environment.NewLine:"    •    ",items):"No readings yet";
  }
  void RenderDevices(string select){
   var visible=devices.Values.Where(d=>!hideEmpty||!d.Key.Contains("/")||d.Level>=0||pins.Contains(d.Key)||names.ContainsKey(d.Key)||recent.Any(r=>r.Key==d.Key)).ToList();
@@ -345,7 +388,7 @@ partial class Harekaze {
    deviceList.Rows[i].Tag=d.Key;deviceList.Rows[i].Cells[0].ToolTipText=d.Count+" HID interfaces";
    if(d.Key==select)deviceList.CurrentCell=deviceList.Rows[i].Cells[0];
   }
-  if(arrangeDevices!=null)arrangeDevices();
+
   UpdateLog();
  }
  [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
