@@ -88,6 +88,7 @@ partial class Harekaze {
 
   for(int i=0;i<4;i++){
    SetPreferences(new Preferences{Aero=true,Accent=i});
+   if(i==0)using(var modal=new OptionsWindow(this))modal.CheckNavigation();
    if(mint!=glassAccents[i]||bg!=glassBases[i]||panel!=glassPanels[i])throw new Exception("Glass palette");
    using(var dialog=new OptionsWindow(this)){
     dialog.Show(this);using(var shot=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(shot,new Rectangle(0,0,shot.Width,shot.Height));shot.Save("test-data/glass-settings-"+i+".png");}

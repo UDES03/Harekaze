@@ -217,9 +217,35 @@ partial class Harekaze {
   g.Restore(state);
  }
  sealed class UiCheck:CheckBox {
-  public UiCheck(){DoubleBuffered=true;AutoSize=false;Cursor=Cursors.Hand;}
+  public UiCheck(){
+   SetStyle(ControlStyles.UserPaint|ControlStyles.Opaque|ControlStyles.OptimizedDoubleBuffer|ControlStyles.AllPaintingInWmPaint,true);
+   AutoSize=false;Cursor=Cursors.Hand;
+  }
+  // ButtonBase can skip background painting. Never reuse pixels from its buffer.
+  void PaintRow(Graphics g){
+   var parent=Parent;
+   g.Clear(BackColor.A==255?BackColor:parent!=null&&parent.BackColor.A==255?parent.BackColor:bg);
+   if(parent==null||BackColor.A==255)return;
+   var state=g.Save();
+   try{
+    g.TranslateTransform(-Left,-Top);
+    using(var args=new PaintEventArgs(g,Bounds))InvokePaintBackground(parent,args);
+   }finally{g.Restore(state);}
+  }
+  public void CheckRepaint(){
+   using(var image=new Bitmap(Width,Height))
+   using(var graphics=Graphics.FromImage(image)){
+    foreach(var stale in new[]{Color.Magenta,Color.Lime}){
+     graphics.Clear(stale);
+     using(var args=new PaintEventArgs(graphics,ClientRectangle))OnPaint(args);
+     for(int y=0;y<Height;y+=4)for(int x=0;x<Width;x+=4)
+      if(image.GetPixel(x,y).ToArgb()==stale.ToArgb())throw new Exception("Stale checkbox pixels on "+Text);
+    }
+   }
+  }
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+   PaintRow(g);
    int d=Px(14),x=Px(1),y=(Height-d)/2;
    Color ink=Enabled?textInk:Tint(bg,textInk,55);
    Color tone=Enabled?mint:ink;

@@ -1,5 +1,10 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.16
+
+- Repaint checkbox backgrounds before drawing the check and label to prevent fragments of other controls appearing in Settings.
+- Exercise all seven Settings pages through the navigation buttons in Aero Glass and check for leftover pixels across the four themes.
+
 ## v1.1.0-rc.15
 
 - Share hover feedback across tabs, buttons, overlay controls, overview cards, Sensor Wall and dock icons in all four themes.

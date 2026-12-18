@@ -20,7 +20,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(172,151,255),Color.FromArgb(93,233,182),Color.FromArgb(255,157,127)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.1 RC15";
+ const string DisplayVersion="1.1 RC16";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -326,8 +326,29 @@ partial class Harekaze {
    DrawCaption(g,demo?"Battery strip (sample)":"Battery strip",new Rectangle(pad,labelY,width-pad*2,Px(22)),Color.White,ContentAlignment.MiddleLeft);
    PreviewLayer(g,stripSize,stripY,7,.97f,layer=>Strip.PaintLevels(layer,stripSize,style,labels,levels,widths,app.threshold));
   }
+  public void CheckNavigation(){
+   Exception failure=null;
+   Shown+=delegate{
+    try{
+     foreach(int page in new[]{0,1,2,3,4,5,6,4,1,0}){
+      navigation[page].PerformClick();
+      Update();
+      foreach(var check in Controls.OfType<UiCheck>().Where(c=>c.Visible))check.CheckRepaint();
+      if(sections.Any(p=>p.Key.Visible!=(p.Value==page)))throw new Exception("Wrong settings page "+page);
+      using(var shot=new Bitmap(Width,Height)){
+       DrawToBitmap(shot,new Rectangle(Point.Empty,shot.Size));
+       shot.Save("test-data/aero-page-"+page+".png");
+      }
+     }
+    }catch(Exception error){failure=error;}
+    finally{DialogResult=DialogResult.Cancel;}
+   };
+   ShowDialog(app);
+   if(failure!=null)throw failure;
+  }
   public void CheckStyles(){
    for(int page=0;page<pages.Length;page++){Page(page);
+    foreach(var check in Controls.OfType<UiCheck>().Where(c=>c.Visible))check.CheckRepaint();
     foreach(var b in Controls.OfType<Button>().Where(b=>b.Visible&&(b.Text=="Reset style"||b.Text=="Copy version")))
      foreach(int x in new[]{b.Left+Px(8),b.Left+b.Width/2,b.Right-Px(8)})
       if(GetChildAtPoint(new Point(x,b.Top+b.Height/2),GetChildAtPointSkip.Invisible)!=b)throw new Exception("Blocked "+b.Text);
