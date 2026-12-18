@@ -10,7 +10,7 @@ public class Preferences {
  public int DockFn=9,OverlayFn=10,CornerFn=11,WallFn=11,DragModifier=0;
  public int DockMod,OverlayMod,CornerMod;
  public int CloseAction,Accent,Seconds=2,Opacity=94;
- public bool Light,Aero,Black,Compact,AutoBattery,AutoOverlay;
+ public bool Light,Aero,Black,Compact,AutoBattery,AutoOverlay,PixelShift;
  public void Validate(){
   if(StandardFields<1||StandardFields>1023)StandardFields=127;
   if(CompactFields<1||CompactFields>1023)CompactFields=7;
@@ -31,7 +31,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.1 RC19";
+ const string DisplayVersion="1.1 RC20";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -57,11 +57,11 @@ partial class Harekaze {
    var old=ReadPrefs();
    if(old.Accent!=2||!old.Aero||!old.AutoBattery||old.Seconds!=2||old.Opacity!=94)throw new Exception("Legacy preferences");
    if(old.StandardFields!=127||old.CompactFields!=7||old.DockFn!=9)throw new Exception("Overlay migration");
-   old.StandardFields=520;old.CompactFields=8;old.DockMod=1;old.DockFn=3;
+   old.PixelShift=true;old.StandardFields=520;old.CompactFields=8;old.DockMod=1;old.DockFn=3;
    old.CloseAction=1;WritePrefs(old);WritePrefs(new Preferences());
    File.WriteAllText(ConfigPath,"<damaged");
    var restored=ReadPrefs();
-   if(restored.StandardFields!=520||restored.CompactFields!=8||restored.DockMod!=1||restored.DockFn!=3||restored.CloseAction!=1||restored.Accent!=2)throw new Exception("Preference backup");
+   if(!restored.PixelShift||restored.StandardFields!=520||restored.CompactFields!=8||restored.DockMod!=1||restored.DockFn!=3||restored.CloseAction!=1||restored.Accent!=2)throw new Exception("Preference backup");
    WritePrefs(restored);
    if(TryPrefs(ConfigPath+".bak")==null||TryPrefs(ConfigPath)==null)throw new Exception("Preference repair");
   }finally{home=dir;}
@@ -139,7 +139,7 @@ partial class Harekaze {
   trayMenu.BackColor=positions.BackColor=panel;
   timer.Interval=p.Seconds*1000;hud.Opacity=p.Opacity/100d;hud.Compact=p.Compact;
   hud.Fields=p.Compact?p.CompactFields:p.StandardFields;hud.ClientSize=Hud.Measure(hud.Fields,p.Compact);
-  if(hud.Visible)PositionHud(false);
+  SyncPixelTimer();if(hud.Visible)PositionHud(false);
   map.Invalidate();
   if(deviceList!=null&&!deviceList.IsDisposed)foreach(DataGridViewRow row in deviceList.Rows){
    var star=row.Cells[5];star.Style.SelectionForeColor=textInk;star.Style.ForeColor=pins.Contains((string)row.Tag)?mint:muted;
@@ -218,7 +218,7 @@ partial class Harekaze {
   bool LightStyle{get{return appearance.SelectedIndex==3;}}
   public bool initialLogin;public CheckBox login=new UiCheck();
   readonly Picker closingChoice=new Picker{AccessibleName="When closing"};
-  CheckBox automatic=new UiCheck();
+  CheckBox automatic=new UiCheck(),pixelShift=new UiCheck();
   CheckBox compact=new UiCheck(),battery=new UiCheck();
   public CheckBox minimise=new UiCheck(),track=new UiCheck();
   NumericUpDown speed=new NumericUpDown(),alpha=new NumericUpDown();
@@ -337,10 +337,11 @@ partial class Harekaze {
    TextAt("Opacity (%)",552,158,112);Number(alpha,671,158,40,100,p.Opacity);
    compact.Width=Px(280);
    standardFields=p.StandardFields;compactFields=p.CompactFields;
-   TextAt("Sensors",246,205,300,true);
+   Toggle(pixelShift,"OLED pixel shift (overlay and battery strip)",246,194,p.PixelShift);pixelShift.Width=Px(505);
+   TextAt("Sensors",246,232,300,true);
    for(int j=0;j<metrics.Length;j++){
     var check=metrics[j]=new UiCheck{Text=UiStrings.Get(SensorNames[j])};
-    Place(this,check,246+258*(j%2),247+37*(j/2),246,32);
+    Place(this,check,246+258*(j%2),270+35*(j/2),246,32);
     check.CheckedChanged+=delegate{PickFields();};
    }
    compact.CheckedChanged+=delegate{UpdateFields();};UpdateFields();
@@ -557,7 +558,7 @@ partial class Harekaze {
     if(p.Black!=(i==1)||p.Aero!=(i==2)||p.Light!=(i==3)||p.Accent!=app.prefs.Accent)throw new Exception("Appearance selection");
    }
   }
-  public Preferences Value(){return new Preferences{DockMod=mods[0].SelectedIndex,OverlayMod=mods[1].SelectedIndex,CornerMod=mods[2].SelectedIndex,DockFn=functions[0].SelectedIndex+1,OverlayFn=functions[1].SelectedIndex+1,CornerFn=functions[2].SelectedIndex+1,WallFn=functions[3].SelectedIndex+1,DragModifier=dragKey.SelectedIndex,StandardFields=standardFields,CompactFields=compactFields,CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,AutoOverlay=automatic.Checked};}
+  public Preferences Value(){return new Preferences{DockMod=mods[0].SelectedIndex,OverlayMod=mods[1].SelectedIndex,CornerMod=mods[2].SelectedIndex,DockFn=functions[0].SelectedIndex+1,OverlayFn=functions[1].SelectedIndex+1,CornerFn=functions[2].SelectedIndex+1,WallFn=functions[3].SelectedIndex+1,DragModifier=dragKey.SelectedIndex,StandardFields=standardFields,CompactFields=compactFields,CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,PixelShift=pixelShift.Checked,AutoOverlay=automatic.Checked};}
  }
  void TestSettings(){
   NumberField.Check();Backup.Test();

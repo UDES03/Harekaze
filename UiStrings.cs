@@ -10,7 +10,7 @@ partial class Harekaze {
    {"General","常规"},{"Appearance","外观"},{"Monitoring","监测"},{"Overlay","游戏悬浮窗"},
    {"Dock","快捷栏"},{"Backup","备份"},{"About","关于"},{"Settings","设置"},
    {"Track listed games automatically","自动记录列表中的游戏"},{"Show overlay for tracked games","运行列表中的游戏时显示悬浮窗"},
-   {"Compact layout","紧凑布局"},{"Opacity (%)","不透明度 (%)"},{"Sensors","传感器"},
+   {"Compact layout","紧凑布局"},{"Opacity (%)","不透明度 (%)"},{"Sensors","传感器"},{"OLED pixel shift (overlay and battery strip)","OLED 像素位移（悬浮窗和电量栏）"},
    {"GPU load","GPU 使用率"},{"GPU temperature","GPU 温度"},{"GPU power","GPU 功耗"},
    {"CPU load","CPU 使用率"},{"RAM used","内存占用"},{"VRAM used","显存占用"},
    {"GPU clock","GPU 核心频率"},{"GPU fan","GPU 风扇转速"},{"GPU power limit","GPU 功耗上限"},{"VRAM clock","显存频率"},

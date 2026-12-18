@@ -1,5 +1,10 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.20
+
+- Let the Sakura Light mascot show through the selected device row while keeping the text and selection marker solid.
+- Add optional OLED pixel shift for the overlay and battery strip in Settings > Overlay. Saved positions stay unchanged.
+
 ## v1.1.0-rc.19
 
 - Keep the Sakura Light mascot in the same position across Overview, Storage, Connection and Devices.

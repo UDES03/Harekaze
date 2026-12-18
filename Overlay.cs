@@ -178,7 +178,9 @@ partial class Harekaze {
    if(moveBound)UnregisterHotKey(hotWindow,MoveKey);
   };
 
-  Disposed+=delegate{hud.Dispose();positions.Dispose();hints.Dispose();};
+  pixelTimer.Tick+=delegate{if(hud.Visible)PositionHud(false);};
+  hud.VisibleChanged+=delegate{if(!Disposing&&!IsDisposed)SyncPixelTimer();};
+  Disposed+=delegate{pixelTimer.Dispose();hud.Dispose();positions.Dispose();hints.Dispose();};
  }
  IntPtr hotWindow;
  Screen TargetScreen(){return Screen.AllScreens.FirstOrDefault(s=>s.DeviceName==target)??Screen.FromControl(this);}
@@ -187,12 +189,22 @@ partial class Harekaze {
   int x=Math.Min(dx/2,margin),y=Math.Min(dy/2,margin);
   return new Point(rect.Left+(index==1||index==2?dx-x:x),rect.Top+(index>1?dy-y:y));
  }
+ readonly Timer pixelTimer=new Timer{Interval=120000};
+ static readonly Point[] offsets={Point.Empty,new Point(1,-1),new Point(2,0),new Point(1,1),new Point(0,2),new Point(-1,1),new Point(-2,0),new Point(-1,-1),new Point(0,-2)};
+ static int ShiftPhase(){return (int)((DateTime.UtcNow.Ticks/TimeSpan.TicksPerMinute/2)%offsets.Length);}
+ static Point ShiftWithin(Point anchor,Size size,Rectangle bounds,int phase){
+  var delta=offsets[phase];
+  return new Point(Math.Max(bounds.Left,Math.Min(bounds.Right-size.Width,anchor.X+delta.X)),
+   Math.Max(bounds.Top,Math.Min(bounds.Bottom-size.Height,anchor.Y+delta.Y)));
+ }
+ void SyncPixelTimer(){pixelTimer.Enabled=prefs.PixelShift&&hud.Visible&&!testing;}
  void PositionHud(bool save){
   var screen=TargetScreen();if(save||target=="")target=screen.DeviceName;
   var desired=Hud.Measure(hud.Fields,hud.Compact);
   desired.Width=Math.Min(desired.Width,Math.Max(1,screen.WorkingArea.Width-Px(32)));
   hud.ClientSize=desired;
-  hud.Location=testing?new Point(-25000,-25000):HudLocation(screen.WorkingArea,hud.Size,corner,Px(16));
+  var anchor=HudLocation(screen.WorkingArea,hud.Size,corner,Px(16));
+  hud.Location=testing?new Point(-25000,-25000):prefs.PixelShift?ShiftWithin(anchor,hud.Size,screen.WorkingArea,ShiftPhase()):anchor;
   if(save&&!testing)try{
    Directory.CreateDirectory(home);File.WriteAllLines(settings,new[]{target,corner.ToString()});
   }catch(IOException){}catch(UnauthorizedAccessException){}
@@ -237,6 +249,20 @@ partial class Harekaze {
  void TestOverlay(){
   if(GetChildAtPoint(new Point(overlayButton.Left-Px(30),overlayButton.Top+Px(10))) is Button||overlayButton.Width!=Px(40))throw new Exception("Overlay label hit area");
   TestUpgrade();
+  var bar=new Rectangle(-1920,1040,1920,40);
+  var tray=new Rectangle(-240,1040,240,40);
+  var stripSize=new Size(310,32);
+  var anchor=Strip.Position(bar,tray,stripSize,0);
+  for(int phase=0;phase<offsets.Length;phase++){
+   var shifted=ShiftWithin(anchor.Location,stripSize,Rectangle.FromLTRB(bar.Left,bar.Top,tray.Left,bar.Bottom),phase);
+   var box=new Rectangle(shifted,stripSize);
+   if(!bar.Contains(box)||box.IntersectsWith(tray)||Math.Abs(box.X-anchor.X)>2||Math.Abs(box.Y-anchor.Y)>2)throw new Exception("Battery strip shift");
+   var area=new Rectangle(-1920,0,1920,1040);
+   for(int c=0;c<4;c++){
+    var origin=HudLocation(area,hud.Size,c,16);
+    if(!area.Contains(new Rectangle(ShiftWithin(origin,hud.Size,area,phase),hud.Size)))throw new Exception("Overlay shift");
+   }
+  }
   for(int mask=1;mask<1024;mask++){
    var single=Hud.Measure(mask,true);var normal=Hud.Measure(mask,false);
    if(single.Height!=Px(32)||normal.Height>Px(56)||normal.Width>single.Width)throw new Exception("Overlay layout");

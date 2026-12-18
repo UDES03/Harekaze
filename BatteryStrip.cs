@@ -63,7 +63,7 @@ partial class Harekaze {
   if(pins.Count==0){align.Stop();if(badges!=null)badges.Hide();return;}
   if(badges==null)badges=new Strip();
   badges.SetData(pins.Select(PinName).ToArray(),pins.Select(k=>devices.ContainsKey(k)?devices[k].Level:-1).ToArray(),trayGap,threshold);
-  badges.Align();align.Start();
+  badges.PixelShift=prefs.PixelShift;badges.Align();align.Start();
  }
  class Strip:Form {
   [StructLayout(LayoutKind.Sequential)]struct Box{public int Left,Top,Right,Bottom;public Rectangle Rect{get{return Rectangle.FromLTRB(Left,Top,Right,Bottom);}}}
@@ -97,6 +97,7 @@ partial class Harekaze {
    if(!GetWindowRect(bar,out a)||!GetWindowRect(area,out b))return "No active tray";
    return "Taskbar "+a.Rect+" tray "+b.Rect+" strip "+Position(a.Rect,b.Rect,Size,gap);
   }
+  public bool PixelShift;
   public void Align(){
    IntPtr bar=FindWindow("Shell_TrayWnd",null),area=FindWindowEx(bar,IntPtr.Zero,"TrayNotifyWnd",null);
    Box a,b,front;
@@ -107,6 +108,10 @@ partial class Harekaze {
    if(GetWindowRect(active,out front)&&front.Rect.Contains(screen)&&active!=bar&&cls.ToString()!="Progman"&&cls.ToString()!="WorkerW"){Hide();return;}
    var target=Position(a.Rect,b.Rect,Size,gap);
    if(target.IsEmpty||!screen.Contains(target)){Hide();return;}
+   if(PixelShift){
+    var room=Rectangle.Intersect(screen,Rectangle.FromLTRB(a.Left,a.Top,b.Left,a.Bottom));
+    if(room.Width>=Width&&room.Height>=Height)target.Location=ShiftWithin(target.Location,Size,room,ShiftPhase());
+   }
    if(Bounds!=target)Bounds=target;
    if(!Visible)Show();
    SetWindowPos(Handle,new IntPtr(-1),0,0,0,0,0x0013);

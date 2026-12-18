@@ -1,4 +1,4 @@
-﻿# Harekaze 1.1 RC19 | 晴風
+﻿# Harekaze 1.1 RC20 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
 ## Sensor Wall
@@ -118,6 +118,8 @@ Enable Menu > Minimise to tray, then minimise normally. Double-click the compass
 Menu > Frame test lets you select a running window for up to 60 seconds of PresentMon sampling. Switch back to the game immediately. This requires the NVIDIA FrameView SDK bundled PresentMon and Windows trace access. No automatic elevation. The test reports application presents from the busiest swap chain, including time spent switching windows. Average FPS is 1000 divided by mean frame interval in milliseconds. The 1% low uses the mean of the slowest 1% of intervals. The chart shows peak milliseconds per column. These are post-test results, not live overlay FPS. Live game capture is unverified. Test mode checks maths using synthetic intervals.
 
 ## Overlay
+
+Optional OLED pixel shift in Settings > Overlay moves the overlay and battery strip by up to two physical pixels every two minutes. It defaults to off and leaves saved positions unchanged.
 Start Harekaze, click Overlay and minimise the dashboard. Use the arrow beside Overlay to select a monitor and corner. Position is saved locally in overlay.txt alongside storage history. Enable Menu > Settings > Overlay > Show overlay for tracked games to automatically show the HUD within about five seconds. Harekaze must be running. Edit matches in Menu > Game sessions > Game list. Logging is optional. When the last game closes, an automatically opened HUD closes too. A manually opened HUD stays open. Hiding the HUD manually suppresses automatic reopening until all games exit. It ignores mouse clicks and stays separate from the game. Use windowed or borderless fullscreen. Exclusive fullscreen and games that block overlays may hide it. No hooks or injection into game processes.
 
 Settings > About offers F1 through F11 with Ctrl + Alt, Ctrl + Shift or Alt + Shift for global shortcuts. Sensor Wall uses a function key within the app. The companion drag modifier can be Shift, Ctrl or Alt. Reset shortcuts restores the defaults. By default Ctrl + Alt + F10 toggles visibility. Ctrl + Alt + F11 cycles corners. Hover the buttons to check global shortcut availability. If Windows denies registration, use the shortcuts with Harekaze focused or use the buttons. Pause freezes both displays. Closing the main app closes the overlay.
