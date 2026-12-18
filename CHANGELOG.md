@@ -1,5 +1,10 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.26
+
+- Buffer dashboard painting and discard stale pixels on frame changes and resize.
+- Refresh the header on activation and redraw the dashboard after leaving Sensor Wall.
+
 ## v1.1.0-rc.25
 
 - Hide the title bar in windowed Sensor Wall. Drag its header to move it and use the edges to resize.

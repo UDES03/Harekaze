@@ -133,6 +133,7 @@ partial class Harekaze : Form {
   b.Text=t;b.BackColor=fill;b.ForeColor=fill==mint?bg:mint;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;
  }
  Harekaze(bool test=false){
+  DoubleBuffered=true;ResizeRedraw=true;
   Frame(this);ThemeMenu(trayMenu);ThemeMenu(positions);
   Text="Harekaze";BackColor=bg;ForeColor=textInk;
   AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",10);ClientSize=new Size(Px(1120),Px(720));MinimumSize=new Size(Px(1090),Px(640));
@@ -140,6 +141,8 @@ partial class Harekaze : Form {
   var right=AnchorStyles.Top|AnchorStyles.Right;
   var wide=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right;
   var bottom=AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right;
+  ResizeEnd+=delegate{RefreshHeader();};
+  Activated+=delegate{RefreshHeader();};
   Paint+=delegate(object sender,PaintEventArgs e){using(var rule=new Pen(Tint(bg,textInk,16)))e.Graphics.DrawLine(rule,Px(28),Px(69),ClientSize.Width-Px(28),Px(69));};
   Place(this,header,23,15,50,50);
   header.Paint+=(o,a)=>{
@@ -280,13 +283,17 @@ partial class Harekaze : Form {
   if(history.Count<2)baseline.Items.Add("First scan");
   baseline.Enabled=history.Count>1;baseline.SelectedIndex=0;
  }
+ void RefreshHeader(){
+  if(wall==null&&IsHandleCreated&&!Disposing&&!IsDisposed&&Visible&&WindowState!=FormWindowState.Minimized)
+   Invalidate(new Rectangle(0,0,ClientSize.Width,Px(76)),true);
+ }
  void CheckHeader(){
   foreach(var button in Controls.OfType<Button>().Where(b=>b.Visible&&b.Top<Px(70))){
    if(!button.Enabled)throw new Exception("Disabled header button "+button.Text);
    for(int x=button.Left;x<button.Right;x++)
     for(int y=button.Top;y<button.Bottom;y++)
      if(GetChildAtPoint(new Point(x,y),GetChildAtPointSkip.Invisible)!=button)
-      throw new Exception("Blocked control: "+button.Text+" at "+x+","+y+" client "+ClientSize+" "+String.Join(" ",Controls.Cast<Control>().Where(k=>k.Visible&&k.Bounds.Contains(x,y)).Select(k=>k.Text+" "+k.Bounds)));
+      throw new Exception("Hit "+GetChildAtPoint(new Point(x,y),GetChildAtPointSkip.Invisible)+" blocked control: "+button.Text+" at "+x+","+y+" client "+ClientSize+" "+String.Join(" ",Controls.Cast<Control>().Where(k=>k.Visible&&k.Bounds.Contains(x,y)).Select(k=>k.Text+" "+k.Bounds)));
   }
  }
  [STAThread] static void Main(string[] args){

@@ -141,6 +141,15 @@ partial class Harekaze {
   return p.Y<wall.DragHeight?2:0;
  }
  bool WallFrameMessage(ref Message m){
+  // WINDOWPOS.flags follows two handles and four 32-bit coordinates.
+  // Preserve pixels on plain moves, never across a client resize or caption change.
+  if(m.Msg==0x46&&m.LParam!=IntPtr.Zero){
+   int offset=2*IntPtr.Size+16;
+   int flags=Marshal.ReadInt32(m.LParam,offset);
+   const int noSize=1,frameChanged=0x20,noCopyBits=0x100;
+   if((flags&frameChanged)!=0||(flags&noSize)==0)
+    Marshal.WriteInt32(m.LParam,offset,flags|noCopyBits);
+  }
   if(m.Msg!=0x84||wall==null)return false;
   int hit=WallHit(PointToClient(new Point(unchecked((int)m.LParam.ToInt64()))));
   if(hit==0)return false;
@@ -179,6 +188,7 @@ partial class Harekaze {
    ResumeLayout(true);
    if(!Visible)Show();
    Activate();wallButton.Focus();
+   Refresh();
    if(paused)Sampling(false);else SyncSensors();
   };
   RefitWallFrame();
@@ -463,6 +473,24 @@ partial class Harekaze {
   public void ClickSize(){expand.PerformClick();}
  }
 
+ void TestWallReturn(){
+  // Offscreen windows may receive no WM_PAINT. Verify invalidation and render explicitly.
+  bool requested=false;
+  InvalidateEventHandler probe=delegate(object sender,InvalidateEventArgs e){
+   if(wall==null&&e.InvalidRect.Contains(new Rectangle(0,0,ClientSize.Width,Px(70))))requested=true;
+  };
+  Invalidated+=probe;
+  try{wall.Return();}finally{Invalidated-=probe;}
+  CheckHeader();
+  if(!requested)throw new Exception("Missing header invalidation on return");
+  using(var shot=new Bitmap(Width,Height)){
+   DrawToBitmap(shot,new Rectangle(Point.Empty,shot.Size));
+   var origin=PointToScreen(Point.Empty);origin.Offset(-Left,-Top);
+   for(int y=0;y<Px(10);y++)for(int x=Px(28);x<ClientSize.Width-Px(28);x++)
+    if(shot.GetPixel(origin.X+x,origin.Y+y).ToArgb()!=bg.ToArgb())throw new Exception("Unexpected header pixel "+x+","+y);
+   shot.Save("test-data/restored-header.png");
+  }
+ }
  void TestWall(){
   var before=Bounds;var originalClient=ClientSize;
   if(monitor.GetChildAtPoint(new Point(wallButton.Left+5,wallButton.Top+5))!=wallButton)throw new Exception("Wall button");
@@ -504,13 +532,13 @@ partial class Harekaze {
    DrawToBitmap(img,new Rectangle(Point.Empty,img.Size));
    img.Save("test-data/wall-window.png");
   }
-  wall.Return();
+  TestWallReturn();
   if(FormBorderStyle!=overviewFrame||ClientSize!=originalClient||wall!=null||!Visible||!monitor.Visible||!overview.Visible||!wallButton.Visible||Bounds!=before||!running)throw new Exception("Wall return");
   Sampling(false);
   OpenWall();
   wall.ToggleSize();
   if(!running||!timer.Enabled)throw new Exception("Wall from pause");
-  wall.Return();
+  TestWallReturn();
   if(running||!Visible||Bounds!=before)throw new Exception("Wall pause restore");
   Sampling(true);
  }
