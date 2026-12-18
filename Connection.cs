@@ -33,6 +33,10 @@ partial class Harekaze {
  LinkSnapshot lastLink;
  bool WatchConnection{get{return healthMode==0;}}
  bool ShouldCheck{get{return healthMode==1||WatchConnection&&(detected!=""||health.Visible&&WindowState!=FormWindowState.Minimized);}}
+ static void DrawLegendKey(Graphics g,string label,Color color,int x,int y,int height,Color ink){
+  using(var brush=new SolidBrush(color))g.FillRectangle(brush,x,y+Px(10),Px(9),Px(7));
+  DrawCaption(g,label,new Rectangle(x+Px(16),y,Px(90),height),ink,ContentAlignment.MiddleLeft);
+ }
  static bool WidePage(int width){return width>=Px(1280);}
  // Derive both pages from the current client rectangle, including on first show
  // after resizing another tab. Keep one margin and one breakpoint for both.
@@ -76,8 +80,8 @@ partial class Harekaze {
    var colors=new[]{mint,amber,Color.Salmon,Color.Gray};
    for(int i=0;i<series.Length;i++){
     int x=Px(107*i);
-    using(var brush=new SolidBrush(colors[i]))e.Graphics.FillRectangle(brush,x,Px(10),Px(9),Px(7));
-    DrawCaption(e.Graphics,series[i],new Rectangle(x+Px(16),0,Px(90),legend.Height),muted,ContentAlignment.MiddleLeft);
+    DrawLegendKey(e.Graphics,series[i],colors[i],x,0,legend.Height,muted);
+
    }
   };
   Place(health,timeline,0,227,1006,144);timeline.Paint+=delegate(object sender,PaintEventArgs e){

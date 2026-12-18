@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.18
+
+- Choose different readings for the one-row Compact and two-row Standard layouts in Settings > Overlay. Poll only the readings needed by active views, recordings and sessions.
+- Edit dock, overlay, corner, Sensor Wall and drag shortcuts under Settings > About.
+- Improve selected device text, match the chart legends and remove arrows over Sakura flowers.
+- Prepare Simplified Chinese strings for navigation, overlay settings and shortcuts. English remains active.
+
 ## v1.1.0-rc.17
 
 - Give each style four named accents and preserve the saved colour slot.

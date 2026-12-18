@@ -12,7 +12,7 @@ partial class Harekaze {
  class Reading {
   public WallData Extra;
   public string Card="NVIDIA GPU unavailable";
-  public double Cpu=-1,Ram=-1,Total=-1,Gpu=-1,Temp=-1,Watts=-1,Limit=-1,Clock=-1,Fan=-1,Vram=-1,Capacity=-1;
+  public double MemoryClock=-1,Cpu=-1,Ram=-1,Total=-1,Gpu=-1,Temp=-1,Watts=-1,Limit=-1,Clock=-1,Fan=-1,Vram=-1,Capacity=-1;
   public DateTime Time=DateTime.Now;
  }
  static class Sensors {
@@ -49,21 +49,24 @@ partial class Harekaze {
    }
   }
   public static void Reset(){lastTotal=0;}
-  public static Reading Read(bool detailed=false,bool sessionOnly=false){lock(gate){return ReadLocked(detailed,sessionOnly&&!detailed);}}
-  static Reading ReadLocked(bool detailed,bool sessionOnly){
+  // Bit positions match Settings.SensorNames and Hud.codes. Keep the order stable
+  // for saved preferences. Overview needs the first nine, Sensor Wall all ten.
+  public static Reading Read(bool detailed=false,int fields=511){lock(gate){return ReadLocked(detailed,detailed?1023:fields);}}
+  static Reading ReadLocked(bool detailed,int fields){
    var r=new Reading();
    if(detailed)r.Extra=new WallData();
-   if(!sessionOnly){
+   if((fields&24)!=0){
     ulong i,k,u;
-    if(GetSystemTimes(out i,out k,out u)){
+    if((fields&8)!=0&&GetSystemTimes(out i,out k,out u)){
      ulong t=k+u;
      if(lastTotal>0&&t>lastTotal&&i>=lastIdle)r.Cpu=Math.Max(0,100-100d*(i-lastIdle)/(t-lastTotal));
      lastIdle=i;lastTotal=t;
     }
     Memory m=new Memory{size=(uint)Marshal.SizeOf(typeof(Memory))};
-    if(GlobalMemoryStatusEx(ref m)){if(detailed)r.Extra.Commit=(m.page-m.pageFree)/1073741824d;r.Total=m.total/1073741824d;r.Ram=(m.total-m.free)/1073741824d;}
+    if((fields&16)!=0&&GlobalMemoryStatusEx(ref m)){if(detailed)r.Extra.Commit=(m.page-m.pageFree)/1073741824d;r.Total=m.total/1073741824d;r.Ram=(m.total-m.free)/1073741824d;}
    }
    try{
+    if((fields&~24)==0)return r;
     if(!connected){
      if(DateTime.UtcNow<retry)return r;
      if(nvmlInit_v2()!=0){retry=DateTime.UtcNow.AddSeconds(10);return r;}
@@ -74,25 +77,16 @@ partial class Harekaze {
     }
     if(model!=null)r.Card=model;
     var d=device;Usage usage;Video v;uint n;
-    int util=nvmlDeviceGetUtilizationRates(d,out usage);
-    if(util==0){r.Gpu=usage.gpu;if(detailed)r.Extra.Controller=usage.memory;}
-    int temp=nvmlDeviceGetTemperature(d,0,out n);
-    if(temp==0)r.Temp=n;
-    int power=nvmlDeviceGetPowerUsage(d,out n);
-    if(power==0)r.Watts=n/1000d;
-    // GameRun.Sample only consumes load, temperature and board power.
-    if(sessionOnly){
-     if(util!=0&&temp!=0&&power!=0)Disconnect();
-     return r;
-    }
-    int memory=nvmlDeviceGetMemoryInfo(d,out v);
-    if(memory==0){r.Vram=v.used/1073741824d;r.Capacity=v.total/1073741824d;}
-
-    if(nvmlDeviceGetPowerManagementLimit(d,out n)==0)r.Limit=n/1000d;
-    if(nvmlDeviceGetClockInfo(d,0,out n)==0)r.Clock=n;
-    if(detailed&&nvmlDeviceGetClockInfo(d,2,out n)==0)r.Extra.MemoryClock=n;
-    if(nvmlDeviceGetFanSpeed(d,out n)==0)r.Fan=n;
-    if(util!=0&&temp!=0&&memory!=0)Disconnect();
+    bool ok=false;
+    if((fields&1)!=0&&nvmlDeviceGetUtilizationRates(d,out usage)==0){ok=true;r.Gpu=usage.gpu;if(detailed)r.Extra.Controller=usage.memory;}
+    if((fields&2)!=0&&nvmlDeviceGetTemperature(d,0,out n)==0){ok=true;r.Temp=n;}
+    if((fields&4)!=0&&nvmlDeviceGetPowerUsage(d,out n)==0){ok=true;r.Watts=n/1000d;}
+    if((fields&32)!=0&&nvmlDeviceGetMemoryInfo(d,out v)==0){ok=true;r.Vram=v.used/1073741824d;r.Capacity=v.total/1073741824d;}
+    if((fields&64)!=0&&nvmlDeviceGetClockInfo(d,0,out n)==0){ok=true;r.Clock=n;}
+    if((fields&128)!=0&&nvmlDeviceGetFanSpeed(d,out n)==0){ok=true;r.Fan=n;}
+    if((fields&256)!=0&&nvmlDeviceGetPowerManagementLimit(d,out n)==0){ok=true;r.Limit=n/1000d;}
+    if((fields&512)!=0&&nvmlDeviceGetClockInfo(d,2,out n)==0){ok=true;r.MemoryClock=n;if(detailed)r.Extra.MemoryClock=n;}
+    if(!ok&&(fields&39)!=0)Disconnect();
    }catch(DllNotFoundException){Disconnect();}catch(EntryPointNotFoundException){Disconnect();}catch(BadImageFormatException){Disconnect();}
    return r;
   }
@@ -163,8 +157,12 @@ partial class Harekaze {
   try{
    var target=wall;
    bool sessionOnly=!running&&!recording&&target==null&&playing.Count>0;
+   const int sessionFields=7,energyFields=6,overviewFields=511;
+   int fields=(playing.Count>0?sessionFields:0)|(recording?energyFields:0);
+   if(running&&hud.Visible)fields|=hud.Fields;
+   if(running&&monitor.Visible&&WindowState!=FormWindowState.Minimized&&!hiddenInTray)fields|=overviewFields;
    var r=await Task.Run(()=>{
-    var sample=Sensors.Read(target!=null,sessionOnly);
+    var sample=Sensors.Read(target!=null,fields);
     if(target!=null)target.sampler.Sample(sample.Extra);
     return sample;
    });
@@ -212,7 +210,10 @@ partial class Harekaze {
    double span=points.Count==0?10:Math.Min(120,Math.Max(10,Math.Ceiling((r.Time-points[0].Time).TotalSeconds/10)*10));
    label(running?"Utilisation":"Utilisation · Paused",16,198,med,textInk);
    if(detected!="")TextRenderer.DrawText(g,detected,small,new Rectangle(Px(209),Px(201),Px(w-780),Px(26)),muted,TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
-   label("●  CPU",w-418,201,small,mint);label("●  GPU",w-330,201,small,gold);
+   var legendState=g.Save();g.ResetTransform();
+   DrawLegendKey(g,"CPU",mint,Px(w-418),Px(197),Px(26),muted);
+   DrawLegendKey(g,"GPU",gold,Px(w-330),Px(197),Px(26),muted);
+   g.Restore(legendState);
    for(int j=0;j<=4;j++){
     int y=top+(low-top)*j/4;g.DrawLine(line,58,y,w-16,y);label((100-25*j)+"%",7,y-10,small,muted);
    }
@@ -255,7 +256,9 @@ partial class Harekaze {
   System.IO.File.WriteAllText("test-data/sensors.txt",processor+" "+r.Card+" "+r.Cpu+" "+r.Total+" "+r.Gpu+" "+r.Temp+" "+r.Watts+" "+r.Limit+" "+r.Fan);
   if(r.Cpu<0||r.Cpu>100||r.Total<=0)throw new Exception("Windows sensors");
   using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/hardware.png");}
-  var lean=Sensors.Read(false,true);
+  var ramOnly=Sensors.Read(false,16);
+  if(ramOnly.Total<=0||ramOnly.Gpu!=-1||ramOnly.Cpu!=-1||ramOnly.Temp!=-1||ramOnly.Watts!=-1)throw new Exception("RAM sensor scope");
+  var lean=Sensors.Read(false,7);
   if(lean.Total!=-1||lean.Ram!=-1||lean.Fan!=-1||lean.Clock!=-1||lean.Vram!=-1||lean.Limit!=-1||lean.Extra!=null)throw new Exception("Session sensor scope");
   System.IO.File.WriteAllText("test-data/session-sensors.txt",lean.Card+" "+lean.Gpu+" "+lean.Temp+" "+lean.Watts);
   TestWall();TestAero();TestSettings();TestOverlay();TestTray();TestFrames();

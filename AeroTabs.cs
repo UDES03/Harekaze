@@ -39,7 +39,7 @@ partial class Harekaze {
   bool batteryCell=view==deviceList&&e.ColumnIndex==2&&e.RowIndex>=0;
   if(e.RowIndex<0||selected){
    Color tone=Tint(panel,mint,selected?26:6);
-   if(daylight){
+   if(selected&&view==deviceList){using(var fill=new SolidBrush(Tint(panel,mint,16)))e.Graphics.FillRectangle(fill,r);}else if(daylight){
     using(var fill=new LinearGradientBrush(r,selected?Tint(panel,mint,12):Color.White,selected?Tint(panel,mint,22):Color.FromArgb(214,239,255),90f))e.Graphics.FillRectangle(fill,r);
    }else using(var fill=Vertical(r,new[]{0f,.48f,.51f,1f},Tint(tone,Color.White,14),Tint(tone,Color.White,4),tone,Tint(tone,bg,22)))e.Graphics.FillRectangle(fill,r);
    using(var line=new Pen(Color.FromArgb(selected?160:98,mint)))e.Graphics.DrawLine(line,r.Left,r.Bottom-1,r.Right,r.Bottom-1);

@@ -101,7 +101,7 @@ partial class Harekaze {
   var hide=new UiCheck{Text="Hide empty Omni channels",Checked=hideEmpty};Place(f,hide,593,20,270,38);
   hide.CheckedChanged+=delegate{hideEmpty=hide.Checked;SavePreferences();RenderDevices(SelectedKey());};
   deviceList=new DataGridView{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false};
-  deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);
+  deviceList.Name="DevicesTable";deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,16);deviceList.DefaultCellStyle.SelectionForeColor=textInk;
   deviceList.ColumnHeadersDefaultCellStyle.BackColor=panel;deviceList.ColumnHeadersDefaultCellStyle.ForeColor=mint;
   deviceList.ColumnHeadersHeight=Px(31);deviceList.RowTemplate.Height=Px(34);
   int[] widths={275,125,135,165,120,116};
@@ -384,7 +384,7 @@ partial class Harekaze {
    int i=deviceList.Rows.Add(pretty(d),d.Key.Substring(4,4)+":"+d.Key.Substring(13,4),value,d.Level>=0?(d.Status=="ROG live"?"ROG live":"Live HID"):last==null?(d.Status??(d.Readable?"Not reported":"Access limited")):last.Source+" · saved",d.Level>=0?d.ReadAt.ToString("HH:mm:ss"):last==null?"—":last.When.ToString("dd/MM HH:mm"));
    if(d.Status!=null&&(d.Level<0||d.Key==Beast||HarpeChannel(d.Key)))deviceList.Rows[i].Cells[3].Value=d.Status;
    var star=deviceList.Rows[i].Cells[5];star.Value=pins.Contains(d.Key)?"★  Pinned":"☆  Pin";
-   star.Style.ForeColor=star.Style.SelectionForeColor=pins.Contains(d.Key)?mint:muted;
+   star.Style.SelectionForeColor=textInk;star.Style.ForeColor=pins.Contains(d.Key)?mint:muted;
    deviceList.Rows[i].Tag=d.Key;deviceList.Rows[i].Cells[0].ToolTipText=d.Count+" HID interfaces";
    if(d.Key==select)deviceList.CurrentCell=deviceList.Rows[i].Cells[0];
   }

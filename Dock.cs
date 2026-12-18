@@ -25,7 +25,7 @@ partial class Harekaze {
   };
   trayMenu.Opening+=delegate{
    toggle.Checked=DockEnabled;show.Enabled=DockEnabled&&!launcher.InGame;
-   show.Text=launcher.InGame&&DockEnabled?"Dock paused in game":(launcher.Suspended?"Resume dock":"Hide dock")+(launcher.Bound?"    Ctrl + Alt + F9":"");
+   show.Text=launcher.InGame&&DockEnabled?"Dock paused in game":(launcher.Suspended?"Resume dock":"Hide dock")+(launcher.Bound?"    "+BindingName(prefs.DockMod,prefs.DockFn):"");
   };
   Shown+=delegate{if(!testing)launcher.Bind();};
   HandleDestroyed+=delegate{launcher.Unbind();};
@@ -67,7 +67,7 @@ partial class Harekaze {
   protected override bool ShowWithoutActivation{get{return true;}}
   public void Bind(){
    if(!EnabledDock||app.testing||Bound)return;
-   if(RegisterHotKey(app.Handle,DockKey,0x4003,(uint)Keys.F9))keyHandle=app.Handle;
+   if(RegisterBinding(app.Handle,DockKey,app.prefs.DockMod,app.prefs.DockFn))keyHandle=app.Handle;
    else TraceRun("Dock shortcut unavailable");
    ResumeMode(false);
   }
@@ -185,7 +185,7 @@ partial class Harekaze {
   protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hover=-1;RefreshSkin();}
   protected override void OnMouseDown(MouseEventArgs e){
    base.OnMouseDown(e);down=Hit(e.Location);start=e.Location;handled=false;
-   if(e.Button==MouseButtons.Left&&(down<0||(ModifierKeys&Keys.Shift)!=0)){moving=true;Capture=true;grab=Cursor.Position;origin=Location;down=-1;}
+   if(e.Button==MouseButtons.Left&&(down<0||(ModifierKeys&DragKeys[app.prefs.DragModifier])!=0)){moving=true;Capture=true;grab=Cursor.Position;origin=Location;down=-1;}
   }
   protected override void OnMouseUp(MouseEventArgs e){
    base.OnMouseUp(e);int i=Hit(e.Location),from=down;down=-1;

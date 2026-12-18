@@ -17,7 +17,7 @@ partial class Harekaze {
   public Hud(){
    FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
    StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;
-   ClientSize=new Size(Px(320),Px(100));DoubleBuffered=true;BackColor=bg;Opacity=.94;ClipEdges(this,9);
+   ClientSize=Measure(127,false);DoubleBuffered=true;BackColor=bg;Opacity=.94;ClipEdges(this,9);
   }
   protected override bool ShowWithoutActivation {get{return true;}}
   protected override CreateParams CreateParams {
@@ -28,33 +28,68 @@ partial class Harekaze {
    base.WndProc(ref m);
   }
   protected override void OnPaint(PaintEventArgs a){
-   PaintReadings(a.Graphics,ClientSize,appliedStyle,Sample,ActiveSample,Compact);
+   PaintReadings(a.Graphics,ClientSize,appliedStyle,Sample,ActiveSample,Compact,Fields);
   }
-  public static void PaintReadings(Graphics g,Size size,OverlayStyle style,Reading Sample,bool ActiveSample,bool Compact){
-   style.Background(g,size,9);
-   var mint=style.Accent;var textInk=style.Ink;
-   var r=Sample??new Reading();
-   Color amber=style.Light?style.Warning:Color.FromArgb(255,190,105);
-   using(var f=new Font("Consolas",Px(14),FontStyle.Bold,GraphicsUnit.Pixel))
-   using(var small=new Font("Segoe UI",Px(11),FontStyle.Bold,GraphicsUnit.Pixel))
-   using(var brush=new SolidBrush(mint)){
-    Action<string,int,int,Color> text=(t,x,y,c)=>OverlayText(g,style,t,f,new Rectangle(Px(x),Px(y),size.Width-Px(x),Px(20)),c,TextFormatFlags.NoPadding);
-    if(!style.Glass&&!style.Light)g.FillRectangle(brush,0,0,Px(3),size.Height);
-    OverlayText(g,style,"H A R E K A Z E",small,new Rectangle(Px(14),Px(5),Px(155),Px(18)),mint,TextFormatFlags.NoPadding);
-    string state=!ActiveSample?"PAUSED":Sample==null?"WAITING":"";
-    if(state!="")OverlayText(g,style,state,small,new Rectangle(Px(180),Px(5),Px(128),Px(16)),ActiveSample?mint:amber,TextFormatFlags.Right);
-    text("GPU",14,27,amber);text(Value(r.Gpu,"%"),64,27,textInk);
-    text(Value(r.Temp," °C"),128,27,textInk);text(Value(r.Watts," W"),226,27,textInk);
-    if(Compact)return;
-    text("CPU",14,50,mint);text(Value(r.Cpu,"%"),64,50,textInk);
-    text("RAM",128,50,mint);text(Value(r.Ram," GiB"),184,50,textInk);
-    text("VRAM",14,73,amber);text(Value(r.Vram," GiB"),64,73,textInk);
-    text(Value(r.Clock," MHz"),184,73,textInk);
+  public int Fields=127;
+  static readonly string[] codes={"GPU","Temp","Power","CPU","RAM","VRAM","Core","Fan","Limit","Mem"};
+  static readonly string[] units={"%","°C","W","%"," GiB"," GiB"," MHz","%","W"," MHz"};
+  static readonly int[] widths={82,94,108,82,128,136,140,82,108,140};
+  static double Metric(Reading r,int i){
+   switch(i){
+    case 0:return r.Gpu;case 1:return r.Temp;case 2:return r.Watts;case 3:return r.Cpu;
+    case 4:return r.Ram;case 5:return r.Vram;case 6:return r.Clock;case 7:return r.Fan;
+    case 8:return r.Limit;default:return r.MemoryClock;
    }
+  }
+  static int Split(int fields,bool compact,out int width){
+   int total=0;
+   for(int i=0;i<widths.Length;i++)if((fields&(1<<i))!=0)total+=widths[i];
+   int split=widths.Length,left=0;width=total;
+   if(!compact)for(int i=0;i<widths.Length;i++)if((fields&(1<<i))!=0){
+    left+=widths[i];int widest=Math.Max(left,total-left);
+    if(widest<width){width=widest;split=i+1;}
+   }
+   return split;
+  }
+  public static Size Measure(int fields,bool compact){
+   int width;int split=Split(fields,compact,out width);
+   return new Size(Px(width+30),Px(split<widths.Length?56:32));
+  }
+  public static void PaintReadings(Graphics g,Size size,OverlayStyle style,Reading Sample,bool ActiveSample,bool Compact,int fields=127){
+   var natural=Measure(fields,Compact);
+   if(size.Width<natural.Width){
+    using(var image=new Bitmap(natural.Width,natural.Height)){
+     using(var layer=Graphics.FromImage(image))PaintReadings(layer,natural,style,Sample,ActiveSample,Compact,fields);
+     g.DrawImage(image,new Rectangle(Point.Empty,size));
+    }
+    return;
+   }
+   style.Background(g,size,9);
+   var r=Sample??new Reading();
+   int width,split=Split(fields,Compact,out width),x=12,y=6;
+   var state=g.Save(); // Restore the caller’s drawing state after painting text.
+
+
+   using(var font=new Font("Consolas",Px(14),FontStyle.Bold,GraphicsUnit.Pixel))
+   using(var brush=new SolidBrush(ActiveSample?style.Accent:style.Warning)){
+    if(!style.Glass&&!style.Light)g.FillRectangle(brush,0,0,Px(3),size.Height);
+    if(!ActiveSample||Sample==null){
+     OverlayText(g,style,!ActiveSample?"Paused":"Waiting",font,new Rectangle(Px(12),0,Px(width),size.Height),style.Ink,TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
+    }else for(int i=0;i<widths.Length;i++){
+     if(i==split){x=12;y+=24;}
+     if((fields&(1<<i))==0)continue;
+     int label=codes[i].Length*9+5;
+     var flags=TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine;
+     OverlayText(g,style,codes[i],font,new Rectangle(Px(x),Px(y),Px(label),Px(20)),i==3||i==4?style.Accent:style.Warning,flags);
+     OverlayText(g,style,Value(Metric(r,i),units[i]),font,new Rectangle(Px(x+label),Px(y),Px(widths[i]-label),Px(20)),style.Ink,flags);
+     x+=widths[i];
+    }
+   }
+   g.Restore(state);
   }
  }
  static void OverlayText(Graphics g,OverlayStyle style,string text,Font font,Rectangle box,Color ink,TextFormatFlags flags){
-  if(!style.Light){TextRenderer.DrawText(g,text,font,box,ink,flags);return;}
+  if(!style.Light){TextRenderer.DrawText(g,text,font,box,ink,flags|TextFormatFlags.PreserveGraphicsTranslateTransform);return;}
   g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
   using(var brush=new SolidBrush(ink))
   using(var fmt=new StringFormat(StringFormat.GenericTypographic)){
@@ -74,6 +109,30 @@ partial class Harekaze {
  string target="";
  string[] corners={"Top left","Top right","Bottom right","Bottom left"};
  string settings {get{return Path.Combine(home,"overlay.txt");}}
+ static readonly string[] ModifierLabels={"Ctrl + Alt","Ctrl + Shift","Alt + Shift"};
+ static readonly Keys[] Modifiers={Keys.Control|Keys.Alt,Keys.Control|Keys.Shift,Keys.Alt|Keys.Shift};
+ static readonly Keys[] DragKeys={Keys.Shift,Keys.Control,Keys.Alt};
+ static Keys FunctionKey(int number){return (Keys)((int)Keys.F1+number-1);}
+ static Keys Combination(int mod,int fn){return Modifiers[mod]|FunctionKey(fn);}
+ static string BindingName(int mod,int fn){return ModifierLabels[mod]+" + F"+fn;}
+ static bool RegisterBinding(IntPtr window,int id,int mod,int fn){
+  return RegisterHotKey(window,id,0x4000u|(mod==0?3u:mod==1?6u:5u),(uint)FunctionKey(fn));
+ }
+ void UpdateShortcutHints(){
+  hints.SetToolTip(overlayButton,"Toggle overlay   "+BindingName(prefs.OverlayMod,prefs.OverlayFn)+(showBound?"":" (in app only)"));
+  hints.SetToolTip(positionButton,"Cycle corners   "+BindingName(prefs.CornerMod,prefs.CornerFn)+(moveBound?"":" (in app only)"));
+  hints.SetToolTip(wallButton,"F"+prefs.WallFn+"   ·   Right-click for fullscreen on another display");
+ }
+ void Rebind(){
+  if(showBound)UnregisterHotKey(hotWindow,ShowKey);
+  if(moveBound)UnregisterHotKey(hotWindow,MoveKey);
+  launcher.Unbind();
+  showBound=RegisterBinding(Handle,ShowKey,prefs.OverlayMod,prefs.OverlayFn);
+  moveBound=RegisterBinding(Handle,MoveKey,prefs.CornerMod,prefs.CornerFn);
+  launcher.Bind();UpdateShortcutHints();
+  if(!showBound||!moveBound||DockEnabled&&!launcher.Bound)
+   MessageBox.Show(this,"A shortcut is unavailable globally. Choose another combination under Settings > About.","Harekaze");
+ }
  void SetupOverlay(bool test){
   testing=test;
   var right=AnchorStyles.Top|AnchorStyles.Right;
@@ -105,13 +164,13 @@ partial class Harekaze {
     }
    }catch(IOException){}catch(UnauthorizedAccessException){}
    hotWindow=Handle;
-   showBound=RegisterHotKey(Handle,ShowKey,0x4003,(uint)Keys.F10);
+   showBound=RegisterBinding(Handle,ShowKey,prefs.OverlayMod,prefs.OverlayFn);
    int showError=showBound?0:Marshal.GetLastWin32Error();
-   moveBound=RegisterHotKey(Handle,MoveKey,0x4003,(uint)Keys.F11);
+   moveBound=RegisterBinding(Handle,MoveKey,prefs.CornerMod,prefs.CornerFn);
    int moveError=moveBound?0:Marshal.GetLastWin32Error();
    if(test)File.WriteAllText("test-data/bindings.txt",showError+" "+moveError);
-   hints.SetToolTip(overlayButton,showBound?"Toggle overlay   Ctrl + Alt + F10":"Toggle overlay   (shortcut only in app)");
-   hints.SetToolTip(positionButton,moveBound?"Choose screen and corner   Ctrl + Alt + F11 cycles corners":"Choose screen and corner   (shortcut only in app)");
+   UpdateShortcutHints();
+
    RefreshDisplay();
   };
   HandleDestroyed+=delegate{
@@ -130,6 +189,9 @@ partial class Harekaze {
  }
  void PositionHud(bool save){
   var screen=TargetScreen();if(save||target=="")target=screen.DeviceName;
+  var desired=Hud.Measure(hud.Fields,hud.Compact);
+  desired.Width=Math.Min(desired.Width,Math.Max(1,screen.WorkingArea.Width-Px(32)));
+  hud.ClientSize=desired;
   hud.Location=testing?new Point(-25000,-25000):HudLocation(screen.WorkingArea,hud.Size,corner,Px(16));
   if(save&&!testing)try{
    Directory.CreateDirectory(home);File.WriteAllLines(settings,new[]{target,corner.ToString()});
@@ -153,11 +215,11 @@ partial class Harekaze {
   if(overlayButton.Text!=t){StyleButton(overlayButton,t,hud.Visible?mint:panel);overlayButton.AccessibleName=hud.Visible?"Overlay on":"Overlay off";}
  }
  protected override bool ProcessCmdKey(ref Message msg,Keys keyData){
-  if(wall!=null&&keyData==Keys.F11){wall.ToggleSize();return true;}
+  if(wall!=null&&keyData==FunctionKey(prefs.WallFn)){wall.ToggleSize();return true;}
   if(wall!=null&&keyData==Keys.Escape){if(wall.Expanded)wall.RestoreSize();else wall.Close();return true;}
-  if(keyData==Keys.F11&&monitor.Visible){OpenWall();return true;}
-  if(!showBound&&keyData==(Keys.Control|Keys.Alt|Keys.F10)){ToggleOverlay();return true;}
-  if(!moveBound&&keyData==(Keys.Control|Keys.Alt|Keys.F11)){corner=(corner+1)%4;PositionHud(true);return true;}
+  if(keyData==FunctionKey(prefs.WallFn)&&monitor.Visible){OpenWall();return true;}
+  if(!showBound&&keyData==Combination(prefs.OverlayMod,prefs.OverlayFn)){ToggleOverlay();return true;}
+  if(!moveBound&&keyData==Combination(prefs.CornerMod,prefs.CornerFn)){corner=(corner+1)%4;PositionHud(true);return true;}
   return base.ProcessCmdKey(ref msg,keyData);
  }
  protected override void WndProc(ref Message m){
@@ -175,6 +237,18 @@ partial class Harekaze {
  void TestOverlay(){
   if(GetChildAtPoint(new Point(overlayButton.Left-Px(30),overlayButton.Top+Px(10))) is Button||overlayButton.Width!=Px(40))throw new Exception("Overlay label hit area");
   TestUpgrade();
+  for(int mask=1;mask<1024;mask++){
+   var single=Hud.Measure(mask,true);var normal=Hud.Measure(mask,false);
+   if(single.Height!=Px(32)||normal.Height>Px(56)||normal.Width>single.Width)throw new Exception("Overlay layout");
+  }
+  var all=Sensors.Read(false,1023);
+  foreach(bool compact in new[]{true,false}){
+   var size=Hud.Measure(1023,compact);
+   using(var image=new Bitmap(size.Width,size.Height)){
+    using(var layer=Graphics.FromImage(image))Hud.PaintReadings(layer,size,appliedStyle,all,true,compact,1023);
+    image.Save("test-data/all-fields-"+compact+".png");
+   }
+  }
   using(var image=new Bitmap(260,300)){
    using(var g=Graphics.FromImage(image)){
     g.Clear(bg);int y=5;

@@ -213,7 +213,7 @@ partial class Harekaze {
   void SetAction(){
    expand.Inward=Expanded;
    expand.AccessibleName=Expanded?"Restore window":"Fullscreen";
-   actions.SetToolTip(expand,expand.AccessibleName+"   F11");expand.Invalidate();
+   actions.SetToolTip(expand,expand.AccessibleName+"   F"+app.prefs.WallFn);expand.Invalidate();
   }
   void Fit(){
    int size=Math.Max(32,Math.Min(Px(40),ClientSize.Height/16));
@@ -230,7 +230,7 @@ partial class Harekaze {
    var host=screenHost=new Form{Text="Harekaze",Icon=app.Icon,BackColor=bg,FormBorderStyle=FormBorderStyle.None,
     StartPosition=FormStartPosition.Manual,AutoScaleMode=AutoScaleMode.None,ShowInTaskbar=!app.testing,Bounds=bounds,KeyPreview=true};
    host.KeyDown+=delegate(object sender,KeyEventArgs e){
-    if(e.KeyData==Keys.F11||e.KeyData==Keys.Escape){e.SuppressKeyPress=true;RestoreSize();}
+    if(e.KeyData==FunctionKey(app.prefs.WallFn)||e.KeyData==Keys.Escape){e.SuppressKeyPress=true;RestoreSize();}
    };
    host.FormClosing+=delegate(object sender,FormClosingEventArgs e){
     if(host==screenHost&&e.CloseReason==CloseReason.UserClosing){
@@ -252,7 +252,7 @@ partial class Harekaze {
    base.OnFormClosing(e);
   }
   protected override bool ProcessCmdKey(ref Message m,Keys k){
-   if(k==Keys.F11){ToggleSize();return true;}
+   if(k==FunctionKey(app.prefs.WallFn)){ToggleSize();return true;}
    if(k==Keys.Escape){if(Expanded)RestoreSize();else Close();return true;}
    return base.ProcessCmdKey(ref m,k);
   }

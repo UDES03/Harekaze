@@ -140,7 +140,7 @@ partial class Harekaze {
    if(p==lastPoint||MouseButtons!=MouseButtons.None)return;
    lastPoint=p;
    if(Visible&&circle){
-    if(HoverReady(p)&&(ModifierKeys&Keys.Shift)==0)Reveal();
+    if(HoverReady(p)&&(ModifierKeys&DragKeys[app.prefs.DragModifier])==0)Reveal();
     else if(FullBody&&Animated&&!waitingForExit&&now>=happyUntil&&
             Rectangle.Inflate(Bounds,Px(32),Px(32)).Contains(p)&&!NearCircle(Bounds,p)){
      happyUntil=now+1100;

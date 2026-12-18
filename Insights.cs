@@ -37,7 +37,7 @@ partial class Harekaze {
    HighlightFace(g,Px(10));if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(rect,-3,-3),textInk,bg);
    var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter;
    DrawCaption(g,Caption,new Rectangle(Px(14),Px(6),Width-Px(44),Px(22)),tone,ContentAlignment.MiddleLeft);
-   TextRenderer.DrawText(g,"›",Font,new Rectangle(Width-Px(25),Px(6),Px(18),Px(22)),tone,flags);
+   if(!daylight)TextRenderer.DrawText(g,"›",Font,new Rectangle(Width-Px(25),Px(6),Px(18),Px(22)),tone,flags);
    DrawCaption(g,Value,new Rectangle(Px(14),Px(29),Width-Px(27),Px(24)),Warning?amber:textInk,ContentAlignment.MiddleLeft);
   }
  }
