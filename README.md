@@ -1,4 +1,4 @@
-﻿# Harekaze 1.1 RC14 | 晴風
+﻿# Harekaze 1.1 RC15 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
 ## Sensor Wall

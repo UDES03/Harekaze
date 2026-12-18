@@ -58,23 +58,14 @@ partial class Harekaze {
   if(action==1){args.Cancel=true;HideDashboard();}
  }
  string pref{get{return Path.Combine(home,"minimise-to-tray.flag");}}
- [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
- static Icon Compass(){
-  using(var bitmap=new Bitmap(32,32))
-  using(var g=Graphics.FromImage(bitmap))
-  using(var pen=new Pen(mint,2.8f))
-  using(var fill=new SolidBrush(bg)){
-   g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-   g.FillEllipse(fill,1,1,30,30);g.DrawEllipse(pen,2,2,28,28);
-   g.FillPolygon(Brushes.White,new[]{new Point(6,19),new Point(24,7),new Point(14,26),new Point(13,19)});
-   var handle=bitmap.GetHicon();
-   try{using(var icon=Icon.FromHandle(handle))return (Icon)icon.Clone();}finally{DestroyIcon(handle);}
-  }
+ static Icon Compass(int size){
+  using(var stream=typeof(Harekaze).Assembly.GetManifestResourceStream("Harekaze.ico"))
+   return new Icon(stream,size,size);
  }
  void SetupDesktop(){
   Place(this,options,995,20,98,38,AnchorStyles.Top|AnchorStyles.Right);options.Tag="menu";
   StyleButton(options,"Menu",panel);
-  tray.Text="Harekaze";Icon=Compass();tray.Icon=Icon;
+  tray.Text="Harekaze";Icon=Compass(Px(32));tray.Icon=Compass(Px(16));
   var restore=trayMenu.Items.Add("Restore Harekaze",null,delegate{RestoreWindow();});
   trayMenu.Opening+=delegate{restore.Available=trayMenu.SourceControl!=options;};
   trayMenu.Items.Add("Toggle overlay",null,delegate{ToggleOverlay();});
@@ -113,7 +104,7 @@ partial class Harekaze {
    HideDashboard();
   };
   FormClosing+=ClosingDashboard;
-  Disposed+=delegate{tray.Visible=false;tray.Dispose();trayMenu.Dispose();Icon.Dispose();};
+  Disposed+=delegate{tray.Visible=false;var small=tray.Icon;tray.Dispose();small.Dispose();trayMenu.Dispose();Icon.Dispose();};
  }
  void RestoreWindow(){
   if(wall!=null)wall.Close();

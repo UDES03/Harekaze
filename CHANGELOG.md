@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.15
+
+- Share hover feedback across tabs, buttons, overlay controls, overview cards, Sensor Wall and dock icons in all four themes.
+- Use a translucent compass for the app, installer, title bar, taskbar and tray, with ten icon sizes.
+- Check that hover feedback clears on pointer exit and disabled buttons stay unchanged.
+
 ## v1.1.0-rc.14
 
 - Fit Connection and Devices to the window when opening a tab or resizing.

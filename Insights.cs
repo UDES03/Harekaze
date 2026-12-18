@@ -20,23 +20,21 @@ partial class Harekaze {
  string manualOnly{get{return Path.Combine(home,"manual-storage.flag");}}
  string spaceText="Checking free space";
  bool lowSpace;
- class SummaryButton:Button{
+ class SummaryButton:InteractiveButton{
   public string Caption,Value;
-  public bool Warning,over;
+  public bool Warning;
   public SummaryButton(){
    SetStyle(ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
    Cursor=Cursors.Hand;FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;
   }
-  protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);over=true;Invalidate();}
-  protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);over=false;Invalidate();}
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;g.Clear(bg);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
    var rect=new Rectangle(1,1,Width-3,Height-3);
    Color tone=Warning?amber:mint;
-   if(daylight){DayCard(g,rect);if(over)using(var wash=new SolidBrush(Color.FromArgb(28,tone)))Card(g,wash,rect,Px(10));}
-   else if(glass)Pane(g,rect,over?tone:panel,true);
-   else using(var fill=new SolidBrush(over?Tint(panel,tone,12):panel))Card(g,fill,rect,Px(10));
-   if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(rect,-3,-3),textInk,bg);
+   if(daylight)DayCard(g,rect);
+   else if(glass)Pane(g,rect,panel,true);
+   else using(var fill=new SolidBrush(panel))Card(g,fill,rect,Px(10));
+   HighlightFace(g,Px(10));if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(rect,-3,-3),textInk,bg);
    var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter;
    DrawCaption(g,Caption,new Rectangle(Px(14),Px(6),Width-Px(44),Px(22)),tone,ContentAlignment.MiddleLeft);
    TextRenderer.DrawText(g,"›",Font,new Rectangle(Width-Px(25),Px(6),Px(18),Px(22)),tone,flags);

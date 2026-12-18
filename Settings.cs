@@ -20,7 +20,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(172,151,255),Color.FromArgb(93,233,182),Color.FromArgb(255,157,127)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.1 RC14";
+ const string DisplayVersion="1.1 RC15";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -370,6 +370,14 @@ partial class Harekaze {
   using(var dialog=new OptionsWindow(this)){
    dialog.Show(this);
    using(var img=new Bitmap(dialog.Width,dialog.Height)){dialog.DrawToBitmap(img,new Rectangle(0,0,img.Width,img.Height));img.Save("test-data/settings.png");}dialog.CheckStyles();
+  }
+  foreach(var theme in new[]{new Preferences(),new Preferences{Black=true},new Preferences{Aero=true},new Preferences{Light=true}}){
+   SetPreferences(theme);
+   using(var probe=new HoverProbe()){
+    foreach(string role in new[]{"menu","tab","position","toggle","button"}){
+     probe.Check(role,false);probe.Check(role,true);
+    }
+   }
   }
   var custom=new Preferences{CloseAction=1,Black=true,Compact=true,Opacity=70,Seconds=1,Accent=1,AutoOverlay=true};
   WritePrefs(custom);SetPreferences(ReadPrefs());

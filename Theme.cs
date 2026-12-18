@@ -247,15 +247,52 @@ partial class Harekaze {
    DrawCaption(e.Graphics,Text,box,ForeColor,TextAlign,!AutoEllipsis&&Height>=Px(41));
   }
  }
- class SoftButton:Button {
-  bool hover,pressed;
-  public SoftButton(){
+ static void Highlight(Graphics g,Rectangle area,int radius,bool down=false,bool selected=false){
+  Color tone=selected?textInk:mint;
+  using(var shape=Curve(area,radius))
+  using(var wash=new SolidBrush(Color.FromArgb(down?64:32,tone)))
+  using(var edge=new Pen(Color.FromArgb(down?215:145,tone),Math.Max(1f,scale))){
+   g.FillPath(wash,shape);g.DrawPath(edge,shape);
+  }
+ }
+ abstract class InteractiveButton:Button {
+  protected bool hover,pressed;
+  protected InteractiveButton(){
    SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
   }
-  protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);hover=true;Invalidate();}
+  protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);hover=Enabled;Invalidate();}
   protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hover=pressed=false;Invalidate();}
   protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);pressed=e.Button==MouseButtons.Left;Invalidate();}
   protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);pressed=false;Invalidate();}
+  protected override void OnEnabledChanged(EventArgs e){hover=pressed=false;base.OnEnabledChanged(e);Invalidate();}
+  protected override void OnMouseCaptureChanged(EventArgs e){base.OnMouseCaptureChanged(e);if(!Capture&&pressed){pressed=false;Invalidate();}}
+  protected void HighlightFace(Graphics g,int radius,bool selected=false){
+   if(Enabled&&(hover||pressed))Highlight(g,new Rectangle(1,1,Width-3,Height-3),radius,pressed,selected);
+  }
+ }
+ sealed class HoverProbe:SoftButton {
+  int Snapshot(){
+   using(var bmp=new Bitmap(Width,Height)){
+    DrawToBitmap(bmp,ClientRectangle);
+    int hash=17;
+    for(int x=0;x<Width;x+=3)for(int y=0;y<Height;y+=3)
+     hash=unchecked(hash*31+bmp.GetPixel(x,y).ToArgb());
+    return hash;
+   }
+  }
+  public void Check(string role,bool active){
+   Tag=role;Text=role=="tab"?"Devices":"Refresh";
+   Size=role=="toggle"?new Size(Px(50),Px(26)):new Size(Px(112),Px(38));
+   BackColor=active?mint:panel;ForeColor=active?bg:textInk;
+   int idle=Snapshot();OnMouseEnter(EventArgs.Empty);int hot=Snapshot();
+   OnMouseLeave(EventArgs.Empty);
+   if(idle==hot||idle!=Snapshot())throw new Exception("Hover feedback "+role);
+   Enabled=false;idle=Snapshot();OnMouseEnter(EventArgs.Empty);
+   if(idle!=Snapshot())throw new Exception("Disabled hover "+role);
+   OnMouseLeave(EventArgs.Empty);Enabled=true;
+  }
+ }
+ class SoftButton:InteractiveButton {
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;
    var dashboard=Parent==null?null:Parent.Parent as Harekaze;
@@ -274,21 +311,21 @@ partial class Harekaze {
    string role=Tag as string;
    if(tab||role=="toggle"||role=="position"||role=="menu"){
 
-    var colour=hover||pressed?mint:textInk;
+    var colour=Enabled&&(hover||pressed)?mint:textInk;
     if(tab){
-     if(accent)using(var line=new SolidBrush(mint))Card(g,line,new Rectangle(Px(16),Height-Px(4),Width-Px(32),Px(3)),Px(2));
+     HighlightFace(g,Px(8));if(accent)using(var line=new SolidBrush(mint))Card(g,line,new Rectangle(Px(16),Height-Px(4),Width-Px(32),Px(3)),Px(2));
      DrawCaption(g,Text,ClientRectangle,accent?mint:colour,ContentAlignment.MiddleCenter);
     }else if(role=="toggle"){
 
-     PaintSwitch(g,ClientSize,accent,accent?mint:Tint(bg,textInk,28),accent?bg:Color.White);
+     PaintSwitch(g,ClientSize,accent,accent?mint:Tint(bg,textInk,28),accent?bg:Color.White);HighlightFace(g,(Height-3)/2,accent);
     }else{
      if(role=="menu"){
-      if(glass)Pane(g,new Rectangle(1,1,Width-3,Height-3),hover?mint:panel);
+      if(glass)Pane(g,new Rectangle(1,1,Width-3,Height-3),panel);
       else if(daylight)DayCard(g,new Rectangle(1,1,Width-3,Height-3),false,false);
-      else using(var fill=new SolidBrush(hover?Tint(panel,mint,12):panel))Card(g,fill,new Rectangle(1,1,Width-2,Height-2),Px(10));
-      DrawCaption(g,"Menu",new Rectangle(0,0,Width-Px(20),Height),colour,ContentAlignment.MiddleCenter);
+      else using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(1,1,Width-2,Height-2),Px(10));
+      HighlightFace(g,Px(10));DrawCaption(g,"Menu",new Rectangle(0,0,Width-Px(20),Height),colour,ContentAlignment.MiddleCenter);
      }
-     int x=role=="menu"?Width-Px(21):Width/2,y=Height/2;
+     if(role=="position")HighlightFace(g,Px(8));int x=role=="menu"?Width-Px(21):Width/2,y=Height/2;
      using(var pen=new Pen(colour,1.6f*scale))g.DrawLines(pen,new[]{new Point(x-Px(5),y-Px(2)),new Point(x,y+Px(3)),new Point(x+Px(5),y-Px(2))});
     }
     if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-3,-3),textInk,bg);
@@ -296,16 +333,16 @@ partial class Harekaze {
    }
    var face=daylight&&dashboard!=null&&dashboard.monitor==Parent&&!accent?Tint(panel,mint,10):BackColor;var ink=ForeColor;
    if(!Enabled){face=panel;ink=Color.SlateGray;}
-   else if(pressed)face=ControlPaint.Dark(face,.12f);
-   else if(hover)face=ControlPaint.Light(face,.12f);
+
+
    using(var path=Curve(new Rectangle(1,1,Width-2,Height-2),Px(8)))
    using(var fill=new SolidBrush(face)){
     if(glass&&Enabled)GlassFace(g,new Rectangle(1,1,Width-3,Height-3),accent?mint:ForeColor==bg?BackColor:Tint(face,mint,33),true,(accent||ForeColor==bg));
     else if(daylight&&Enabled&&BackColor==panel){
      DayCard(g,new Rectangle(1,1,Width-3,Height-3),false,false,Px(8));
-     if(hover||pressed)using(var tint=new SolidBrush(Color.FromArgb(pressed?48:22,mint)))g.FillPath(tint,path);
+
     }else g.FillPath(fill,path);
-    if(Focused&&ShowFocusCues)using(var pen=new Pen(textInk,Px(2)))g.DrawPath(pen,path);
+    HighlightFace(g,Px(8),accent||ForeColor==bg);if(Focused&&ShowFocusCues)using(var pen=new Pen(textInk,Px(2)))g.DrawPath(pen,path);
    }
    if(Enabled&&ink.GetBrightness()<.3f&&face.GetBrightness()>.45f){
     g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;

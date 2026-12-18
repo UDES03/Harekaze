@@ -245,7 +245,7 @@ partial class Harekaze {
        g.FillPath(wash,shape);g.DrawPath(edge,shape);
       }
      }
-     int size=Math.Min(slot-Px(6),Px(28));
+     if(i==hover)Highlight(g,new Rectangle(x+Px(2),Px(12),slot-Px(4),Height-Px(20)),Px(13));int size=Math.Min(slot-Px(6),Px(28));
      Glyph(g,item,new Rectangle(x+(slot-size)/2,Px(21),size,size));
      using(var ink=new SolidBrush(active?mint:textInk))
       g.DrawString(Title(item),font,ink,new RectangleF(x+1,Px(52),slot-2,Px(25)),format);
@@ -266,7 +266,7 @@ partial class Harekaze {
      int y=Px(18)+i*slot;
      bool active=i==hover||item=="@Overlay"&&app.hud.Visible;
      if(active)using(var fill=new SolidBrush(Tint(panel,mint,daylight?11:16)))Card(g,fill,new Rectangle(Px(6),y+1,Width-Px(12),slot-2),Px(11));
-     bool compact=slot<Px(48);
+     if(i==hover)Highlight(g,new Rectangle(Px(6),y+1,Width-Px(12),slot-2),Px(11));bool compact=slot<Px(48);
      int size=Math.Min(Px(28),compact?slot-Px(6):slot-Px(29));
      Glyph(g,item,new Rectangle((Width-size)/2,y+(slot-size-(compact?0:Px(20)))/2,size,size));
      if(!compact)using(var ink=new SolidBrush(active?mint:textInk))
@@ -289,8 +289,8 @@ partial class Harekaze {
      string item=i==entries.Count?"@Add":entries[i];
      if(i==hover||item=="@Overlay"&&app.hud.Visible)
       using(var fill=new SolidBrush(Tint(panel,mint,16)))Card(g,fill,new Rectangle(x+2,Px(12),slot-4,Height-Px(19)),Px(11));
-     int size=Math.Min(slot-Px(6),Px(31));
-     Glyph(g,item,new Rectangle(x+(slot-size)/2,Px(i==hover?15:18),size,size));
+     if(i==hover)Highlight(g,new Rectangle(x+2,Px(12),slot-4,Height-Px(19)),Px(11));int size=Math.Min(slot-Px(6),Px(31));
+     Glyph(g,item,new Rectangle(x+(slot-size)/2,Px(18),size,size));
      TextRenderer.DrawText(g,Title(item),font,new Rectangle(x+2,Px(55),slot-4,Px(24)),i==hover?mint:textInk,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
     }
    }

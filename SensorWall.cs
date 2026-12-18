@@ -171,7 +171,7 @@ partial class Harekaze {
   public bool Expanded{get{return screenHost!=null;}}
   Package package=new Package();
   bool pending,disabled;
-  sealed class WallAction:Button {
+  sealed class WallAction:InteractiveButton {
    public bool IsBack,Inward;
    public WallAction(){
     FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;
@@ -179,11 +179,11 @@ partial class Harekaze {
    }
    protected override void OnPaint(PaintEventArgs e){
     var g=e.Graphics;g.Clear(bg);g.SmoothingMode=SmoothingMode.AntiAlias;
-    bool hot=ClientRectangle.Contains(PointToClient(Cursor.Position))||Focused&&ShowFocusCues;
+    bool hot=hover||Focused&&ShowFocusCues;
     Color ink=hot?mint:textInk;
     var area=new Rectangle(1,1,Width-3,Height-3);
-    using(var b=new SolidBrush(hot?Tint(panel,mint,22):panel))Card(g,b,area,Width/4);
-    g.ScaleTransform(Width/40f,Height/40f);
+    using(var b=new SolidBrush(panel))Card(g,b,area,Width/4);
+    HighlightFace(g,Width/4);g.ScaleTransform(Width/40f,Height/40f);
     using(var pen=new Pen(ink,2.1f)){
      pen.StartCap=pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;
      if(IsBack){
