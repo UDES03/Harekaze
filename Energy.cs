@@ -56,7 +56,7 @@ partial class Harekaze {
   sessions.ColumnHeadersHeight=Px(32);sessions.RowTemplate.Height=Px(30);
   int[] sizes={125,140,110,75,80,80,80,85,65,80};
   foreach(var name in new[]{"Started","Scene","Profile","Time","Avg W","Peak W","Max °C","Wh","FPS","FPS/W"}){
-   var col=sessions.Columns[sessions.Columns.Add(name,name)];col.FillWeight=sizes[col.Index];col.SortMode=DataGridViewColumnSortMode.NotSortable;
+   var col=sessions.Columns[sessions.Columns.Add(name,UiStrings.Get(name))];col.FillWeight=sizes[col.Index];col.SortMode=DataGridViewColumnSortMode.NotSortable;
   }
   Place(energy,sessions,24,280,888,215);
   record.Click+=delegate{if(recording)FinishEnergy();else StartEnergy();};

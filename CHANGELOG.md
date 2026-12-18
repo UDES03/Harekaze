@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.21
+
+- Add Simplified Chinese (Beta) under Settings > General. English stays the default.
+- Translate navigation, dashboard views, settings, dock actions, Sensor Wall labels and common tool controls. Keep saved device names, keyboard bindings and file paths unchanged.
+- Check switching back to English, language backup and recovery, and render all four tabs and seven settings pages in Chinese.
+
 ## v1.1.0-rc.20
 
 - Let the Sakura Light mascot show through the selected device row while keeping the text and selection marker solid.

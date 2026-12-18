@@ -88,7 +88,7 @@ partial class Harekaze {
    if(currentWindow!=null&&currentWindow.Remote.Count>0)PaintLatency(e.Graphics,timeline,currentWindow);
    else{
     e.Graphics.Clear(panel);SakuraSurface(timeline,e.Graphics,timeline.ClientRectangle,170);
-    TextRenderer.DrawText(e.Graphics,healthMode==2?"Monitoring is off":"Waiting for the first probe",Font,timeline.ClientRectangle,muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+    TextRenderer.DrawText(e.Graphics,UiStrings.Get(healthMode==2?"Monitoring is off":"Waiting for the first probe"),Font,timeline.ClientRectangle,muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
    }
   };
   Place(health,linkLine,0,384,1010,28);linkLine.ForeColor=muted;
@@ -264,7 +264,7 @@ partial class Harekaze {
  }
  void FillChecks(){
   checks.Rows.Clear();
-  foreach(var r in windows)checks.Rows.Add(r.Started.ToString("dd MMM HH:mm"),r.Game,r.Remote.Count,Ms(Percentile(r.Remote,.5)),Ms(Percentile(r.Remote,.95)),Ms(Jitter(r.Remote)),NoReply(r.Remote),Ms(Percentile(r.Local,.95)));
+  foreach(var r in windows)checks.Rows.Add(r.Started.ToString(UiStrings.DatePattern),r.Game,r.Remote.Count,Ms(Percentile(r.Remote,.5)),Ms(Percentile(r.Remote,.95)),Ms(Jitter(r.Remote)),NoReply(r.Remote),Ms(Percentile(r.Local,.95)));
   checks.ClearSelection();
  }
  void TestHealth(){

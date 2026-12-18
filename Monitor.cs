@@ -185,7 +185,7 @@ partial class Harekaze {
   using(var small=new Font("Segoe UI Semibold",10))
   using(var navy=new SolidBrush(panel))
   using(var line=new Pen(glass||daylight?Color.FromArgb(54,mint):Color.FromArgb(35,60,82))){
-   Action<string,int,int,Font,Color> label=(t,x,y,f,c)=>TextRenderer.DrawText(g,t,f,new Point(Px(x),Px(y)),glass&&c==muted?Color.FromArgb(210,216,235):c,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
+   Action<string,int,int,Font,Color> label=(t,x,y,f,c)=>TextRenderer.DrawText(g,UiStrings.Get(t),f,new Point(Px(x),Px(y)),glass&&c==muted?Color.FromArgb(210,216,235):c,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
    if(daylight){
     var flags=TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix;
     for(int i=0;i<2;i++)TextRenderer.DrawText(g,i==0?processor:r.Card,med,new Rectangle(Px(i*w/2),0,Px(w/2-8),Px(34)),textInk,flags);

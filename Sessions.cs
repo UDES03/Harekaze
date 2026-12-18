@@ -176,7 +176,7 @@ partial class Harekaze {
   gameRows.ColumnHeadersDefaultCellStyle.BackColor=bg;gameRows.ColumnHeadersDefaultCellStyle.ForeColor=muted;gameRows.RowTemplate.Height=Px(36);
   int[] widths={190,135,100,97,96,86,82,118};
   foreach(var n in new[]{"Game","Started","Duration","GPU load","Peak °C","Avg W","Wh","Status"}){
-   var c=gameRows.Columns[gameRows.Columns.Add(n,n)];c.FillWeight=widths[c.Index];c.SortMode=DataGridViewColumnSortMode.NotSortable;
+   var c=gameRows.Columns[gameRows.Columns.Add(n,UiStrings.Get(n))];c.FillWeight=widths[c.Index];c.SortMode=DataGridViewColumnSortMode.NotSortable;
   }
   Place(f,gameRows,24,232,952,277);
   sessionHint=new UiLabel{ForeColor=muted};Place(f,sessionHint,26,523,946,64);

@@ -1,4 +1,4 @@
-﻿# Harekaze 1.1 RC20 | 晴風
+﻿# Harekaze 1.1 RC21 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
 ## Sensor Wall
@@ -116,6 +116,10 @@ Enable Menu > Minimise to tray, then minimise normally. Double-click the compass
 
 ## Optional frame test
 Menu > Frame test lets you select a running window for up to 60 seconds of PresentMon sampling. Switch back to the game immediately. This requires the NVIDIA FrameView SDK bundled PresentMon and Windows trace access. No automatic elevation. The test reports application presents from the busiest swap chain, including time spent switching windows. Average FPS is 1000 divided by mean frame interval in milliseconds. The 1% low uses the mean of the slowest 1% of intervals. The chart shows peak milliseconds per column. These are post-test results, not live overlay FPS. Live game capture is unverified. Test mode checks maths using synthetic intervals.
+
+## Language
+
+Choose English or 简体中文 (Beta) under Settings > General > Language, then save. To return to English, open 设置 > 常规 > 语言 and choose English. The language is saved with your preferences and included in backups. Some advanced messages, diagnostics and the installer remain in English.
 
 ## Overlay
 

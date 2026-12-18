@@ -270,7 +270,7 @@ partial class Harekaze {
    return v.ToString("F"+decimals)+unit;
   }
   static void LabelAt(Graphics g,string s,Font f,Color ink,Rectangle rect,bool right=false){
-   TextRenderer.DrawText(g,s,f,rect,ink,TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix|(right?TextFormatFlags.Right:0));
+   TextRenderer.DrawText(g,UiStrings.Get(s),f,rect,ink,TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix|(right?TextFormatFlags.Right:0));
   }
 
   static double Metric(Reading r,int i){

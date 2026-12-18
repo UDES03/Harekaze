@@ -119,9 +119,9 @@ partial class Harekaze {
   return RegisterHotKey(window,id,0x4000u|(mod==0?3u:mod==1?6u:5u),(uint)FunctionKey(fn));
  }
  void UpdateShortcutHints(){
-  hints.SetToolTip(overlayButton,"Toggle overlay   "+BindingName(prefs.OverlayMod,prefs.OverlayFn)+(showBound?"":" (in app only)"));
-  hints.SetToolTip(positionButton,"Cycle corners   "+BindingName(prefs.CornerMod,prefs.CornerFn)+(moveBound?"":" (in app only)"));
-  hints.SetToolTip(wallButton,"F"+prefs.WallFn+"   ·   Right-click for fullscreen on another display");
+  hints.SetToolTip(overlayButton,UiStrings.Get("Toggle overlay")+"   "+BindingName(prefs.OverlayMod,prefs.OverlayFn)+(showBound?"":" (in app only)"));
+  hints.SetToolTip(positionButton,UiStrings.Get("Cycle corners")+"   "+BindingName(prefs.CornerMod,prefs.CornerFn)+(moveBound?"":" (in app only)"));
+  hints.SetToolTip(wallButton,"F"+prefs.WallFn+"   ·   "+UiStrings.Get("Right-click for fullscreen on another display"));
  }
  void Rebind(){
   if(showBound)UnregisterHotKey(hotWindow,ShowKey);

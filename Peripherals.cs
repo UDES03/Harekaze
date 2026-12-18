@@ -106,7 +106,7 @@ partial class Harekaze {
   deviceList.ColumnHeadersHeight=Px(31);deviceList.RowTemplate.Height=Px(34);
   int[] widths={275,125,135,165,120,116};
   foreach(var col in new[]{"Device / receiver","USB ID","Battery","Source","Updated","Taskbar"}){
-   var c=deviceList.Columns[deviceList.Columns.Add(col,col)];c.Width=Px(widths[c.Index]);c.SortMode=DataGridViewColumnSortMode.NotSortable;
+   var c=deviceList.Columns[deviceList.Columns.Add(col,UiStrings.Get(col))];c.Width=Px(widths[c.Index]);c.SortMode=DataGridViewColumnSortMode.NotSortable;
   }
   Place(f,deviceList,24,73,982,281);
   deviceList.AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill;
@@ -115,6 +115,10 @@ partial class Harekaze {
   deviceList.KeyDown+=(sender,e)=>{if(e.KeyCode==Keys.Space&&SelectedKey()!=null){e.SuppressKeyPress=true;TogglePin(SelectedKey());}};
   deviceList.CellMouseEnter+=(sender,e)=>{deviceList.Cursor=e.ColumnIndex==5&&e.RowIndex>=0?Cursors.Hand:Cursors.Default;};
   batteryLog=new UiLabel{ForeColor=mint,AutoEllipsis=true};Place(f,batteryLog,24,368,875,30);
+  deviceList.CellFormatting+=delegate(object sender,DataGridViewCellFormattingEventArgs e){
+   if(e.ColumnIndex==3||e.ColumnIndex==5)e.Value=UiStrings.Get(e.Value as string);
+   if(e.ColumnIndex==2&&UiStrings.Active=="zh-CN"&&e.Value is string)e.Value=((string)e.Value).Replace("(saved)","(上次)");
+  };
   deviceList.CellPainting+=PaintGlassTable;
   deviceList.SelectionChanged+=delegate{UpdateLog();};
   manual=new NumericUpDown{Minimum=0,Maximum=100,Value=50,BackColor=panel,ForeColor=textInk};
@@ -369,7 +373,7 @@ partial class Harekaze {
  string SelectedKey(){return deviceList==null||deviceList.IsDisposed||deviceList.CurrentRow==null?null:deviceList.CurrentRow.Tag as string;}
  void UpdateLog(){
   var key=SelectedKey();
-  var items=recent.Where(x=>x.Key==key).Reverse().Take(4).Select(x=>x.When.ToString("dd MMM HH:mm")+"  "+x.Level+"% ("+x.Source+")");
+  var items=recent.Where(x=>x.Key==key).Reverse().Take(4).Select(x=>x.When.ToString(UiStrings.DatePattern)+"  "+x.Level+"% ("+UiStrings.Get(x.Source)+")");
   batteryLog.Text=items.Any()?String.Join(sideTools?Environment.NewLine:"    •    ",items):"No readings yet";
  }
  void RenderDevices(string select){

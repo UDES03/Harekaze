@@ -33,7 +33,7 @@ partial class Harekaze {
    var item=e.Item as ToolStripMenuItem;
    e.TextColor=!e.Item.Enabled?Color.FromArgb(150,168,187):e.Item.Selected||item!=null&&item.Checked?mint:textInk;
    var area=new Rectangle(Px(30),0,Math.Max(1,e.Item.Width-Px(37)),e.Item.Height);
-   TextRenderer.DrawText(e.Graphics,e.Text,e.TextFont,area,e.TextColor,TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
+   TextRenderer.DrawText(e.Graphics,UiStrings.Get(e.Text),e.TextFont,area,e.TextColor,TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis);
   }
   protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e){
    using(var p=new Pen(Tint(panel,textInk,13)))e.Graphics.DrawLine(p,Px(10),e.Item.Height/2,e.Item.Width-Px(10),e.Item.Height/2);

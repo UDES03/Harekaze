@@ -91,7 +91,7 @@ partial class Harekaze {
     (defaults.Contains(s)||Web(s)||(s.Length>=3&&char.IsLetter(s[0])&&s[1]==':'&&s[2]=='\\'&&s.Substring(2).IndexOf(':')<0&&s.IndexOfAny(Path.GetInvalidPathChars())<0));
   }
   static string Title(string s){
-   if(s.StartsWith("@"))return s.Substring(1);
+   if(s.StartsWith("@"))return UiStrings.Get(s.Substring(1));
    if(Web(s))return new Uri(s).Host;
    string name=Path.GetFileName(s);
    if(new[]{".exe",".lnk",".url"}.Contains(Path.GetExtension(s),StringComparer.OrdinalIgnoreCase))name=Path.GetFileNameWithoutExtension(s);

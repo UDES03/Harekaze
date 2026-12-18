@@ -141,7 +141,7 @@ partial class Harekaze {
   void Columns(string[] labels,int[] widths){
    table.Rows.Clear();table.Columns.Clear();
    for(int i=0;i<labels.Length;i++){
-    var c=table.Columns[table.Columns.Add(labels[i],labels[i])];c.FillWeight=widths[i];c.SortMode=DataGridViewColumnSortMode.NotSortable;
+    var c=table.Columns[table.Columns.Add(labels[i],UiStrings.Get(labels[i]))];c.FillWeight=widths[i];c.SortMode=DataGridViewColumnSortMode.NotSortable;
    }
   }
   void Render(){

@@ -15,7 +15,7 @@ partial class Harekaze {
   };
  }
  class DialogFrame:Form{
-  public DialogFrame(){Frame(this);DoubleBuffered=true;ResizeRedraw=true;}
+  public DialogFrame(){Frame(this);Shown+=delegate{const string prefix="Harekaze   /   ";Text=Text.StartsWith(prefix)?prefix+UiStrings.Get(Text.Substring(prefix.Length)):UiStrings.Get(Text);};DoubleBuffered=true;ResizeRedraw=true;}
   protected override void OnControlAdded(ControlEventArgs e){
    if(e.Control is DataGridView)((DataGridView)e.Control).DefaultCellStyle.SelectionForeColor=textInk;
    base.OnControlAdded(e);
@@ -212,7 +212,7 @@ partial class Harekaze {
     (align==ContentAlignment.MiddleCenter||align==ContentAlignment.TopCenter)?StringAlignment.Center:StringAlignment.Near;
    fmt.LineAlignment=wrap?StringAlignment.Near:StringAlignment.Center;
    fmt.Trimming=StringTrimming.EllipsisCharacter;
-   g.DrawString(text,interfaceFont,brush,box,fmt);
+   g.DrawString(UiStrings.Get(text),interfaceFont,brush,box,fmt);
   }
   g.Restore(state);
  }
@@ -269,7 +269,11 @@ partial class Harekaze {
     var r=new Rectangle(1,1,Width-3,Height-3);
     if(glass)Pane(e.Graphics,r,panel);else DayCard(e.Graphics,r);
    }
-   if(Font.SizeInPoints>10.1f||!Enabled){base.OnPaint(e);return;}
+   if(Font.SizeInPoints>10.1f||!Enabled){
+    var caption=UiStrings.Get(Text);
+    if(caption==Text){base.OnPaint(e);return;}
+    TextRenderer.DrawText(e.Graphics,caption,Font,ClientRectangle,ForeColor,TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);return;
+   }
    var box=new Rectangle(Padding.Left+Px(2),Padding.Top,Width-Padding.Horizontal-Px(4),Height-Padding.Vertical);
    DrawCaption(e.Graphics,Text,box,ForeColor,TextAlign,!AutoEllipsis&&Height>=Px(41));
   }
@@ -375,7 +379,7 @@ partial class Harekaze {
     g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
     using(var textBrush=new SolidBrush(ink))
     using(var format=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap,Trimming=StringTrimming.EllipsisCharacter})
-     g.DrawString(Text,Font,textBrush,ClientRectangle,format);
+     g.DrawString(UiStrings.Get(Text),Font,textBrush,ClientRectangle,format);
     return;
    }
    DrawCaption(g,Text,ClientRectangle,ink,ContentAlignment.MiddleCenter);

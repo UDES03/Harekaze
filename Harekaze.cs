@@ -173,6 +173,9 @@ partial class Harekaze : Form {
   foreach(DataGridViewColumn c in grid.Columns){if(c.Index>0)c.Width=Px(widths[c.Index]);c.SortMode=DataGridViewColumnSortMode.NotSortable;}
   Place(this,detail,28,638,1064,28,bottom);detail.ForeColor=mint;detail.AutoEllipsis=true;
   Place(this,status,28,674,1064,31,bottom);status.ForeColor=muted;
+  grid.CellFormatting+=delegate(object sender,DataGridViewCellFormattingEventArgs e){
+   if(e.ColumnIndex==4&&e.Value is string)e.Value=UiStrings.Get((string)e.Value);
+  };
   grid.SelectionChanged+=delegate{SelectRow();};
   filter.SelectedIndexChanged+=delegate{Render();};baseline.SelectedIndexChanged+=delegate{Render();};
   scan.Click+=delegate{Run();};folders.Click+=delegate{Manage();};SetupMonitor(test);SetupDesktop();
@@ -256,7 +259,7 @@ partial class Harekaze : Form {
   }
   headline.Text="Largest folders";
   status.ForeColor=alerts>0?amber:muted;
-  status.Text=history[0].Time.ToString("dd MMM HH:mm")+"    /    "+rows.Count+" folders    ·    "+FormatBytes(rows.Sum(e=>e.Bytes))+
+  status.Text=history[0].Time.ToString(UiStrings.DatePattern)+"    /    "+rows.Count+" folders    ·    "+FormatBytes(rows.Sum(e=>e.Bytes))+
     (history.Count<2?"    ·    Baseline saved":alerts>0?"    ·    "+alerts+" grew by at least 1 GiB":"")+(rows.Any(e=>e.Skipped>0)?"    ·    "+rows.Count(e=>e.Skipped>0)+" partial":"");
   ShowGrowth(old);SelectRow();
  }
@@ -303,7 +306,7 @@ partial class Harekaze : Form {
       app.DrawToBitmap(bmp,new Rectangle(0,0,app.Width,app.Height));bmp.Save("test-data/preview.png");
      }
      if(app.tiles.Count==0)throw new Exception("Map");
-     app.GlassShot("storage-glass");app.TestNavigation();app.TestMonitor();app.TestReliability();app.launcher.Check();
+     app.GlassShot("storage-glass");app.TestNavigation();app.TestMonitor();app.TestChinese();app.TestReliability();app.launcher.Check();
      File.WriteAllText("test-report.txt","PASS recovery + second launch + backup + settings + sensor wall + analytics + sessions + peripherals + energy + network + monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
     }
    }catch(Exception ex){File.WriteAllText("test-report.txt",ex.ToString());Environment.ExitCode=1;}

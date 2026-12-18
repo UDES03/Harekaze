@@ -91,7 +91,7 @@ partial class Harekaze {
   runs.ColumnHeadersHeight=Px(30);runs.RowTemplate.Height=Px(32);runs.AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill;
   int[] weights={160,165,155,110,105,90,90,100};
   foreach(string col in new[]{"Test time","Game / region","Source","Route","Median","P95","Jitter","No reply"}){
-   var c=runs.Columns[runs.Columns.Add(col,col)];c.FillWeight=weights[c.Index];c.SortMode=DataGridViewColumnSortMode.NotSortable;
+   var c=runs.Columns[runs.Columns.Add(col,UiStrings.Get(col))];c.FillWeight=weights[c.Index];c.SortMode=DataGridViewColumnSortMode.NotSortable;
   }
   runs.CellPainting+=PaintGlassTable;
   runs.SelectionChanged+=delegate{if(!updating&&!probing&&runs.CurrentRow!=null)DisplayRun(runs.CurrentRow.Tag as RouteRun);};

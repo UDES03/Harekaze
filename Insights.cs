@@ -72,7 +72,7 @@ partial class Harekaze {
    int last=r.Remote.Last();
    Summary(1,last<0?(last==-2?"Probe error":"No reply from 1.1.1.1"):Ms(last)+"   ·   Jitter "+Ms(Jitter(r.Remote))+"   ·   "+NoReply(r.Remote)+" missed",last<0||Jitter(r.Remote)>10);
   }else if(windows.Count>0){
-   var prior=windows[0];Summary(1,"Last "+prior.Started.ToString("dd MMM HH:mm")+"   ·   Median "+Ms(Percentile(prior.Remote,.5)));
+   var prior=windows[0];Summary(1,"Last "+prior.Started.ToString(UiStrings.DatePattern)+"   ·   Median "+Ms(Percentile(prior.Remote,.5)));
   }else Summary(1,pulse.Enabled?"Checking 1.1.1.1":"Ready for games");
   var liveDevices=devices.Values.Where(x=>x.Level>=0).OrderBy(x=>x.Level).ToList();
   if(liveDevices.Count==0)Summary(2,deviceTimer.Enabled?(scanning?"Checking batteries":"No live batteries"):"Open to check batteries");
@@ -113,7 +113,7 @@ partial class Harekaze {
  static string GrowthText(IEnumerable<Entry> items,Snapshot prior){
   if(prior.Time==default(DateTime))return "First snapshot saved. Changes will appear after the next scan.";
   var biggest=items.Select(x=>new{Folder=x,Change=Delta(x,prior)}).Where(x=>x.Change>=GiB).OrderByDescending(x=>x.Change).FirstOrDefault();
-  string since=" since "+prior.Time.ToString("dd MMM HH:mm");
+  string since=" since "+prior.Time.ToString(UiStrings.DatePattern);
   return biggest==null?"No measured folder growth of 1 GiB or more"+since:
    "Largest increase   /   "+TitleOf(biggest.Folder)+" grew by "+FormatBytes(biggest.Change.Value)+since;
  }
