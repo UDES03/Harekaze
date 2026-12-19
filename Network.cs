@@ -36,15 +36,18 @@ partial class Harekaze {
   return gaps.DefaultIfEmpty(-1).Average();
  }
  static string Ms(double n){return n<0?"—":n.ToString("0.#")+" ms";}
- void PaintLatency(Graphics g,Surface plot,RouteRun shownRun){
+ void PaintPlotSurface(Graphics g,Surface plot){
   g.Clear(bg);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
   if(daylight)DayCard(g,new Rectangle(1,1,plot.Width-3,plot.Height-3),SakuraSurface(plot,g,plot.ClientRectangle,110),false);
   else if(glass)Pane(g,new Rectangle(1,1,plot.Width-3,plot.Height-3),panel,true);
-  else using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(0,0,plot.Width-1,plot.Height-1),Px(10));
+  else SurfaceFrame(g,plot.ClientRectangle,PlotSurface,Px(7));
+ }
+ void PaintLatency(Graphics g,Surface plot,RouteRun shownRun){
+  PaintPlotSurface(g,plot);
   int top=Math.Max(10,shownRun.Remote.Concat(shownRun.Local).DefaultIfEmpty(0).Max());
   int left=Px(88),w=plot.Width-left-Px(10),height=plot.Height-Px(24);
   TextRenderer.DrawText(g,top+" ms",Font,new Point(4,2),muted);TextRenderer.DrawText(g,"0 ms",Font,new Point(4,height),muted);
-  using(var pen=new Pen(glass||daylight?Color.FromArgb(48,mint):Color.FromArgb(40,67,89)))for(int j=0;j<=4;j++)g.DrawLine(pen,left,Px(12)+j*height/4,left+w,Px(12)+j*height/4);
+  using(var pen=new Pen(glass||daylight?Color.FromArgb(48,mint):Tint(PlotSurface,textInk,12)))for(int j=0;j<=4;j++)g.DrawLine(pen,left,Px(12)+j*height/4,left+w,Px(12)+j*height/4);
   foreach(var data in new[]{shownRun.Local,shownRun.Remote}){
    bool remote=data==shownRun.Remote;Point? prev=null;
    using(var pen=new Pen(remote?mint:amber,Px(2))){
@@ -54,6 +57,7 @@ partial class Harekaze {
      var p=new Point(x,Px(12)+height-(int)(height*(double)data[i]/top));
      if(prev.HasValue)g.DrawLine(pen,prev.Value,p);else g.DrawEllipse(pen,p.X-1,p.Y-1,2,2);
      prev=p;
+     if(i==data.Count-1)using(var dot=new SolidBrush(pen.Color))g.FillEllipse(dot,x-Px(3),p.Y-Px(3),2*Px(3),2*Px(3));
     }
    }
   }

@@ -102,7 +102,7 @@ partial class Harekaze {
   deviceList=new SakuraGrid{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false};
   deviceList.Name="DevicesTable";deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,16);deviceList.DefaultCellStyle.SelectionForeColor=textInk;
   deviceList.ColumnHeadersDefaultCellStyle.BackColor=panel;deviceList.ColumnHeadersDefaultCellStyle.ForeColor=mint;
-  deviceList.ColumnHeadersHeight=Px(31);deviceList.RowTemplate.Height=Px(34);
+  deviceList.ColumnHeadersHeight=Px(31);deviceList.RowTemplate.Height=Px(39);
   int[] widths={275,125,135,165,120,116};
   foreach(var col in new[]{"Device / receiver","USB ID","Battery","Source","Updated","Taskbar"}){
    var c=deviceList.Columns[deviceList.Columns.Add(col,UiStrings.Get(col))];c.Width=Px(widths[c.Index]);c.SortMode=DataGridViewColumnSortMode.NotSortable;
@@ -113,7 +113,7 @@ partial class Harekaze {
   deviceList.CellClick+=(sender,e)=>{if(e.RowIndex>=0&&e.ColumnIndex==5)TogglePin((string)deviceList.Rows[e.RowIndex].Tag);};
   deviceList.KeyDown+=(sender,e)=>{if(e.KeyCode==Keys.Space&&SelectedKey()!=null){e.SuppressKeyPress=true;TogglePin(SelectedKey());}};
   deviceList.CellMouseEnter+=(sender,e)=>{deviceList.Cursor=e.ColumnIndex==5&&e.RowIndex>=0?Cursors.Hand:Cursors.Default;};
-  batteryLog=new UiLabel{ForeColor=mint,AutoEllipsis=true};Place(f,batteryLog,24,368,875,30);
+  batteryLog=new UiLabel{ForeColor=textInk,AutoEllipsis=true};Place(f,batteryLog,24,368,875,30);
   deviceList.CellFormatting+=delegate(object sender,DataGridViewCellFormattingEventArgs e){
    if(e.ColumnIndex==3||e.ColumnIndex==5)e.Value=UiStrings.Get(e.Value as string);
    if(e.ColumnIndex==2&&UiStrings.Active!="en-AU"&&e.Value is string)e.Value=((string)e.Value).Replace("(saved)",UiStrings.Active=="ja-JP"?"(前回)":"(上次)");
@@ -126,7 +126,7 @@ partial class Harekaze {
 
   var lowLabel=new UiLabel{Text="Low battery (%)",ForeColor=muted};
   var gapLabel=new UiLabel{Text="Tray gap (px)",ForeColor=muted};
-  var historyTitle=new UiLabel{Text="Recent readings",ForeColor=muted};
+  var historyTitle=new UiLabel{Text="Recent readings",Font=new Font("Segoe UI Semibold",11),ForeColor=muted};
   f.Controls.AddRange(new Control[]{lowLabel,gapLabel,historyTitle});
   var limit=new NumericUpDown{Minimum=0,Maximum=100,Value=threshold,BackColor=panel,ForeColor=textInk};
   Place(f,limit,0,0,80,34);
@@ -138,6 +138,15 @@ partial class Harekaze {
   hints.SetToolTip(lowLabel,"Set to 0 to disable alerts");
   var clear=new SoftButton();StyleButton(clear,"Clear pins",panel);f.Controls.Add(clear);
   clear.Click+=delegate{pins.Clear();SavePins();RenderDevices(SelectedKey());};
+  f.Paint+=delegate(object sender,PaintEventArgs e){
+   using(var line=new Pen(Tint(bg,textInk,16))){
+    if(sideTools){
+     int x=(deviceList.Right+historyTitle.Left)/2;
+     e.Graphics.DrawLine(line,x,deviceList.Top,x,deviceList.Bottom);
+    }else e.Graphics.DrawLine(line,0,historyTitle.Top-Px(5),f.ClientSize.Width,historyTitle.Top-Px(5));
+   }
+  };
+  f.Resize+=delegate{f.Invalidate();};
   FitPage(f,delegate(int w,int h,bool wide){
    int space=Px(12),button=Px(38),number=Px(34),top=Px(61);
    int rail=wide?Math.Min(Px(420),Math.Max(Px(328),w/4)):0;

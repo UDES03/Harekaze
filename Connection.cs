@@ -110,7 +110,7 @@ partial class Harekaze {
   for(int i=0;i<4;i++){
    titles[i]=new UiLabel{Text=new[]{"Internet ping","Jitter","No reply","Router ping"}[i],ForeColor=muted};
    Place(health,titles[i],i*255,98,229,25);
-   meters[i]=new StatCard{Font=new Font("Segoe UI Semibold",18),BackColor=panel};
+   meters[i]=new StatCard{MetricIndex=i,Font=new Font("Segoe UI Semibold",19),BackColor=panel};
    Place(health,meters[i],i*255,124,241,56);
   }
   var legend=new Surface{AccessibleName="Internet, router, timeout, error"};
@@ -127,12 +127,12 @@ partial class Harekaze {
   Place(health,timeline,0,227,1006,144);timeline.Paint+=delegate(object sender,PaintEventArgs e){
    if(currentWindow!=null&&currentWindow.Remote.Count>0)PaintLatency(e.Graphics,timeline,currentWindow);
    else{
-    e.Graphics.Clear(panel);SakuraSurface(timeline,e.Graphics,timeline.ClientRectangle,170);
+    PaintPlotSurface(e.Graphics,timeline);
     TextRenderer.DrawText(e.Graphics,UiStrings.Get(healthMode==2?"Monitoring is off":"Waiting for the first probe"),Font,timeline.ClientRectangle,muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
    }
   };
   Place(health,linkLine,0,384,1010,28);linkLine.ForeColor=muted;
-  Place(health,summaryLine,0,424,1006,32);summaryLine.Text="Recent checks";
+  summaryLine.Font=new Font("Segoe UI Semibold",12);Place(health,summaryLine,0,424,1006,32);summaryLine.Text="Recent checks";
   checks.ReadOnly=true;checks.AllowUserToAddRows=checks.AllowUserToDeleteRows=checks.RowHeadersVisible=false;
   checks.BackgroundColor=checks.GridColor=bg;checks.BorderStyle=BorderStyle.None;checks.MultiSelect=false;
   checks.EnableHeadersVisualStyles=false;checks.ColumnHeadersHeight=Px(30);checks.RowTemplate.Height=Px(32);

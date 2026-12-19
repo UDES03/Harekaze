@@ -121,7 +121,7 @@ partial class Harekaze {
    "Largest increase   /   "+TitleOf(biggest.Folder)+" grew by "+FormatBytes(biggest.Change.Value)+since;
  }
  void ShowGrowth(Snapshot prior){
-  growth.Text=GrowthText(rows,prior);growth.ForeColor=mint;hints.SetToolTip(growth,growth.Text);
+  growth.Text=GrowthText(rows,prior);growth.ForeColor=muted;hints.SetToolTip(growth,growth.Text);
  }
  static bool Due(DateTime now,DateTime latest){return latest==default(DateTime)||now-latest>=TimeSpan.FromHours(24);}
  void SetupInsights(bool test){

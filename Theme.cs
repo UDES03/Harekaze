@@ -40,7 +40,15 @@ partial class Harekaze {
   }
   protected override void OnPaintBackground(PaintEventArgs e){
    base.OnPaintBackground(e);
-   if(!glass&&!daylight)return;
+   if(FlatStyleActive){
+    if(this is OptionsWindow){
+     using(var rule=new Pen(Tint(bg,textInk,16))){
+      e.Graphics.DrawLine(rule,Px(216),Px(25),Px(216),Px(458));
+      e.Graphics.DrawLine(rule,Px(22),Px(467),ClientSize.Width-Px(22),Px(467));
+     }
+    }
+    return;
+   }
    int w=ClientSize.Width;
    if(this is OptionsWindow){
     var body=new Rectangle(Px(216),Px(20),Px(568),Px(439));
@@ -105,11 +113,20 @@ partial class Harekaze {
   g.Restore(state);
  }
  class StatCard:Label{
+  public int MetricIndex=-1;
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;g.Clear(bg);g.SmoothingMode=SmoothingMode.AntiAlias;
    if(daylight)DayCard(g,new Rectangle(1,1,Width-3,Height-3),SakuraSurface(this,g,ClientRectangle,90));else if(glass)GlassFace(g,new Rectangle(1,1,Width-3,Height-3),mint,true,false);
    else SurfaceFrame(g,ClientRectangle,panel,Px(6));
-   TextRenderer.DrawText(g,UiStrings.Get(Text),Font,new Rectangle(Px(13),0,Width-Px(16),Height),ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding);
+   bool meter=MetricIndex>=0;
+   if(meter){
+    bool pending=Text=="-"||Text=="—"||string.IsNullOrEmpty(Text);
+    Color marker=pending?Tint(panel,textInk,36):MetricIndex==3?amber:MetricIndex==2&&Text!="0%"?Color.Salmon:mint;
+    using(var stripe=new SolidBrush(marker))
+     Card(g,stripe,new Rectangle(Px(11),Height/4,Px(3),Height/2),Px(1));
+   }
+   int inset=Px(meter?24:13);
+   TextRenderer.DrawText(g,UiStrings.Get(Text),Font,new Rectangle(inset,0,Width-inset-Px(3),Height),ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding);
   }
  }
  sealed class TextField:UserControl {

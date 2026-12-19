@@ -126,6 +126,7 @@ partial class Harekaze : Form {
    table.ColumnHeadersHeightSizeMode=DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
    table.ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;
    table.CellBorderStyle=DataGridViewCellBorderStyle.SingleHorizontal;
+   table.DefaultCellStyle.Padding=new Padding(Px(5),0,Px(3),0);
   }
   if(c is DataGridView||c is ComboBox||c is TextBox||(c is Label&&c.BackColor==panel))ClipEdges(c,7);
  }
@@ -156,7 +157,7 @@ partial class Harekaze : Form {
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
   Place(this,scan,985,81,108,34,right);Place(this,folders,883,81,93,34,right);
   Place(this,drives,28,84,620,30,wide);drives.ForeColor=muted;
-  headline.Font=new Font("Segoe UI Semibold",16);Place(this,headline,26,147,505,39);
+  headline.Font=new Font("Segoe UI Semibold",18);Place(this,headline,26,147,505,39);
   foreach(var box in new[]{baseline,filter}){
    box.BackColor=panel;box.ForeColor=textInk;
   }
@@ -181,7 +182,7 @@ partial class Harekaze : Form {
   grid.Columns[0].AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;
   int[] widths={0,80,145,155,140};
   foreach(DataGridViewColumn c in grid.Columns){if(c.Index>0)c.Width=Px(widths[c.Index]);c.SortMode=DataGridViewColumnSortMode.NotSortable;}
-  Place(this,detail,28,638,1064,28,bottom);detail.ForeColor=mint;detail.AutoEllipsis=true;
+  Place(this,detail,28,638,1064,28,bottom);detail.ForeColor=textInk;detail.AutoEllipsis=true;
   Place(this,status,28,674,1064,31,bottom);status.ForeColor=muted;
   grid.CellFormatting+=delegate(object sender,DataGridViewCellFormattingEventArgs e){
    if(e.ColumnIndex==4&&e.Value is string)e.Value=UiStrings.Get((string)e.Value);
@@ -233,12 +234,12 @@ partial class Harekaze : Form {
     var tile=TileColor(index++);
     if(daylight)DayCard(a.Graphics,r,map.Left+r.Left<Px(500),r.Width>Px(130)&&r.Height>Px(56));
     else if(glass)Pane(a.Graphics,r,tile);
-    else using(var brush=new SolidBrush(tile))Card(a.Graphics,brush,r,Px(8));
-    if(e==selected)using(var pen=new Pen(mint,2))using(var edge=Curve(r,Px(8)))a.Graphics.DrawPath(pen,edge);
-    if(r.Width<58||r.Height<23)continue;
+    else using(var brush=new SolidBrush(Tint(PlotSurface,tile,e==selected?92:66)))Card(a.Graphics,brush,r,Px(5));
+    if(e==selected&&r.Width>4&&r.Height>4)using(var pen=new Pen(mint,Px(2)))using(var edge=Curve(Rectangle.Inflate(r,-1,-1),Px(FlatStyleActive?5:8)))a.Graphics.DrawPath(pen,edge);
+    if(r.Width<Px(55)||r.Height<Px(23))continue;
     var flags=TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix;
     TextRenderer.DrawText(a.Graphics,TitleOf(e),r.Height>Px(56)&&r.Width>140?bold:Font,new Rectangle(r.X+6,r.Y+3,r.Width-12-(daylight&&r.Width>Px(130)&&r.Height>Px(56)?Px(27):0),Math.Min(Px(26),r.Height-3)),textInk,flags);
-    if(r.Height>Px(56)&&r.Width>90)TextRenderer.DrawText(a.Graphics,e.Path.Substring(0,2)+"   "+FormatBytes(e.Bytes),Font,new Rectangle(r.X+6,r.Y+Px(31),r.Width-12,Px(24)),Tint(textInk,mint,22),flags);
+    if(r.Height>Px(56)&&r.Width>Px(90))TextRenderer.DrawText(a.Graphics,e.Path.Substring(0,2)+"   "+FormatBytes(e.Bytes),Font,new Rectangle(r.X+6,r.Y+Px(31),r.Width-12,Px(24)),Tint(textInk,mint,22),flags);
    }
   }
  }

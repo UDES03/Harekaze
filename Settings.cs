@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
 using System.Xml.Serialization;
@@ -33,7 +34,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.1 RC29";
+ const string DisplayVersion="1.1 RC30";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -220,6 +221,55 @@ partial class Harekaze {
   }
  }
  static readonly string[] SensorNames={"GPU load","GPU temperature","GPU power","CPU load","RAM used","VRAM used","GPU clock","GPU fan","GPU power limit","VRAM clock"};
+ sealed class SectionButton:InteractiveButton {
+  public int Section;
+  protected override void OnPaint(PaintEventArgs e){
+   var g=e.Graphics;g.Clear(bg);g.SmoothingMode=SmoothingMode.AntiAlias;
+   bool active=BackColor==mint;
+   var r=new Rectangle(1,1,Width-3,Height-3);
+   var ink=active||hover?mint:textInk;
+   if(glass){
+    if(active){GlassFace(g,r,mint,true,true);ink=bg;}
+    else Pane(g,r,panel);
+   }else if(daylight&&active)DayCard(g,r,false,false,Px(7));
+   else if(active)using(var brush=new SolidBrush(Tint(panel,mint,14)))Card(g,brush,r,Px(6));
+   if(active&&!glass)using(var mark=new SolidBrush(mint))Card(g,mark,new Rectangle(Px(4),Height/4,Px(3),Height/2),Px(1));
+   HighlightFace(g,Px(6),active);
+   var icon=new Rectangle(Px(15),(Height-Px(18))/2,Px(18),Px(18));
+   if(Section==2)NavGlyph(g,"Overview",icon,ink);
+   else{
+    var state=g.Save();g.TranslateTransform(icon.Left,icon.Top);g.ScaleTransform(icon.Width/20f,icon.Height/20f);
+    using(var p=new Pen(ink,1.55f){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round}){
+     switch(Section){
+      case 0:
+       for(int j=0;j<3;j++){
+        int y=4+6*j,x=j==1?13:7;
+        g.DrawLine(p,2,y,x-2,y);g.DrawLine(p,x+2,y,18,y);g.DrawEllipse(p,x-2,y-2,4,4);
+       }break;
+      case 1:
+       g.DrawEllipse(p,2,2,16,16);
+       using(var fill=new SolidBrush(ink))g.FillPie(fill,2,2,16,16,90,180);
+       break;
+      case 3:
+       g.DrawRectangle(p,2,3,16,13);g.DrawRectangle(p,9,9,6,4);break;
+      case 4:
+       using(var path=Curve(new Rectangle(1,5,18,10),3))g.DrawPath(p,path);
+       for(int j=0;j<3;j++)g.DrawLine(p,5+j*5,9,5+j*5,11);
+       break;
+      case 5:
+       g.DrawArc(p,3,3,15,15,215,290);
+       g.DrawLines(p,new[]{new Point(2,3),new Point(2,8),new Point(7,8)});
+       g.DrawLines(p,new[]{new Point(10,6),new Point(10,11),new Point(13,13)});break;
+      default:
+       g.DrawEllipse(p,2,2,16,16);g.DrawLine(p,10,9,10,14);g.DrawLine(p,10,6,10,6.4f);break;
+     }
+    }
+    g.Restore(state);
+   }
+   DrawCaption(g,Text,new Rectangle(Px(44),0,Width-Px(50),Height),ink,ContentAlignment.MiddleLeft);
+   if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(r,-3,-3),ink,bg);
+  }
+ }
  class OptionsWindow:DialogFrame {
   Harekaze app;
   int accent;
@@ -314,7 +364,7 @@ partial class Harekaze {
    ClientSize=new Size(Px(806),Px(542));
    Place(this,new UiLabel{Text=UiStrings.Get("Settings"),Font=new Font("Segoe UI Semibold",20)},22,26,182,50);
    for(int j=0;j<pages.Length;j++){
-    int index=j;var b=navigation[j]=new SoftButton();Place(this,b,20,95+54*j,176,43);
+    int index=j;var b=navigation[j]=new SectionButton{Section=j};Place(this,b,20,95+54*j,176,43);
     b.Click+=delegate{Page(index);};
    }
    ControlAdded+=delegate(object sender,ControlEventArgs e){if(building>=0)sections[e.Control]=building;};
@@ -552,6 +602,7 @@ partial class Harekaze {
     foreach(var b in Controls.OfType<Button>().Where(b=>b.Visible&&(b.Text=="Reset style"||b.Text=="Copy version")))
      foreach(int x in new[]{b.Left+Px(8),b.Left+b.Width/2,b.Right-Px(8)})
       if(GetChildAtPoint(new Point(x,b.Top+b.Height/2),GetChildAtPointSkip.Invisible)!=b)throw new Exception("Blocked "+b.Text);
+    if(!app.prefs.Light&&!app.prefs.Aero&&!app.prefs.Black)using(var shot=new Bitmap(Width,Height)){DrawToBitmap(shot,new Rectangle(Point.Empty,shot.Size));shot.Save("test-data/modern-settings-"+page+".png");}
     if(app.prefs.Black&&(page==1||page==6))using(var shot=new Bitmap(Width,Height)){DrawToBitmap(shot,new Rectangle(Point.Empty,shot.Size));shot.Save("test-data/oled-settings-"+page+".png");}
     if(sections.Any(pair=>pair.Key.Visible!=(pair.Value==page)))throw new Exception("Settings navigation");using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(Point.Empty,bmp.Size));if(!app.prefs.Black)bmp.Save("test-data/settings-"+page+".png");}}
    if(app.prefs.Black)return;

@@ -31,13 +31,26 @@ partial class Harekaze {
   }
  }
  void PaintGlassTable(object sender,DataGridViewCellPaintingEventArgs e){
-  if((!glass&&!daylight)||e.ColumnIndex<0)return;
+  if(e.ColumnIndex<0)return;
   var view=(DataGridView)sender;
   var r=e.CellBounds;
   if(r.Width<1||r.Height<1)return;
   bool selected=(e.State&DataGridViewElementStates.Selected)!=0;
   bool batteryCell=view==deviceList&&e.ColumnIndex==2&&e.RowIndex>=0;
-  if(e.RowIndex<0||selected){
+  if(FlatStyleActive){
+   var canvas=e.Graphics;
+   bool heading=e.RowIndex<0;
+   var surface=heading?Tint(panel,textInk,6):selected?e.CellStyle.SelectionBackColor:PlotSurface;
+   using(var fill=new SolidBrush(surface))canvas.FillRectangle(fill,r);
+   using(var rule=new Pen(Tint(surface,textInk,heading?14:7)))canvas.DrawLine(rule,r.Left,r.Bottom-1,r.Right-1,r.Bottom-1);
+   if(heading){
+    var box=Rectangle.Inflate(r,-Px(7),0);
+    TextRenderer.DrawText(canvas,Convert.ToString(e.FormattedValue),interfaceFont,box,muted,
+     TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+    e.Handled=true;return;
+   }
+   if(selected&&e.ColumnIndex==0)using(var mark=new SolidBrush(mint))canvas.FillRectangle(mark,r.Left,r.Top+1,Px(3),r.Height-2);
+  }else if(e.RowIndex<0||selected){
    Color tone=Tint(panel,mint,selected?26:6);
    if(daylight&&e.RowIndex<0&&view is SakuraGrid){
     e.Graphics.FillRectangle(Brushes.White,r);
@@ -72,10 +85,14 @@ partial class Harekaze {
    if(key!=null&&devices.TryGetValue(key,out d)&&d.Level>=0&&r.Width>Px(100)){
     var state=e.Graphics.Save();e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
     var bar=new Rectangle(r.X+Px(50),r.Y+r.Height/2-Px(5),r.Width-Px(62),Px(10));
-    using(var track=new SolidBrush(bg))Card(e.Graphics,track,bar,Px(5));
+    using(var track=new SolidBrush(FlatStyleActive?Tint(panel,textInk,16):bg))Card(e.Graphics,track,bar,Px(5));
     var part=Rectangle.Inflate(bar,-1,-1);
     part.Width=(int)Math.Round(part.Width*Math.Min(100,d.Level)/100d);
-    if(part.Width>0)Shine(e.Graphics,part,threshold>0&&d.Level<=threshold?amber:mint);
+    if(part.Width>0){
+     var color=threshold>0&&d.Level<=threshold?amber:mint;
+     if(glass)Shine(e.Graphics,part,color);
+     else using(var fill=new SolidBrush(color))Card(e.Graphics,fill,part,Px(4));
+    }
     e.Graphics.Restore(state);
    }
   }
@@ -84,6 +101,13 @@ partial class Harekaze {
  void GlassShot(string file){LightShot(file.Replace("-glass",""));
   var previous=prefs;
   try{
+   foreach(bool black in new[]{false,true}){
+    SetPreferences(new Preferences{Black=black});
+    using(var shot=new Bitmap(Width,Height)){
+     DrawToBitmap(shot,new Rectangle(Point.Empty,shot.Size));
+     shot.Save("test-data/"+file.Replace("-glass",black?"-oled":"-modern")+".png");
+    }
+   }
    SetPreferences(new Preferences{Accent=1,Aero=true});
    CheckHeader();
    using(var bmp=new Bitmap(Width,Height)){

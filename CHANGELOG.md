@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.30
+
+- Refine Storage tile selection and clarify table headings and selected rows in Modern and OLED Black.
+- Match Connection charts to Overview, mark the newest readings and distinguish pending readings from missed replies.
+- Show battery bars in all four styles and separate device controls from the readings on both standard and wide layouts.
+- Add labelled vector icons to the Settings sidebar and separate navigation from Save and Cancel.
+
 ## v1.1.0-rc.29
 
 - Rename Modern Metro to Harekaze Modern. Existing style and accent selections carry over.
