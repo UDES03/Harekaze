@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.2.0-beta.5
+
+- Align both overlay previews and smooth the rounded edges. The live overlay and taskbar strip keep their own sizes.
+- Align the Recent readings heading and battery history in Devices.
+- Add Start minimised under Settings > General. Normal launches use the taskbar or tray according to the minimise preference.
+- Keep the Diagnostics menu label short and retain interruption details in the local report.
+
 ## v1.2.0-beta.4
 
 - Remove the native dashboard caption when opening Settings and other modal windows. Align the dock fields and use equal row spacing.

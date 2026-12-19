@@ -113,7 +113,7 @@ partial class Harekaze {
   deviceList.CellClick+=(sender,e)=>{if(e.RowIndex>=0&&e.ColumnIndex==5)TogglePin((string)deviceList.Rows[e.RowIndex].Tag);};
   deviceList.KeyDown+=(sender,e)=>{if(e.KeyCode==Keys.Space&&SelectedKey()!=null){e.SuppressKeyPress=true;TogglePin(SelectedKey());}};
   deviceList.CellMouseEnter+=(sender,e)=>{deviceList.Cursor=e.ColumnIndex==5&&e.RowIndex>=0?Cursors.Hand:Cursors.Default;};
-  batteryLog=new UiLabel{ForeColor=textInk,AutoEllipsis=true};Place(f,batteryLog,24,368,875,30);
+  batteryLog=new UiLabel{ForeColor=textInk,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true};Place(f,batteryLog,24,368,875,30);
   deviceList.CellFormatting+=delegate(object sender,DataGridViewCellFormattingEventArgs e){
    if(e.ColumnIndex==3||e.ColumnIndex==5)e.Value=UiStrings.Get(e.Value as string);
    if(e.ColumnIndex==2&&UiStrings.Active!="en-AU"&&e.Value is string)e.Value=((string)e.Value).Replace("(saved)",UiStrings.Active=="ja-JP"?"(前回)":"(上次)");
@@ -126,7 +126,7 @@ partial class Harekaze {
 
   var lowLabel=new UiLabel{Text="Low battery (%)",ForeColor=muted};
   var gapLabel=new UiLabel{Text="Tray gap (px)",ForeColor=muted};
-  var historyTitle=new UiLabel{Text="Recent readings",Font=new Font("Segoe UI Semibold",11),ForeColor=muted};
+  var historyTitle=new UiLabel{Text="Recent readings",TextAlign=ContentAlignment.MiddleLeft,ForeColor=muted};
   f.Controls.AddRange(new Control[]{lowLabel,gapLabel,historyTitle});
   var limit=new NumericUpDown{Minimum=0,Maximum=100,Value=threshold,BackColor=panel,ForeColor=textInk};
   Place(f,limit,0,0,80,34);

@@ -181,7 +181,7 @@ partial class Harekaze {
    Add("Copy report","复制报告","レポートをコピー");
    Add("Retry copy","重新复制","再度コピー");
    Add("Latest runs first. Reports stay on this PC unless you share them.","最新记录在前。报告仅保存在本机，可手动分享。","新しい順に表示。共有しない限りレポートはこの PC にのみ保存されます。");
-   Add("Diagnostics (unexpected stop)","诊断（意外退出）","診断（予期しない終了）");
+   Add("Start minimised","启动时最小化","最小化して起動");
    Add("Start","开始","開始");
    Add("Back","返回","戻る");
    Add("Reset","重置","リセット");

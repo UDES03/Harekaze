@@ -12,7 +12,7 @@ public class Preferences {
  public int DockFn=9,OverlayFn=10,CornerFn=11,WallFn=11,DragModifier=0;
  public int DockMod,OverlayMod,CornerMod;
  public int CloseAction,Accent,Seconds=2,Opacity=94;
- public bool Light,Aero,Black,Compact,AutoBattery,AutoOverlay,PixelShift;
+ public bool Light,Aero,Black,Compact,AutoBattery,AutoOverlay,PixelShift,StartMinimised;
  public void Validate(){
   if(Language!="zh-CN"&&Language!="ja-JP")Language="en-AU";
   if(StandardFields<1||StandardFields>1023)StandardFields=127;
@@ -34,7 +34,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.2 Beta 4";
+ const string DisplayVersion="1.2 Beta 5";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -58,14 +58,14 @@ partial class Harekaze {
    Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath));
    File.WriteAllText(ConfigPath,"<Preferences><Accent>2</Accent><Aero>true</Aero><AutoBattery>true</AutoBattery></Preferences>");
    var old=ReadPrefs();
-   if(old.Accent!=2||!old.Aero||!old.AutoBattery||old.Seconds!=2||old.Opacity!=94)throw new Exception("Legacy preferences");
+   if(old.StartMinimised||old.Accent!=2||!old.Aero||!old.AutoBattery||old.Seconds!=2||old.Opacity!=94)throw new Exception("Legacy preferences");
    if(old.StandardFields!=127||old.CompactFields!=7||old.DockFn!=9)throw new Exception("Overlay migration");
    old.Language="ja-JP";WritePrefs(old);if(ReadPrefs().Language!="ja-JP")throw new Exception("Japanese preference");
    old.Language="zh-CN";old.PixelShift=true;old.StandardFields=520;old.CompactFields=8;old.DockMod=1;old.DockFn=3;
-   old.CloseAction=1;WritePrefs(old);WritePrefs(new Preferences());
+   old.StartMinimised=true;old.CloseAction=1;WritePrefs(old);WritePrefs(new Preferences());
    File.WriteAllText(ConfigPath,"<damaged");
    var restored=ReadPrefs();
-   if(restored.Language!="zh-CN"||!restored.PixelShift||restored.StandardFields!=520||restored.CompactFields!=8||restored.DockMod!=1||restored.DockFn!=3||restored.CloseAction!=1||restored.Accent!=2)throw new Exception("Preference backup");
+   if(!restored.StartMinimised||restored.Language!="zh-CN"||!restored.PixelShift||restored.StandardFields!=520||restored.CompactFields!=8||restored.DockMod!=1||restored.DockFn!=3||restored.CloseAction!=1||restored.Accent!=2)throw new Exception("Preference backup");
    WritePrefs(restored);
    if(TryPrefs(ConfigPath+".bak")==null||TryPrefs(ConfigPath)==null)throw new Exception("Preference repair");
   }finally{home=dir;}
@@ -284,6 +284,7 @@ partial class Harekaze {
   CheckBox automatic=new UiCheck(),pixelShift=new UiCheck();
   CheckBox compact=new UiCheck(),battery=new UiCheck();
   public CheckBox minimise=new UiCheck(),track=new UiCheck();
+  readonly UiCheck startMinimised=new UiCheck();
   NumericUpDown speed=new NumericUpDown(),alpha=new NumericUpDown();
   Surface preview=new Surface();
   void TextAt(string text,int x,int y,int w,bool title=false){
@@ -370,10 +371,11 @@ partial class Harekaze {
    ControlAdded+=delegate(object sender,ControlEventArgs e){if(building>=0)sections[e.Control]=building;};
    building=0;
    TextAt("Startup and window",246,45,500,true);
-   Toggle(login,"Start in tray at Windows sign-in",246,111,initialLogin=!a.testing&&LoginEnabled());
-   Toggle(minimise,"Minimise to the system tray",246,161,a.toTray.Checked);
-   Field(closingChoice,"When closing",223,new[]{"Ask every time","Minimise to tray","Exit Harekaze"},p.CloseAction);
-   Field(language,"Language",282,new[]{"English","简体中文","日本語"},p.Language=="zh-CN"?1:p.Language=="ja-JP"?2:0);
+   Toggle(login,"Start in tray at Windows sign-in",246,102,initialLogin=!a.testing&&LoginEnabled());
+   Toggle(startMinimised,"Start minimised",246,152,p.StartMinimised);
+   Toggle(minimise,"Minimise to the system tray",246,202,a.toTray.Checked);
+   Field(closingChoice,"When closing",260,new[]{"Ask every time","Minimise to tray","Exit Harekaze"},p.CloseAction);
+   Field(language,"Language",315,new[]{"English","简体中文","日本語"},p.Language=="zh-CN"?1:p.Language=="ja-JP"?2:0);
    building=1;
    TextAt("Appearance",246,40,340,true);
    for(int j=0;j<4;j++){
@@ -470,13 +472,17 @@ partial class Harekaze {
    using(var image=new Bitmap(size.Width,size.Height,System.Drawing.Imaging.PixelFormat.Format24bppRgb))
    using(var attr=new System.Drawing.Imaging.ImageAttributes()){
     using(var layer=Graphics.FromImage(image))paint(layer);
-    float ratio=Math.Min(1f,(preview.Width-Px(24))/(float)size.Width);
-    var dest=new Rectangle(Px(12),y,(int)(size.Width*ratio),(int)(size.Height*ratio));
-    var state=target.Save();
-    using(var shape=Curve(dest,Px(radius)))target.SetClip(shape,System.Drawing.Drawing2D.CombineMode.Intersect);
+    int width=Math.Min(preview.Width-2*Px(12),size.Width);
+    float ratio=width/(float)size.Width;
+    var dest=new Rectangle(Px(12),y,width,Math.Max(1,(int)Math.Round(size.Height*ratio)));
     attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix{Matrix33=opacity});
-    target.DrawImage(image,dest,0,0,size.Width,size.Height,GraphicsUnit.Pixel,attr);
-    target.Restore(state);
+    attr.SetWrapMode(WrapMode.TileFlipXY);
+    using(var shape=Curve(dest,Math.Max(1,(int)Math.Round(Px(radius)*ratio))))
+    using(var texture=new TextureBrush(image,new Rectangle(Point.Empty,size),attr)){
+     texture.TranslateTransform(dest.X,dest.Y);
+     texture.ScaleTransform(ratio,dest.Height/(float)size.Height);
+     target.FillPath(texture,shape);
+    }
    }
   }
   void DrawPreview(object sender,PaintEventArgs e){
@@ -486,10 +492,17 @@ partial class Harekaze {
    var labels=demo?new[]{UiStrings.Get("Mouse"),UiStrings.Get("Keyboard"),UiStrings.Get("Headset")}:app.pins.Select(app.PinName).ToArray();
    var levels=demo?new[]{68,100,42}:app.pins.Select(k=>app.devices.ContainsKey(k)?app.devices[k].Level:-1).ToArray();
    var widths=Strip.MeasureLabels(labels);
+   int pad=Px(12),available=preview.Width-2*pad;
+   if(available<=0)return;
+   int naturalStrip=widths.Sum(),content=Math.Min(available,Math.Max(size.Width,naturalStrip));
+   // Pad shorter previews without changing the live windows or stretching text.
+   size.Width=Math.Max(size.Width,content);
+   int extra=Math.Max(0,content-naturalStrip);
+   for(int i=0;i<widths.Length;i++)widths[i]+=(i+1)*extra/widths.Length-i*extra/widths.Length;
    var stripSize=new Size(widths.Sum(),Px(26));
-   int pad=Px(12),labelY=pad+Math.Min(size.Height,(int)(size.Height*(preview.Width-2*pad)/(float)size.Width))+Px(5),stripY=labelY+Px(23);
-   int width=Math.Min(preview.Width,Math.Max(size.Width,stripSize.Width)+2*pad);
-   var area=new Rectangle(0,0,width-1,stripY+stripSize.Height+pad);
+   int labelY=pad+(int)Math.Round(size.Height*(double)content/size.Width)+Px(5),stripY=labelY+Px(23);
+   int width=content+2*pad;
+   var area=new Rectangle(0,0,width,stripY+(int)Math.Round(stripSize.Height*(double)content/stripSize.Width)+pad);
    var g=e.Graphics;
    var state=g.Save();
    g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -500,10 +513,10 @@ partial class Harekaze {
     using(var light=new SolidBrush(Color.FromArgb(17,Color.White)))
      g.FillPolygon(light,new[]{new Point(0,0),new Point(width*3/4,0),new Point(width/3,area.Height),new Point(0,area.Height)});
    }
-   g.Restore(state);
    PreviewLayer(g,size,pad,9,settings.Opacity/100f,layer=>Hud.PaintReadings(layer,size,style,app.points.LastOrDefault(),app.running,settings.Compact,mask));
    DrawCaption(g,UiStrings.Get(demo?"Battery strip (sample)":"Battery strip"),new Rectangle(pad,labelY,width-pad*2,Px(22)),Color.White,ContentAlignment.MiddleLeft);
    PreviewLayer(g,stripSize,stripY,7,.97f,layer=>Strip.PaintLevels(layer,stripSize,style,labels,levels,widths,app.threshold));
+   g.Restore(state);
   }
   static double Luminance(Color c){
    Func<double,double> linear=n=>n<=.04045?n/12.92:Math.Pow((n+.055)/1.055,2.4);
@@ -514,6 +527,10 @@ partial class Harekaze {
    return (Math.Max(x,y)+.05)/(Math.Min(x,y)+.05);
   }
   public void CheckChoices(){
+   Page(0);
+   bool initial=startMinimised.Checked;startMinimised.Checked=!initial;
+   if(Value().StartMinimised==initial)throw new Exception("Start minimised setting");
+   startMinimised.Checked=initial;
    Page(3);
    var before=Value();
    compact.Checked=false;metrics[9].Checked=true;
@@ -564,7 +581,21 @@ partial class Harekaze {
     }
     sheet.Save("test-data/palettes.png");
    }
-   appearance.SelectedIndex=start;SelectTone(chosen);
+   var savedPins=app.pins.ToArray();int savedMask=standardFields;
+   bool wasCompact=compact.Checked;
+   try{
+    app.pins.Clear();app.pins.AddRange(new[]{"VID_0B05&PID_1ACE/31D20000","VID_0B05&PID_1AFA",Beast});
+    compact.Checked=false;standardFields=61;appearance.SelectedIndex=3;
+    using(var shot=new Bitmap(preview.Width,preview.Height)){
+     preview.DrawToBitmap(shot,preview.ClientRectangle);
+     shot.Save("test-data/pinned-preview.png");
+     int x=Strip.MeasureLabels(app.pins.Select(app.PinName).ToArray()).Sum()+Px(12)-Px(3);
+     if(shot.GetPixel(x,Px(40)).GetBrightness()<.7f||shot.GetPixel(x,Px(109)).GetBrightness()<.7f)throw new Exception("Preview right edge");
+    }
+   }finally{
+    app.pins.Clear();app.pins.AddRange(savedPins);compact.Checked=wasCompact;standardFields=savedMask;
+    appearance.SelectedIndex=start;SelectTone(chosen);
+   }
   }
   public void LocalizedShots(string locale){
    if(Value().Language!=locale)throw new Exception("Language picker");
@@ -641,7 +672,7 @@ partial class Harekaze {
     if(p.Black!=(i==1)||p.Aero!=(i==2)||p.Light!=(i==3)||p.Accent!=app.prefs.Accent)throw new Exception("Appearance selection");
    }
   }
-  public Preferences Value(){return new Preferences{Language=language.SelectedIndex==1?"zh-CN":language.SelectedIndex==2?"ja-JP":"en-AU",DockMod=mods[0].SelectedIndex,OverlayMod=mods[1].SelectedIndex,CornerMod=mods[2].SelectedIndex,DockFn=functions[0].SelectedIndex+1,OverlayFn=functions[1].SelectedIndex+1,CornerFn=functions[2].SelectedIndex+1,WallFn=functions[3].SelectedIndex+1,DragModifier=dragKey.SelectedIndex,StandardFields=standardFields,CompactFields=compactFields,CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,PixelShift=pixelShift.Checked,AutoOverlay=automatic.Checked};}
+  public Preferences Value(){return new Preferences{StartMinimised=startMinimised.Checked,Language=language.SelectedIndex==1?"zh-CN":language.SelectedIndex==2?"ja-JP":"en-AU",DockMod=mods[0].SelectedIndex,OverlayMod=mods[1].SelectedIndex,CornerMod=mods[2].SelectedIndex,DockFn=functions[0].SelectedIndex+1,OverlayFn=functions[1].SelectedIndex+1,CornerFn=functions[2].SelectedIndex+1,WallFn=functions[3].SelectedIndex+1,DragModifier=dragKey.SelectedIndex,StandardFields=standardFields,CompactFields=compactFields,CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,PixelShift=pixelShift.Checked,AutoOverlay=automatic.Checked};}
  }
  void TestLanguages(){
   UiStrings.CheckCatalog();

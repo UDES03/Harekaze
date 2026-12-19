@@ -1,4 +1,4 @@
-﻿# Harekaze 1.2 Beta 4 | 晴風
+﻿# Harekaze 1.2 Beta 5 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
 ## Dashboard window
@@ -75,7 +75,7 @@ Exit earlier copies through the tray before updating. Extract the ZIP and run Ha
 
 Choose Menu > Settings > Appearance. The styles are Harekaze Modern (default), OLED Black, Aero Glass and Sakura Light. Choose an accent and save. Reset appearance restores Harekaze Modern with Cyan.
 
-Start in tray at Windows sign-in is optional. Enable it from your preferred installed or portable copy. Disable it before moving a portable copy. While hidden in the tray, dashboard sensor polling pauses unless the overlay, a recording or an active game session needs it. Battery monitoring runs independently.
+In Settings > General, Start minimised opens a normal launch on the taskbar. Enable Minimise to the system tray as well to start hidden in the tray. Opening Harekaze again restores the dashboard. Start in tray at Windows sign-in is a separate option. Enable it from your preferred installed or portable copy. Disable it before moving a portable copy. While hidden in the tray, dashboard sensor polling pauses unless the overlay, a recording or an active game session needs it. Battery monitoring runs independently.
 
 ## Aero Glass preview
 Select Aero Glass in Appearance to keep your current accent with a glass finish. The preview styles all four main tabs and shared buttons. Battery meters use live readings only. Glass reflections are drawn locally with a cached bitmap, not a live view of the desktop. Aero Glass also styles the gaming overlay and battery strip. Appearance previews your pinned devices or a labelled example when none are pinned. No additional animation timers or software are required.

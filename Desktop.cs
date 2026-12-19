@@ -105,6 +105,25 @@ partial class Harekaze {
  }
  void TestTray(){
   TestTitleBar();
+  var originalStart=prefs.StartMinimised;
+  prefs.StartMinimised=false;toTray.Checked=true;
+  if(StartupMode(false)!=LaunchMode.Dashboard||StartupMode(true)!=LaunchMode.Tray)throw new Exception("Normal startup");
+  prefs.StartMinimised=true;
+  if(StartupMode(false)!=LaunchMode.Tray)throw new Exception("Start in tray");
+  toTray.Checked=false;
+  if(StartupMode(false)!=LaunchMode.Taskbar||StartupMode(true)!=LaunchMode.Tray)throw new Exception("Start on taskbar");
+  prefs.StartMinimised=originalStart;
+  foreach(bool trayMode in new[]{false,true}){
+   using(var probe=new Harekaze(true)){
+    probe.ShowInTaskbar=false;probe.StartPosition=FormStartPosition.Manual;probe.Location=new Point(-29000,-29000);
+    probe.prefs.StartMinimised=true;probe.toTray.Checked=trayMode;
+    probe.ConfigureStartup(false);probe.Show();Application.DoEvents();
+    if(trayMode?(!probe.hiddenInTray||probe.Visible):(!probe.Visible||probe.WindowState!=FormWindowState.Minimized))
+     throw new Exception("Minimised launch "+trayMode);
+    probe.RestoreWindow();
+    if(!probe.Visible||probe.hiddenInTray||probe.WindowState!=FormWindowState.Normal)throw new Exception("Minimised launch restore");
+   }
+  }
   toTray.Checked=true;minimiseKey.PerformClick();
   if(!hiddenInTray||Visible||timer.Enabled)throw new Exception("Tray hide");
   RestoreWindow();if(!Visible||hiddenInTray||!timer.Enabled)throw new Exception("Tray restore");

@@ -76,7 +76,7 @@ partial class Harekaze {
   };
  }
  void DiagnosticMenu(){
-  var button=trayMenu.Items.Add(diagnostics!=null&&diagnostics.Interrupted?"Diagnostics (unexpected stop)":"Diagnostics");
+  var button=trayMenu.Items.Add("Diagnostics");
   button.Click+=delegate{
    RestoreWindow();
    using(var view=new DialogFrame{Text="Harekaze   /   Diagnostics",StartPosition=FormStartPosition.CenterParent,ClientSize=new System.Drawing.Size(Px(760),Px(480)),BackColor=bg,ForeColor=textInk,Font=Font}){

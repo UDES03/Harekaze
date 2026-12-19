@@ -9,6 +9,24 @@ partial class Harekaze {
  static string InstanceName(string suffix){
   using(var identity=WindowsIdentity.GetCurrent())return @"Local\Harekaze_"+identity.User.Value+"_"+suffix;
  }
+ enum LaunchMode{Dashboard,Taskbar,Tray}
+ LaunchMode StartupMode(bool trayArgument){
+  if(trayArgument)return LaunchMode.Tray;
+  if(!prefs.StartMinimised)return LaunchMode.Dashboard;
+  return toTray.Checked?LaunchMode.Tray:LaunchMode.Taskbar;
+ }
+ void ConfigureStartup(bool trayArgument){
+  var mode=StartupMode(trayArgument);
+  if(mode==LaunchMode.Taskbar)WindowState=FormWindowState.Minimized;
+  if(mode==LaunchMode.Tray){
+   Opacity=0;
+   Shown+=delegate{
+    hiddenInTray=true;
+    if(!testing)tray.Visible=true;
+    Hide();TraceRun("Started in tray");Opacity=1;
+   };
+  }
+ }
  static void Launch(){
   bool first;
   using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,InstanceName("activate"),out first)){
@@ -18,10 +36,7 @@ partial class Harekaze {
     MessageBox.Show(UiStrings.Get("Settings restore failed. Check Settings > Backup before trying again.")+"\n"+e.Message,"Harekaze");}
    StartDiagnostics();
    using(var app=new Harekaze()){
-    if(Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0){
-     app.Opacity=0;
-     app.Shown+=delegate{app.hiddenInTray=true;app.tray.Visible=true;app.Hide();TraceRun("Started in tray");app.Opacity=1;};
-    }
+    app.ConfigureStartup(Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0);
     var context=new WindowsFormsSynchronizationContext();
     var waiter=ThreadPool.RegisterWaitForSingleObject(signal,delegate(object state,bool timeout){
      try{context.Post(delegate{
