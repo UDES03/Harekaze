@@ -59,9 +59,17 @@ partial class Harekaze {
  Button watch;
  ToolStripMenuItem sessionMenu=new ToolStripMenuItem("Game sessions");
  static HashSet<string> MatchedGames(IEnumerable<string> names,IEnumerable<string> custom){
-  var map=new Dictionary<string,string>(titles,StringComparer.OrdinalIgnoreCase);
-  foreach(var exe in custom)if(!map.ContainsKey(exe))map[exe]=exe;
-  return new HashSet<string>(names.Where(map.ContainsKey).Select(x=>map[x]),StringComparer.OrdinalIgnoreCase);
+  Dictionary<string,string> extras=null;
+  foreach(var exe in custom){
+   if(extras==null)extras=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+   if(!extras.ContainsKey(exe))extras[exe]=exe;
+  }
+  var matches=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  foreach(string name in names){
+   string title;
+   if(titles.TryGetValue(name,out title)||extras!=null&&extras.TryGetValue(name,out title))matches.Add(title);
+  }
+  return matches;
  }
  static IEnumerable<string> Processes(){
   foreach(var p in Process.GetProcesses())using(p){
@@ -232,6 +240,8 @@ partial class Harekaze {
  void TestSessions(){
   var found=MatchedGames(new[]{"CS2","steam","aces","aces-min-cpu","my.game"},new[]{"my.game"});
   if(found.Count!=3||found.Contains("steam"))throw new Exception("Game matching");
+  var aliases=MatchedGames(new[]{"cs2","MY.GAME","my.game"},new[]{"CS2","my.game","MY.GAME"});
+  if(aliases.Count!=2||!aliases.Contains("Counter-Strike 2")||!aliases.Contains("my.game"))throw new Exception("Game aliases");
   var real=MatchedGames(Processes(),new[]{"Harekaze"});
   if(!real.Contains("Harekaze"))throw new Exception("Process enumeration");
   book.Enabled=true;AdvanceGames(found,0,"Ended");

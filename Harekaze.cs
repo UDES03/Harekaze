@@ -274,12 +274,21 @@ partial class Harekaze : Form {
     (history.Count<2?"    ·    Baseline saved":alerts>0?"    ·    "+alerts+" grew by at least 1 GiB":"")+(rows.Any(e=>e.Skipped>0)?"    ·    "+rows.Count(e=>e.Skipped>0)+" partial":"");
   ShowGrowth(old);SelectRow();
  }
- void LoadHistory(){
-  history.Clear();baseline.Items.Clear();baseline.SelectedIndex=-1;
-  foreach(var path in Directory.GetFiles(home,"*.xml").OrderByDescending(x=>x)){
-   try{using(var f=File.OpenRead(path))history.Add((Snapshot)xml.Deserialize(f));}
+ static IEnumerable<Snapshot> ReadSnapshots(string folder){
+  if(!Directory.Exists(folder))yield break;
+  foreach(var path in Directory.GetFiles(folder,"*.xml").OrderByDescending(x=>x)){
+   Snapshot snapshot;
+   try{using(var f=File.OpenRead(path))snapshot=(Snapshot)xml.Deserialize(f);}
    catch(InvalidOperationException){continue;}catch(IOException){continue;}catch(UnauthorizedAccessException){continue;}
+   if(snapshot!=null&&snapshot.Items!=null&&snapshot.Items.All(e=>e!=null&&!String.IsNullOrEmpty(e.Path)))yield return snapshot;
   }
+ }
+ static DateTime LatestScan(string folder){
+  var saved=ReadSnapshots(folder).FirstOrDefault();
+  return saved==null?DateTime.MinValue:saved.Time;
+ }
+ void LoadHistory(List<Snapshot> snapshots){
+  history=snapshots;baseline.Items.Clear();baseline.SelectedIndex=-1;
   foreach(var s in history.Skip(1))baseline.Items.Add(s.Time.ToString(UiStrings.Active=="en-AU"?"dd MMM yyyy   HH:mm:ss":"yyyy/MM/dd   HH:mm:ss"));
   if(history.Count<2)baseline.Items.Add("First scan");
   baseline.Enabled=history.Count>1;baseline.SelectedIndex=0;
@@ -313,7 +322,12 @@ partial class Harekaze : Form {
     var s=Collect();Save(s);Save(s);Save(s);
     using(var app=new Harekaze(true)){app.ShowInTaskbar=false;app.StartPosition=FormStartPosition.Manual;app.Location=new Point(-30000,-30000);app.Show();
      ScrollSkin.TestControls();app.ApplySpace(Volumes());
-     app.Switch(false,true);app.LoadHistory();
+     File.WriteAllText(Path.Combine(home,"z-incomplete.xml"),"<incomplete>");
+     if(app.history.Count!=0||LatestScan(home)!=s.Time)throw new Exception("Deferred storage history");
+     app.Switch(false,false);
+     var historyWait=System.Diagnostics.Stopwatch.StartNew();
+     while(app.loadingHistory&&historyWait.ElapsedMilliseconds<5000){Application.DoEvents();System.Threading.Thread.Sleep(5);}
+     if(!app.started||app.loadingHistory||app.latestScan!=s.Time)throw new Exception("First Storage visit");
      if(app.history.Count!=3||app.grid.Rows.Count!=s.Items.Count)throw new Exception("History");
      app.baseline.SelectedIndex=1; if(app.baseline.Items.Count!=2)throw new Exception("Compare");
      var e=s.Items.First(x=>x.Skipped==0);var prior=app.history[1];

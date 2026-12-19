@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.2.0-beta.1
+
+- Load saved folder comparisons on the first Storage visit. Daily checks read only the latest valid snapshot when needed.
+- Add completed scans to the open history without rereading every previous snapshot.
+- Reuse the game catalogue and skip redundant Connection refreshes when the running game list stays the same.
+- Keep background session samples out of the Overview chart when the dashboard and overlay are hidden.
+
 ## v1.1.0-rc.30
 
 - Refine Storage tile selection and clarify table headings and selected rows in Modern and OLED Black.

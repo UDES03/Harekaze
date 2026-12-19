@@ -207,7 +207,11 @@ partial class Harekaze {
   health.Visible=true;RenderHealth();
  }
  void HealthGames(HashSet<string> games){
-  detected=string.Join(", ",games.OrderBy(s=>s));if(detected!=""&&autoScan!=null)autoScan.Cancel();SyncHealth();UpdateOverview();
+  if(games.Count>0&&autoScan!=null)autoScan.Cancel();
+  if(games.Count==0&&detected=="")return;
+  string next=string.Join(", ",games.OrderBy(s=>s));
+  if(next==detected)return;
+  detected=next;SyncHealth();UpdateOverview();
  }
  void SyncHealth(){
   if(!readyHealth||healthClosing||IsDisposed)return;

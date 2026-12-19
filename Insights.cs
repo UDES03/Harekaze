@@ -15,7 +15,8 @@ partial class Harekaze {
  readonly Panel overview=new Panel();
  readonly SummaryButton[] summary=new SummaryButton[3];
  System.Threading.CancellationTokenSource autoScan;
- bool readingSpace,scanningDisk;
+ bool readingSpace,scanningDisk,loadingHistory,checkingSchedule;
+ DateTime? latestScan;
  DateTime retryAfter;
  string manualOnly{get{return Path.Combine(home,"manual-storage.flag");}}
  string spaceText="Checking free space";
@@ -137,17 +138,45 @@ partial class Harekaze {
    }catch(Exception){status.Text="Unable to save daily scan preference.";}
   };
   capacityTimer.Tick+=delegate{ReadSpace();};
-  schedule.Tick+=delegate{
-   if(daily.Checked&&!scanningDisk&&DateTime.Now>=retryAfter&&Due(DateTime.Now,history.Count==0?default(DateTime):history[0].Time)&&detected==""&&playing.Count==0)Run(true);
-  };
+  schedule.Tick+=delegate{CheckSchedule();};
   Shown+=delegate{
-   try{if(Directory.Exists(home))LoadHistory();}catch(IOException){}catch(UnauthorizedAccessException){}
    ReadSpace();capacityTimer.Start();schedule.Start();
   };
   Disposed+=delegate{if(autoScan!=null)autoScan.Cancel();capacityTimer.Dispose();schedule.Dispose();};
  }
+ bool CanSchedule(){
+  return !IsDisposed&&!Disposing&&daily.Checked&&!scanningDisk&&!loadingHistory&&DateTime.Now>=retryAfter&&detected==""&&playing.Count==0;
+ }
+ async void CheckSchedule(){
+  if(checkingSchedule||!CanSchedule())return;
+  checkingSchedule=true;
+  try{
+   if(!latestScan.HasValue){
+    var folder=home;
+    var latest=await Task.Run(()=>LatestScan(folder));
+    if(!latestScan.HasValue)latestScan=latest;
+   }
+   if(CanSchedule()&&Due(DateTime.Now,latestScan.Value))Run(true);
+  }catch(IOException){retryAfter=DateTime.Now.AddMinutes(5);}
+   catch(UnauthorizedAccessException){retryAfter=DateTime.Now.AddMinutes(5);}
+  finally{checkingSchedule=false;}
+ }
+ async void OpenStorage(bool scanIfEmpty=true){
+  if(loadingHistory||scanningDisk||IsDisposed)return;
+  loadingHistory=true;scan.Enabled=folders.Enabled=false;
+  try{
+   var folder=home;
+   var snapshots=await Task.Run(()=>ReadSnapshots(folder).ToList());
+   if(IsDisposed||Disposing)return;
+   latestScan=snapshots.Count==0?DateTime.MinValue:snapshots[0].Time;
+   LoadHistory(snapshots);started=true;
+  }catch(IOException ex){if(!IsDisposed)status.Text=ex.Message;return;}
+   catch(UnauthorizedAccessException ex){if(!IsDisposed)status.Text=ex.Message;return;}
+  finally{loadingHistory=false;if(!IsDisposed)scan.Enabled=folders.Enabled=true;}
+  if(history.Count==0){if(grid.Visible&&scanIfEmpty)Run();else started=false;}else ReadSpace();
+ }
  async void Run(bool automatic=false){
-  if(scanningDisk||IsDisposed)return;
+  if(scanningDisk||loadingHistory||IsDisposed)return;
   scanningDisk=true;scan.Enabled=folders.Enabled=false;status.Text="Scanning game libraries and caches…";
   ReadSpace();
   try{
@@ -161,12 +190,18 @@ partial class Harekaze {
    var token=automatic?autoScan.Token:System.Threading.CancellationToken.None;
    var snap=await Task.Run(()=>Collect(token));
    if(IsDisposed)return;token.ThrowIfCancellationRequested();
-   Save(snap);LoadHistory();started=true;
+   Save(snap);latestScan=snap.Time;
+   if(started){
+    history.Insert(0,snap);LoadHistory(history);
+   }
   }catch(OperationCanceledException){if(!IsDisposed)status.Text="Automatic scan paused.";}
   catch(Exception ex){retryAfter=DateTime.Now.AddMinutes(30);if(!IsDisposed)status.Text=ex.Message;}
   finally{
    if(autoScan!=null){autoScan.Dispose();autoScan=null;}
-   scanningDisk=false;if(!IsDisposed)scan.Enabled=folders.Enabled=true;
+   scanningDisk=false;if(!IsDisposed){
+    scan.Enabled=folders.Enabled=true;
+    if(!started&&grid.Visible)OpenStorage(false);
+   }
   }
  }
  void TestInsights(){

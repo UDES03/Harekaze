@@ -1,5 +1,8 @@
-﻿# Harekaze 1.1 RC30 | 晴風
+﻿# Harekaze 1.2 Beta 1 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
+
+## Storage startup
+Overview leaves saved folder comparisons on disk. The first visit to Storage reads them in the background. The daily scheduler checks the newest readable snapshot when needed. Older comparisons remain available, and the first Storage visit can take longer with a large history.
 
 ## Sensor Wall
 Select Sensor Wall on Overview or press F11 to open it in the dashboard window. Drag the header to move the window or its edges to resize. The four arrows button or F11 toggles borderless fullscreen. Right-click Sensor Wall to go straight to fullscreen on a chosen display. The return arrow goes directly to Overview. Esc steps out of fullscreen first. The wall temporarily resumes paused readings. The dashboard keeps its previous position.

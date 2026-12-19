@@ -134,7 +134,7 @@ partial class Harekaze {
   StyleButton(live,"Overview",show?mint:panel);StyleButton(storage,"Storage",show?panel:mint);
   hardwareActive=show;
   if(!test && !hud.Visible)Sampling(show);
-  if(!show&&!test&&!started){started=true;if(history.Count==0)Run();else ReadSpace();}
+  if(!show&&!test&&!started)OpenStorage();
  }
  bool NeedsSensors(){
   return playing.Count>0||(running&&(wall!=null&&wall.Expanded||hud.Visible||(!hiddenInTray&&Visible&&WindowState!=FormWindowState.Minimized)));
@@ -156,11 +156,12 @@ partial class Harekaze {
   busy=true;int id=generation;
   try{
    var target=wall;
-   bool sessionOnly=!running&&target==null&&playing.Count>0;
+   bool overviewVisible=monitor.Visible&&WindowState!=FormWindowState.Minimized&&!hiddenInTray;
+   bool sessionOnly=target==null&&playing.Count>0&&(!running||!overviewVisible&&!hud.Visible);
    const int sessionFields=7,overviewFields=511;
    int fields=playing.Count>0?sessionFields:0;
    if(running&&hud.Visible)fields|=hud.Fields;
-   if(running&&monitor.Visible&&WindowState!=FormWindowState.Minimized&&!hiddenInTray)fields|=overviewFields;
+   if(running&&overviewVisible)fields|=overviewFields;
    var r=await Task.Run(()=>{
     var sample=Sensors.Read(target!=null,fields);
     if(target!=null)target.sampler.Sample(sample.Extra);
