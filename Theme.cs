@@ -417,6 +417,22 @@ partial class Harekaze {
  static void ThemeMenu(ContextMenuStrip menu){
   menu.Renderer=new PopupRenderer();menu.Font=new Font("Segoe UI",10);menu.ShowImageMargin=false;menu.ShowCheckMargin=true;
   menu.Padding=new Padding(Px(5),Px(6),Px(5),Px(6));ClipEdges(menu,10);
+  // WinForms measures menu rows from their labels even when MinimumSize widens the popup.
+  bool fitting=false;
+  menu.LayoutCompleted+=delegate{
+   if(fitting||menu.IsDisposed||menu.Disposing||menu.ClientSize.Width<2)return;
+   fitting=true;
+   try{
+    foreach(ToolStripItem item in menu.Items){
+     if(!item.Available||!(item is ToolStripMenuItem)||item.Height<1||item.Padding.Top!=Px(7))continue;
+     int width=menu.ClientSize.Width-item.Bounds.Left;
+     if(width<=0||item.Width==width)continue;
+     int height=item.Height;
+     item.AutoSize=false;
+     item.Size=new Size(width,height);
+    }
+   }finally{fitting=false;}
+  };
   menu.Opening+=delegate{menu.BackColor=panel;};
   menu.ForeColor=textInk;menu.BackColor=panel;
   menu.ItemAdded+=(s,e)=>{e.Item.ForeColor=textInk;e.Item.Padding=new Padding(Px(5),Px(7),Px(9),Px(7));};

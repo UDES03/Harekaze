@@ -1,5 +1,9 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.28
+
+- Match dropdown rows to the popup width across all four themes. Hover highlights have equal side margins and the whole row responds to clicks.
+
 ## v1.1.0-rc.27
 
 - Use themed dropdowns for Activity filters and Game Sessions history.

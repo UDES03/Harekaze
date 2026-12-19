@@ -139,6 +139,25 @@ partial class Harekaze {
    }
   }
  }
+ static void CheckPopup(ContextMenuStrip popup,string name){
+  popup.PerformLayout();
+  var row=popup.Items.OfType<ToolStripMenuItem>().First(i=>i.Available&&i.Enabled);
+  row.Select();
+  int y=row.Bounds.Top+row.Height/2;
+  foreach(var item in popup.Items.OfType<ToolStripMenuItem>().Where(i=>i.Available&&i.Enabled)){
+   int mid=item.Bounds.Top+item.Height/2;
+   if(item.Bounds.Left!=0||item.Bounds.Right!=popup.ClientSize.Width||
+      popup.GetItemAt(2,mid)!=item||popup.GetItemAt(popup.ClientSize.Width-3,mid)!=item)
+    throw new Exception("Popup hit area "+name+" "+item.Bounds+" "+popup.ClientSize);
+  }
+  using(var bmp=new Bitmap(popup.Width,popup.Height)){
+   popup.DrawToBitmap(bmp,popup.ClientRectangle);
+   int highlight=Tint(panel,mint,18).ToArgb();
+   if(bmp.GetPixel(Px(5),y).ToArgb()!=highlight||bmp.GetPixel(bmp.Width-Px(5),y).ToArgb()!=highlight)
+    throw new Exception("Popup highlight "+name);
+   bmp.Save("test-data/"+name+".png");
+  }
+ }
  void TestNavigation(){
   Switch(false,true);CheckHeader();
   if(grid.Rows.Count>grid.DisplayedRowCount(false))ScrollSkin.Check(grid);
@@ -154,7 +173,28 @@ partial class Harekaze {
     else popup.Items.Add(new ToolStripMenuItem(item.Text){Checked=item==toTray});
    }
    popup.CreateControl();popup.PerformLayout();popup.Size=popup.GetPreferredSize(Size.Empty);
-   using(var bmp=new Bitmap(popup.Width,popup.Height)){popup.DrawToBitmap(bmp,popup.ClientRectangle);bmp.Save("test-data/menu.png");}
+   CheckPopup(popup,"menu");
+  }
+  foreach(var style in new[]{new Preferences(),new Preferences{Black=true},new Preferences{Aero=true},new Preferences{Light=true}}){
+   SetPreferences(style);
+   using(var popup=new ContextMenuStrip()){
+    ThemeMenu(popup);popup.MinimumSize=new Size(Px(248),0);
+    foreach(var label in new[]{"All games","Delta Force","Genshin Impact"})popup.Items.Add(new ToolStripMenuItem(label){Checked=label=="All games"});
+    popup.CreateControl();popup.PerformLayout();popup.Size=popup.GetPreferredSize(Size.Empty);
+    CheckPopup(popup,"picker-"+(glass?"aero":daylight?"sakura":style.Black?"black":"metro"));
+    popup.MinimumSize=new Size(Px(360),0);popup.Size=popup.GetPreferredSize(Size.Empty);
+    CheckPopup(popup,"picker-wide");
+    if(glass){
+     popup.Items.Clear();popup.MinimumSize=new Size(Px(112),0);
+     foreach(string drive in new[]{"All drives","C:","D:"})popup.Items.Add(drive);
+     popup.PerformLayout();popup.Size=popup.GetPreferredSize(Size.Empty);
+     CheckPopup(popup,"picker-drives");
+     popup.Items.Clear();popup.MinimumSize=new Size(Px(279),0);
+     for(int i=0;i<17;i++)popup.Items.Add("17 Dec 2026,  16:"+i.ToString("00")+":00");
+     popup.PerformLayout();popup.Size=popup.GetPreferredSize(Size.Empty);
+     CheckPopup(popup,"picker-history");
+    }
+   }
   }
   SetPreferences(new Preferences());
  }
