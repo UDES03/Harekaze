@@ -34,7 +34,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.2 Beta 6";
+ const string DisplayVersion="1.2 Beta 7";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -90,8 +90,9 @@ partial class Harekaze {
  struct OverlayStyle {
   public Color Base,Panel,Accent,Ink,Warning;
   public bool Glass,Light;
-  public OverlayStyle(Preferences p){
-   Glass=p.Aero;Light=p.Light;
+  readonly bool Preview;
+  public OverlayStyle(Preferences p,bool preview=false){
+   Preview=preview;Glass=p.Aero;Light=p.Light;
    Ink=Light?Color.FromArgb(24,41,64):Color.White;
    Warning=Light?Color.FromArgb(190,36,105):Color.FromArgb(255,184,103);
    Base=Light?dayBase:Glass?glassBases[p.Accent]:p.Black?Color.Black:Color.FromArgb(15,19,25);
@@ -101,7 +102,7 @@ partial class Harekaze {
   public void Background(Graphics g,Size size,int radius){
    g.Clear(Base);
    if(Light)DayCard(g,new Rectangle(0,0,size.Width,size.Height),false,size.Height>=Px(50),Px(radius),true);
-   else if(Glass)PaintPane(g,new Rectangle(1,1,size.Width-3,size.Height-3),Panel,true,Px(radius),Base,Accent);
+   else if(Glass)PaintPane(g,Preview?new Rectangle(Point.Empty,size):new Rectangle(1,1,size.Width-3,size.Height-3),Panel,true,Px(radius),Base,Accent,Preview);
   }
  }
  static OverlayStyle appliedStyle=new OverlayStyle(new Preferences());
@@ -468,7 +469,7 @@ partial class Harekaze {
    AcceptButton=save;CancelButton=cancel;SelectTone(p.Accent);Page(0);
    if(a.testing){StartPosition=FormStartPosition.Manual;Location=new Point(-26000,-26000);ShowInTaskbar=false;}
   }
-  void PreviewLayer(Graphics target,Size size,int y,int radius,float opacity,Action<Graphics> paint){
+  void PreviewLayer(Graphics target,OverlayStyle style,Size size,int y,int radius,float opacity,Action<Graphics> paint){
    using(var image=new Bitmap(size.Width,size.Height,System.Drawing.Imaging.PixelFormat.Format24bppRgb))
    using(var attr=new System.Drawing.Imaging.ImageAttributes()){
     using(var layer=Graphics.FromImage(image))paint(layer);
@@ -483,10 +484,20 @@ partial class Harekaze {
      texture.ScaleTransform(ratio,dest.Height/(float)size.Height);
      target.FillPath(texture,shape);
     }
+    // Draw one glass rim after scaling, inset half a pixel on every side.
+    if(style.Glass){
+     var saved=target.Save();
+     target.TranslateTransform(.5f,.5f);
+     var bounds=new Rectangle(dest.Left,dest.Top,dest.Width-1,dest.Height-1);
+     using(var edge=Curve(bounds,Math.Max(1,(int)Math.Round(Px(radius)*ratio))))
+     using(var glow=Vertical(bounds,new[]{0f,.6f,1f},Color.FromArgb((int)(160*opacity),Color.White),Color.FromArgb((int)(65*opacity),style.Accent),Color.FromArgb((int)(126*opacity),style.Accent)))
+     using(var rim=new Pen(glow,1))target.DrawPath(rim,edge);
+     target.Restore(saved);
+    }
    }
   }
   void DrawPreview(object sender,PaintEventArgs e){
-   var settings=Value();var style=new OverlayStyle(settings);
+   var settings=Value();var style=new OverlayStyle(settings,true);
    int mask=settings.Compact?settings.CompactFields:settings.StandardFields;var size=Hud.Measure(mask,settings.Compact);
    bool demo=app.pins.Count==0;
    var labels=demo?new[]{UiStrings.Get("Mouse"),UiStrings.Get("Keyboard"),UiStrings.Get("Headset")}:app.pins.Select(app.PinName).ToArray();
@@ -506,16 +517,16 @@ partial class Harekaze {
    var g=e.Graphics;
    var state=g.Save();
    g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+   g.PixelOffsetMode=PixelOffsetMode.Half;
    using(var clip=Curve(area,Px(12)))
    using(var wash=new System.Drawing.Drawing2D.LinearGradientBrush(area,Color.FromArgb(85,112,139),Color.FromArgb(64,65,99),24f)){
+    wash.InterpolationColors=new ColorBlend{Positions=new[]{0f,.51f,.515f,1f},
+     Colors=new[]{Color.FromArgb(96,121,147),Color.FromArgb(87,99,129),Color.FromArgb(75,87,119),Color.FromArgb(64,65,99)}};
     g.FillPath(wash,clip);
-    g.SetClip(clip,System.Drawing.Drawing2D.CombineMode.Intersect);
-    using(var light=new SolidBrush(Color.FromArgb(17,Color.White)))
-     g.FillPolygon(light,new[]{new Point(0,0),new Point(width*3/4,0),new Point(width/3,area.Height),new Point(0,area.Height)});
    }
-   PreviewLayer(g,size,pad,9,settings.Opacity/100f,layer=>Hud.PaintReadings(layer,size,style,app.points.LastOrDefault(),app.running,settings.Compact,mask));
+   PreviewLayer(g,style,size,pad,9,settings.Opacity/100f,layer=>Hud.PaintReadings(layer,size,style,app.points.LastOrDefault(),app.running,settings.Compact,mask));
    DrawCaption(g,UiStrings.Get(demo?"Battery strip (sample)":"Battery strip"),new Rectangle(pad,labelY,width-pad*2,Px(22)),Color.White,ContentAlignment.MiddleLeft);
-   PreviewLayer(g,stripSize,stripY,7,.97f,layer=>Strip.PaintLevels(layer,stripSize,style,labels,levels,widths,app.threshold));
+   PreviewLayer(g,style,stripSize,stripY,7,.97f,layer=>Strip.PaintLevels(layer,stripSize,style,labels,levels,widths,app.threshold));
    g.Restore(state);
   }
   static double Luminance(Color c){
@@ -591,6 +602,17 @@ partial class Harekaze {
      shot.Save("test-data/pinned-preview.png");
      int x=Strip.MeasureLabels(app.pins.Select(app.PinName).ToArray()).Sum()+Px(12)-Px(3);
      if(shot.GetPixel(x,Px(40)).GetBrightness()<.7f||shot.GetPixel(x,Px(109)).GetBrightness()<.7f)throw new Exception("Preview right edge");
+    }
+    appearance.SelectedIndex=2;SelectTone(0);
+    using(var shot=new Bitmap(preview.Width,preview.Height)){
+     preview.DrawToBitmap(shot,preview.ClientRectangle);
+     shot.Save("test-data/pinned-aero.png");
+     int left=Px(12),right=left+Math.Max(Hud.Measure(61,false).Width,Strip.MeasureLabels(app.pins.Select(app.PinName).ToArray()).Sum())-1;
+     foreach(int y in new[]{Px(40),Px(109)}){
+      int l=shot.GetPixel(left,y).B,r=shot.GetPixel(right,y).B;
+      if(Math.Abs(l-r)>28||l-shot.GetPixel(left+2,y).B<20||r-shot.GetPixel(right-2,y).B<20)
+       throw new Exception("Uneven Aero preview rim "+l+"/"+r);
+     }
     }
    }finally{
     app.pins.Clear();app.pins.AddRange(savedPins);compact.Checked=wasCompact;standardFields=savedMask;

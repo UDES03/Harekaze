@@ -1,4 +1,4 @@
-﻿# Harekaze 1.2 Beta 6 | 晴風
+﻿# Harekaze 1.2 Beta 7 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
 ## Dashboard window

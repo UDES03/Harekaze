@@ -7,11 +7,11 @@ partial class Harekaze {
  static void Pane(Graphics g,Rectangle rect,Color tone,bool chart=false,int radius=0){
   PaintPane(g,rect,tone,chart,radius,bg,mint);
  }
- static void PaintPane(Graphics g,Rectangle rect,Color tone,bool chart,int radius,Color bg,Color mint){
+ static void PaintPane(Graphics g,Rectangle rect,Color tone,bool chart,int radius,Color bg,Color mint,bool fillOnly=false){
   if(rect.Width<6||rect.Height<6)return;
   var state=g.Save();
   g.SmoothingMode=SmoothingMode.AntiAlias;
-  using(var shape=Curve(rect,radius>0?radius:Px(8))){
+  using(var shape=Curve(rect,fillOnly?0:radius>0?radius:Px(8))){
    var baseColor=Tint(bg,tone,chart?43:70);
    using(var fill=Vertical(rect,new[]{0f,.22f,.75f,1f},Tint(baseColor,Color.White,chart?9:15),baseColor,Tint(baseColor,bg,45),Tint(baseColor,mint,12)))
     g.FillPath(fill,shape);
@@ -26,6 +26,7 @@ partial class Harekaze {
    using(var light=new SolidBrush(Color.FromArgb(chart?8:15,Color.White)))
     g.FillPolygon(light,new[]{new PointF(x+.77f*w,y),new PointF(x+.92f*w,y),new PointF(x+.76f*w,y+h),new PointF(x+.68f*w,y+h)});
    g.Restore(state);
+   if(fillOnly)return;
    using(var glow=Vertical(rect,new[]{0f,.6f,1f},Color.FromArgb(160,Color.White),Color.FromArgb(65,mint),Color.FromArgb(126,mint)))
    using(var border=new Pen(glow,1))g.DrawPath(border,shape);
   }

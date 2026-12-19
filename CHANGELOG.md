@@ -1,5 +1,9 @@
 ﻿# Harekaze release notes
 
+## v1.2.0-beta.7
+
+- Draw the Aero preview border once at the final size. Smooth the outer preview background and check both edges of the overlay and battery strip.
+
 ## v1.2.0-beta.6
 
 - Match row highlights across Storage, Connection and Devices. Use glass gradients in Aero, translucent selection in Sakura and matching accent fills in Modern and OLED.
