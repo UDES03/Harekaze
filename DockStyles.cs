@@ -89,7 +89,7 @@ partial class Harekaze {
    tick.Enabled=mode!=1&&!app.testing;
    lastPoint=Cursor.Position;hover=down=-1;
    if(mode==2)Present(true);
-   else if(mode==1||preview)Reveal();
+   else if(mode==1||preview){Reveal();if(mode==0)hideAt=clock.ElapsedMilliseconds+3200;}
    else Dismiss();
   }
   static bool NearCircle(Rectangle r,Point p){
@@ -125,12 +125,19 @@ partial class Harekaze {
    }
    return NearCircle(Bounds,p);
   }
+  void CheckExit(Point p,long now,Rectangle work){
+   if(mode==1)return;
+   if(mode==0&&InFootprint(work,p)){hideAt=0;return;}
+   if(now<hideAt)return;
+   if(mode==0)Dismiss();
+   else if(!NearCircle(Target(work,true),p)){happyUntil=now+1100;Present(true);}
+  }
   void CheckEdge(){
    if(moving||busy||menu.Visible||InGame||!EnabledDock||Suspended||Capture)return;
    var p=Cursor.Position;long now=clock.ElapsedMilliseconds;
    if(Visible&&!circle){
-    if(Rectangle.Inflate(Bounds,Px(12),Px(24)).Contains(p))hideAt=now+650;
-    else if(now>hideAt){if(mode==2){happyUntil=now+1100;Present(true);}else Dismiss();}
+    if(Bounds.Contains(p)){hideAt=0;return;}
+    CheckExit(p,now,Screen.FromRectangle(Bounds).WorkingArea);
     return;
    }
    if(Visible&&circle&&Chibi&&Animated&&now>=nextMood){
@@ -147,7 +154,7 @@ partial class Harekaze {
      RenderLayer();
     }
    }else if(mode==0&&InFootprint(Screen.FromPoint(custom?centre:p).WorkingArea,p)){
-    Reveal();hideAt=now+650;
+    Reveal();
    }
   }
   static Point Limit(Point p,Rectangle r,int w,int h){
@@ -165,9 +172,9 @@ partial class Harekaze {
   public void Reveal(){Present(false);}
   void Present(bool small){
    if(!EnabledDock||Suspended||InGame||busy||app.IsDisposed)return;
-   waitingForExit=false;tick.Interval=small?40:150;circle=small;lastPoint=Cursor.Position;hover=down=-1;tip.RemoveAll();
+   waitingForExit=false;tick.Interval=40;circle=small;lastPoint=Cursor.Position;hover=down=-1;tip.RemoveAll();
    LayoutBar(app.testing?new Rectangle(-30000,-30000,1920,1040):Screen.FromPoint(custom||mode!=0?centre:Cursor.Position).WorkingArea);
-   hideAt=clock.ElapsedMilliseconds+(mode==2?700:3200);
+   hideAt=0;
    RenderLayer();
    if(!Visible)Show();
   }
@@ -196,7 +203,7 @@ partial class Harekaze {
    centre=new Point(Left+Width/2,Top+Height/2);
    LayoutBar(work);
    waitingForExit=circle;
-   lastPoint=p;hideAt=clock.ElapsedMilliseconds+650;
+   lastPoint=p;hideAt=0;
    RenderLayer();Save();
   }
   void EndDrag(){
@@ -459,10 +466,18 @@ partial class Harekaze {
    EnabledDock=true;ResumeMode(false);
    if(!Visible||!circle||Width!=Height)throw new Exception("Dock companion startup");
    Reveal();
-   if(!Visible||circle||Width<=Height)throw new Exception("Dock expansion");
-   Present(true);
-   if(!Visible||!circle||Width!=Height)throw new Exception("Dock collapse");
+   if(!Visible||circle||Width<=Height||tick.Interval!=40||hideAt!=0)throw new Exception("Dock expansion");
    var area=new Rectangle(-30000,-30000,1920,1040);
+   var outside=new Point(area.Left-100,area.Top-100);
+   CheckExit(outside,0,area);
+   if(!Visible||!circle||Width!=Height)throw new Exception("Dock collapse");
+   var savedPlacement=PositionLine();
+   mode=0;custom=false;side=0;bottom=false;Reveal();
+   CheckExit(new Point(Left+10,area.Top),0,area);
+   if(!Visible||tick.Interval!=40)throw new Exception("Edge gap");
+   CheckExit(outside,0,area);
+   if(Visible)throw new Exception("Edge exit");
+   ReadPosition(savedPlacement);Present(true);
    var mid=new Point(area.Left+960,area.Top+520);
    foreach(int edge in new[]{-1,1}){
     Reveal();MoveDrag(mid,area);

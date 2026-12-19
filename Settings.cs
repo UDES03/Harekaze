@@ -33,7 +33,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.1 RC26";
+ const string DisplayVersion="1.1 RC27";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){

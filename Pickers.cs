@@ -46,6 +46,7 @@ partial class Harekaze {
  class Picker:UserControl{
   readonly TextBox field=new TextBox();
   readonly ContextMenuStrip pop=new ContextMenuStrip();
+  public bool DroppedDown{get{return pop.Visible;}}
   public readonly List<string> Items=new List<string>();
   public event EventHandler SelectedIndexChanged;
   int indexValue=-1;

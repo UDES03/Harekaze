@@ -43,7 +43,7 @@ partial class Harekaze {
  }
  class StatsView:DialogFrame {
   readonly Harekaze owner;
-  readonly ComboBox games=new ComboBox(),range=new ComboBox(),metric=new ComboBox();
+  readonly Picker games=new Picker(),range=new Picker(),metric=new Picker();
   readonly NumericUpDown rate=new NumericUpDown();
   readonly StatCard[] totals=new StatCard[4];
   readonly Surface chart=new Surface();
@@ -60,8 +60,8 @@ partial class Harekaze {
   void Caption(string text,int x,int y,int w){
    Place(this,new UiLabel{Text=text,ForeColor=owner.muted},x,y,w,24);
   }
-  void Choice(ComboBox box,int x,int y,int width,params string[] labels){
-   box.DropDownStyle=ComboBoxStyle.DropDownList;box.BackColor=panel;box.ForeColor=textInk;box.FlatStyle=FlatStyle.Flat;
+  void Choice(Picker box,int x,int y,int width,params string[] labels){
+   box.AccessibleName=UiStrings.Get(box==games?"All games":box==metric?"Daily trends":"Playtime");
    box.Items.AddRange(labels);box.SelectedIndex=0;Place(this,box,x,y,width,32);
    box.SelectedIndexChanged+=delegate{Render();};
   }

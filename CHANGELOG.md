@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.27
+
+- Use themed dropdowns for Activity filters and Game Sessions history.
+- Give horizontal and vertical Aero docks a glass gradient and glossy selection.
+- Check hover entry and exit every 40 ms with no extra dismissal delay. Keep the edge gap active.
+
 ## v1.1.0-rc.26
 
 - Buffer dashboard painting and discard stale pixels on frame changes and resize.

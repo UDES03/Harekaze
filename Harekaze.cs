@@ -291,9 +291,15 @@ partial class Harekaze : Form {
   foreach(var button in Controls.OfType<Button>().Where(b=>b.Visible&&b.Top<Px(70))){
    if(!button.Enabled)throw new Exception("Disabled header button "+button.Text);
    for(int x=button.Left;x<button.Right;x++)
-    for(int y=button.Top;y<button.Bottom;y++)
-     if(GetChildAtPoint(new Point(x,y),GetChildAtPointSkip.Invisible)!=button)
-      throw new Exception("Hit "+GetChildAtPoint(new Point(x,y),GetChildAtPointSkip.Invisible)+" blocked control: "+button.Text+" at "+x+","+y+" client "+ClientSize+" "+String.Join(" ",Controls.Cast<Control>().Where(k=>k.Visible&&k.Bounds.Contains(x,y)).Select(k=>k.Text+" "+k.Bounds)));
+    for(int y=button.Top;y<button.Bottom;y++){
+     var point=new Point(x,y);
+     var hit=GetChildAtPoint(point,GetChildAtPointSkip.Invisible);
+     // A native hit query can return no child during the offscreen frame transition.
+     // Recheck only missing hits. A different control always fails immediately.
+     if(hit==null){Update();hit=GetChildAtPoint(point,GetChildAtPointSkip.Invisible);}
+     if(hit!=button)
+      throw new Exception("Hit "+hit+" blocked control: "+button.Text+" at "+x+","+y+" client "+ClientSize+" "+String.Join(" ",Controls.Cast<Control>().Where(k=>k.Visible&&k.Bounds.Contains(x,y)).Select(k=>k.Text+" "+k.Bounds)));
+    }
   }
  }
  [STAThread] static void Main(string[] args){

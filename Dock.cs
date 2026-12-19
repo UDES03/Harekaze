@@ -60,8 +60,8 @@ partial class Harekaze {
     }else entries.AddRange(defaults);
    }catch(Exception){entries.AddRange(defaults);TraceRun("Could not read dock configuration");}
    tick.Tick+=delegate{CheckEdge();};
-   menu.Closed+=delegate{hideAt=clock.ElapsedMilliseconds+1200;};
-   DragEnter+=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop)){e.Effect=DragDropEffects.Copy;hideAt=clock.ElapsedMilliseconds+4000;}};
+   menu.Closed+=delegate{hideAt=0;};
+   DragEnter+=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop)){e.Effect=DragDropEffects.Copy;hideAt=0;}};
    DragDrop+=(s,e)=>{var paths=e.Data.GetData(DataFormats.FileDrop) as string[];if(paths!=null)AddItems(paths);};
   }
   protected override bool ShowWithoutActivation{get{return true;}}
@@ -252,9 +252,28 @@ partial class Harekaze {
     }
    }
   }
+  void DockGlass(Graphics g){
+   var state=g.Save();
+   if(side!=0){g.TranslateTransform(Width,0);g.RotateTransform(90);}
+   int w=side==0?Width:Height,h=side==0?Height:Width;
+   var r=new Rectangle(0,0,w,h);
+   var tone=Tint(panel,mint,15);
+   using(var fill=Vertical(r,new[]{0f,.43f,.46f,.82f,1f},
+    Tint(tone,Color.White,28),Tint(tone,Color.White,9),Tint(tone,bg,46),Tint(tone,bg,65),Tint(tone,mint,25)))
+    g.FillRectangle(fill,r);
+   using(var shine=new SolidBrush(Color.FromArgb(18,Color.White)))
+    g.FillPolygon(shine,new[]{new Point(w*3/4,0),new Point(w*3/4+h/2,0),new Point(w*3/4-h/3,h),new Point(w*3/4-h,h)});
+   using(var edge=Curve(new Rectangle(2,2,w-5,h-5),Px(15)))
+   using(var light=new Pen(Color.FromArgb(100,Color.White)))g.DrawPath(light,edge);
+   g.Restore(state);
+  }
+  void DockSelection(Graphics g,Rectangle box){
+   if(glass)GlassFace(g,box,mint,false,false);
+   else using(var fill=new SolidBrush(Tint(panel,mint,daylight?11:16)))Card(g,fill,box,Px(11));
+  }
   void DrawSide(Graphics g){
    var area=ClientRectangle;
-   if(glass)Pane(g,area,panel,true,Px(16));
+   if(glass)DockGlass(g);
    if(daylight)using(var wash=new LinearGradientBrush(area,Color.FromArgb(255,242,247),Color.FromArgb(230,247,255),90f))g.FillRectangle(wash,area);
    using(var grip=new Pen(Tint(panel,daylight?mint:textInk,40),Px(3)){StartCap=LineCap.Round,EndCap=LineCap.Round})
     g.DrawLine(grip,Width/2-Px(16),Px(9),Width/2+Px(16),Px(9));
@@ -265,7 +284,7 @@ partial class Harekaze {
      string item=i==entries.Count?"@Add":entries[i];
      int y=Px(18)+i*slot;
      bool active=i==hover||item=="@Overlay"&&app.hud.Visible;
-     if(active)using(var fill=new SolidBrush(Tint(panel,mint,daylight?11:16)))Card(g,fill,new Rectangle(Px(6),y+1,Width-Px(12),slot-2),Px(11));
+     if(active)DockSelection(g,new Rectangle(Px(6),y+1,Width-Px(12),slot-2));
      if(i==hover)Highlight(g,new Rectangle(Px(6),y+1,Width-Px(12),slot-2),Px(11));bool compact=slot<Px(48);
      int size=Math.Min(Px(28),compact?slot-Px(6):slot-Px(29));
      Glyph(g,item,new Rectangle((Width-size)/2,y+(slot-size-(compact?0:Px(20)))/2,size,size));
@@ -280,7 +299,7 @@ partial class Harekaze {
    if(side!=0){DrawSide(g);return;}
    if(daylight){DrawLightBar(g);return;}
    var rect=new Rectangle(0,0,Width,Height);
-   if(glass)Pane(g,rect,panel,true,Px(16));
+   if(glass)DockGlass(g);
    else using(var path=Curve(rect,Px(16)))using(var edge=new Pen(Tint(panel,mint,32)))g.DrawPath(edge,path);
    using(var grip=new Pen(Tint(panel,textInk,45),Px(3)){StartCap=LineCap.Round,EndCap=LineCap.Round})g.DrawLine(grip,Width/2-Px(17),Px(6),Width/2+Px(17),Px(6));
    using(var font=new Font("Segoe UI Semibold",9)){
@@ -288,7 +307,7 @@ partial class Harekaze {
      int x=Px(10)+i*slot;
      string item=i==entries.Count?"@Add":entries[i];
      if(i==hover||item=="@Overlay"&&app.hud.Visible)
-      using(var fill=new SolidBrush(Tint(panel,mint,16)))Card(g,fill,new Rectangle(x+2,Px(12),slot-4,Height-Px(19)),Px(11));
+      DockSelection(g,new Rectangle(x+2,Px(12),slot-4,Height-Px(19)));
      if(i==hover)Highlight(g,new Rectangle(x+2,Px(12),slot-4,Height-Px(19)),Px(11));int size=Math.Min(slot-Px(6),Px(31));
      Glyph(g,item,new Rectangle(x+(slot-size)/2,Px(18),size,size));
      TextRenderer.DrawText(g,Title(item),font,new Rectangle(x+2,Px(55),slot-4,Px(24)),i==hover?mint:textInk,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);

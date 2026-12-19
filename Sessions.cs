@@ -55,7 +55,7 @@ partial class Harekaze {
  DataGridView gameRows;
  Label sessionInfo,sessionHint;
  Label[] cards=new Label[3];
- ComboBox period;
+ Picker period;
  Button watch;
  ToolStripMenuItem sessionMenu=new ToolStripMenuItem("Game sessions");
  static HashSet<string> MatchedGames(IEnumerable<string> names,IEnumerable<string> custom){
@@ -160,7 +160,7 @@ partial class Harekaze {
   if(journal!=null&&!journal.IsDisposed){journal.WindowState=FormWindowState.Normal;journal.Activate();return;}
   var f=journal=new DialogFrame{Text="Harekaze   /   Game sessions",ClientSize=new Size(Px(1000),Px(600)),Font=Font,ForeColor=textInk,BackColor=bg,FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,StartPosition=FormStartPosition.CenterParent};
   Place(f,new UiLabel{Text="Game sessions",Font=new Font("Segoe UI Semibold",20)},24,17,340,50);
-  period=new ComboBox{BackColor=panel,ForeColor=textInk,FlatStyle=FlatStyle.Flat,DropDownStyle=ComboBoxStyle.DropDownList};
+  period=new Picker{AccessibleName=UiStrings.Get("Playtime")};
   period.Items.AddRange(new[]{"Last 7 days","Last 30 days","All time"});period.SelectedIndex=0;Place(f,period,438,25,156,32);
   var manage=new SoftButton();StyleButton(manage,"Game list",panel);Place(f,manage,612,19,142,39);
   watch=new SoftButton();Place(f,watch,767,19,209,39);watch.Enabled=!bookLocked;
