@@ -33,7 +33,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.1 RC28";
+ const string DisplayVersion="1.1 RC29";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -93,8 +93,8 @@ partial class Harekaze {
    Glass=p.Aero;Light=p.Light;
    Ink=Light?Color.FromArgb(24,41,64):Color.White;
    Warning=Light?Color.FromArgb(190,36,105):Color.FromArgb(255,184,103);
-   Base=Light?dayBase:Glass?glassBases[p.Accent]:p.Black?Color.Black:Color.FromArgb(12,21,35);
-   Panel=Light?Color.FromArgb(255,254,253):Glass?glassPanels[p.Accent]:p.Black?Color.FromArgb(22,24,29):Color.FromArgb(23,39,60);
+   Base=Light?dayBase:Glass?glassBases[p.Accent]:p.Black?Color.Black:Color.FromArgb(15,19,25);
+   Panel=Light?Color.FromArgb(255,254,253):Glass?glassPanels[p.Accent]:p.Black?Color.FromArgb(22,24,29):Color.FromArgb(29,35,44);
    Accent=Tones(Light?3:Glass?2:p.Black?1:0)[p.Accent];
   }
   public void Background(Graphics g,Size size,int radius){
@@ -111,7 +111,7 @@ partial class Harekaze {
   bg=appliedStyle.Base;panel=appliedStyle.Panel;mint=appliedStyle.Accent;
  }
  static Color ReplaceTone(Color c,Color[] old){
-  if(c==old[3])return textInk;if(c==old[4])return daylight?Color.FromArgb(50,72,94):Color.FromArgb(194,209,227);if(c==old[5])return amber;if(c==old[0])return bg;if(c==old[1])return panel;if(c==old[2])return mint;return c;
+  if(c==old[3])return textInk;if(c==old[4])return daylight?Color.FromArgb(50,72,94):Color.FromArgb(183,195,210);if(c==old[5])return amber;if(c==old[0])return bg;if(c==old[1])return panel;if(c==old[2])return mint;return c;
  }
  static void RepaintTheme(Control c,Color[] old){
   if(c.IsDisposed)return;
@@ -133,7 +133,7 @@ partial class Harekaze {
   LoadSamples();deviceTimer.Start();ScanDevices();
  }
  void SetPreferences(Preferences p){
-  p.Validate();prefs=p;UiStrings.Active=p.Language;
+  p.Validate();prefs=p;UiStrings.Active=p.Language;FitOverlayCaption();
   foreach(var table in new[]{grid,checks,deviceList})if(table!=null&&!table.IsDisposed)
    foreach(DataGridViewColumn column in table.Columns)column.HeaderText=UiStrings.Get(column.Name);
   Color[] old={bg,panel,mint,textInk,muted,amber};Palette(p);muted=ReplaceTone(muted,old);
@@ -252,7 +252,7 @@ partial class Harekaze {
     tones[j].Text=toneNames[style][j];
     var swatch=(ToneButton)tones[j];
     swatch.Sample=colors[j];swatch.Chosen=i==j;
-    swatch.ForeColor=i==j?(LightStyle?Color.White:Color.FromArgb(12,21,35)):textInk;
+    swatch.ForeColor=i==j?(LightStyle?Color.White:Color.FromArgb(15,19,25)):textInk;
     swatch.AccessibleName=swatch.Text+(i==j?", selected":"");swatch.Invalidate();
    }
    preview.Invalidate();
@@ -331,7 +331,7 @@ partial class Harekaze {
     app.StyleButton(b,toneNames[0][j],panel);
     Place(this,b,246+j*129,177,118,40);b.Click+=delegate{SelectTone(i);};
    }
-   Field(appearance,"Style",105,new[]{"Modern Metro","OLED Black","Aero Glass","Sakura Light"},p.Light?3:p.Aero?2:p.Black?1:0);
+   Field(appearance,"Style",105,new[]{"Harekaze Modern","OLED Black","Aero Glass","Sakura Light"},p.Light?3:p.Aero?2:p.Black?1:0);
    appearance.SelectedIndexChanged+=delegate{SelectTone(accent);};
    TextAt("Overlay preview",246,232,250);
    preview.BackColor=Color.Transparent;Place(this,preview,246,265,506,182);preview.Paint+=DrawPreview;

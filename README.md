@@ -1,4 +1,4 @@
-﻿# Harekaze 1.1 RC28 | 晴風
+﻿# Harekaze 1.1 RC29 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
 ## Sensor Wall
@@ -52,7 +52,7 @@ A run without a normal exit record is flagged at the next start. Forced terminat
 ## Windows setup
 Exit earlier copies through the tray before updating. Extract the ZIP and run HarekazeSetup.exe to install under your user profile and add a Start menu shortcut. Run setup again for updates or choose No and confirm removal. Settings and history stay in your profile. For portable use, run Harekaze.exe directly.
 
-Choose Menu > Settings > Appearance. The styles are Modern Metro (default), OLED Black, Aero Glass and Sakura Light. Choose an accent and save. Reset appearance restores Modern Metro with Cyan.
+Choose Menu > Settings > Appearance. The styles are Harekaze Modern (default), OLED Black, Aero Glass and Sakura Light. Choose an accent and save. Reset appearance restores Harekaze Modern with Cyan.
 
 Start in tray at Windows sign-in is optional. Enable it from your preferred installed or portable copy. Disable it before moving a portable copy. While hidden in the tray, dashboard sensor polling pauses unless the overlay, a recording or an active game session needs it. Battery monitoring runs independently.
 

@@ -228,7 +228,7 @@ partial class Harekaze {
    Add("Exit Harekaze","退出晴风","晴風を終了");
    Add("Reset style","重置样式","初期設定に戻す");
    Add("Style","界面样式","スタイル");
-   Add("Modern Metro","现代 Metro","モダン Metro");
+   Add("Harekaze Modern","晴風 · 现代","晴風 モダン");
    Add("OLED Black","OLED 纯黑","OLED ブラック");
    Add("Aero Glass","Aero 玻璃","Aero ガラス");
    Add("Sakura Light","樱花浅色","桜ライト");

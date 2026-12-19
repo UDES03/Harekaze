@@ -402,7 +402,7 @@ partial class Harekaze {
  void TestPeripherals(){
   TestBoundedBattery();
   TestRog();
-  Switch(true,true);summary[2].PerformClick();if(peripheralWindow==null||overview.Visible)throw new Exception("Devices shortcut");
+  Switch(true,true);summary[2].PerformClick();if(peripheralWindow==null||!peripheralWindow.Visible||overview.Visible)throw new Exception("Devices shortcut: panel="+(peripheralWindow!=null&&peripheralWindow.Visible)+" overview="+overview.Visible+" app="+Visible+" enabled="+Enabled);
   Observe(devices,Beast,"","usage FF1C");Observe(devices,Beast,"","metadata unavailable");
   Observe(devices,"VID_0B05&PID_0000","ASUS test","usage 0006 Battery 37%");
   Remember(Beast,81,"Beast X live");recent.Clear();LoadSamples();RenderDevices(Beast);

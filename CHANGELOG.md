@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.1.0-rc.29
+
+- Rename Modern Metro to Harekaze Modern. Existing style and accent selections carry over.
+- Group processor and graphics readings, simplify the secondary metrics and highlight the latest chart samples in Modern and OLED Black.
+- Add vector navigation icons, more compact button corners and a charcoal Modern palette. Keep OLED charts black.
+- Reduce reflections and flowers on secondary readings, refine shortcut arrows and give the Japanese Overlay label more space.
+
 ## v1.1.0-rc.28
 
 - Match dropdown rows to the popup width across all four themes. Hover highlights have equal side margins and the whole row responds to clicks.

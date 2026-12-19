@@ -13,7 +13,7 @@ partial class Harekaze {
   brush.InterpolationColors=new ColorBlend(shades.Length){Colors=shades,Positions=stops};
   return brush;
  }
- static void GlassFace(Graphics g,Rectangle r,Color tone,bool small,bool bright){
+ static void GlassFace(Graphics g,Rectangle r,Color tone,bool small,bool bright,bool reflection=true){
   int radius=small?Px(7):10;
   Color baseTone=bright?Tint(tone,Color.White,8):Tint(bg,tone,18);
   using(var outline=Curve(r,radius)){
@@ -26,6 +26,7 @@ partial class Harekaze {
    if(!small){
     using(var inner=Curve(Rectangle.Inflate(r,-1,-1),radius-1))
     using(var edge=new Pen(Color.FromArgb(128,3,5,16)))g.DrawPath(edge,inner);
+    if(!reflection)return;
     var saved=g.Save();g.SetClip(outline);
     using(var flare=new SolidBrush(Color.FromArgb(12,Color.White)))
      g.FillPolygon(flare,new[]{new Point(r.Right-80,r.Top),new Point(r.Right-23,r.Top),new Point(r.Right-98,r.Bottom),new Point(r.Right-119,r.Bottom)});
@@ -50,7 +51,7 @@ partial class Harekaze {
      int x=j*(cell+12);
      Color tone=j<2?mint:Tint(mint,Color.FromArgb(255,182,131),28);
      GlassFace(g,new Rectangle(x+1,44,cell-2,134),tone,false,false);
-     GlassFace(g,new Rectangle(x+1,h-74,cell-2,72),tone,false,false);
+     GlassFace(g,new Rectangle(x+1,h-74,cell-2,72),tone,false,false,false);
      var trough=new Rectangle(x+15,158,cell-30,10);
      using(var t=new LinearGradientBrush(trough,Color.FromArgb(6,7,15),Color.FromArgb(43,44,62),90f))Card(g,t,trough,5);
      using(var path=Curve(trough,5))using(var p=new Pen(Color.FromArgb(100,Color.White)))g.DrawPath(p,path);

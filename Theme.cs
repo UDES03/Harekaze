@@ -78,11 +78,37 @@ partial class Harekaze {
   };
   c.SizeChanged+=update;update(c,EventArgs.Empty);
  }
+ static bool FlatStyleActive{get{return !glass&&!daylight;}}
+ static Color PlotSurface{get{return bg==Color.Black?bg:Tint(bg,panel,40);}}
+ static void SurfaceFrame(Graphics g,Rectangle r,Color fill,int radius){
+  using(var path=Curve(new Rectangle(r.X+1,r.Y+1,r.Width-3,r.Height-3),radius))
+  using(var wash=new SolidBrush(fill))
+  using(var edge=new Pen(Tint(fill,textInk,bg==Color.Black?18:10))){
+   g.FillPath(wash,path);g.DrawPath(edge,path);
+  }
+ }
+ static void NavGlyph(Graphics g,string key,Rectangle box,Color ink){
+  var state=g.Save();g.TranslateTransform(box.Left,box.Top);g.ScaleTransform(box.Width/20f,box.Height/20f);
+  using(var p=new Pen(ink,1.55f){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round}){
+   if(key=="Overview"){
+    g.DrawLines(p,new[]{new Point(1,11),new Point(5,11),new Point(8,3),new Point(12,17),new Point(15,9),new Point(19,9)});
+   }else if(key=="Storage"){
+    g.DrawPolygon(p,new[]{new Point(2,11),new Point(5,4),new Point(15,4),new Point(18,11),new Point(18,16),new Point(2,16)});
+    g.DrawLine(p,2,11,18,11);g.DrawLine(p,13,13.5f,15,13.5f);
+   }else if(key=="Connection"){
+    for(int j=0;j<4;j++)g.DrawLine(p,3+j*5,16,3+j*5,13-j*3);
+   }else{
+    using(var shape=Curve(new Rectangle(5,1,10,18),5))g.DrawPath(p,shape);
+    g.DrawLine(p,10,5,10,8);
+   }
+  }
+  g.Restore(state);
+ }
  class StatCard:Label{
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;g.Clear(bg);g.SmoothingMode=SmoothingMode.AntiAlias;
    if(daylight)DayCard(g,new Rectangle(1,1,Width-3,Height-3),SakuraSurface(this,g,ClientRectangle,90));else if(glass)GlassFace(g,new Rectangle(1,1,Width-3,Height-3),mint,true,false);
-   else using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(0,0,Width-1,Height-1),Px(10));
+   else SurfaceFrame(g,ClientRectangle,panel,Px(6));
    TextRenderer.DrawText(g,UiStrings.Get(Text),Font,new Rectangle(Px(13),0,Width-Px(16),Height),ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding);
   }
  }
@@ -331,7 +357,7 @@ partial class Harekaze {
    var dashboard=Parent==null?null:Parent.Parent as Harekaze;
    if(dashboard!=null&&dashboard.monitor==Parent){
     if(glass&&dashboard.glassLayer!=null)g.DrawImageUnscaled(dashboard.glassLayer,-Left,-Top);
-    else g.Clear(daylight?panel:dashboard.prefs.Black?Color.FromArgb(12,13,16):Color.FromArgb(16,30,48));
+    else g.Clear(daylight?panel:PlotSurface);
    }else if((glass||daylight)&&Parent is DialogFrame){
     var state=g.Save();
     g.TranslateTransform(-Left,-Top);
@@ -355,6 +381,21 @@ partial class Harekaze {
       if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(tabFace,-3,-3),accent?bg:textInk,panel);
       return;
      }
+     if(FlatStyleActive){
+      var inkTab=accent||hover?mint:textInk;
+      var zone=new Rectangle(Px(3),Px(9),Width-Px(6),Height-Px(18));
+      if(hover||pressed)Highlight(g,zone,Px(5),pressed,accent);
+      int glyph=Px(17),gap=Px(6);
+      int tw=TextRenderer.MeasureText(UiStrings.Get(Text),interfaceFont,Size.Empty,TextFormatFlags.NoPadding|TextFormatFlags.SingleLine).Width+Px(3);
+      int start=(Width-tw-gap-glyph)/2;
+      if(start>=Px(3)){
+       NavGlyph(g,Text,new Rectangle(start,(Height-glyph)/2,glyph,glyph),inkTab);
+       DrawCaption(g,Text,new Rectangle(start+glyph+gap,0,tw,Height),inkTab,ContentAlignment.MiddleCenter);
+      }else DrawCaption(g,Text,ClientRectangle,inkTab,ContentAlignment.MiddleCenter);
+      if(accent)using(var mark=new SolidBrush(mint))Card(g,mark,new Rectangle(Px(10),Height-Px(2),Width-Px(20),Px(2)),Px(1));
+      if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,zone,textInk,bg);
+      return;
+     }
      HighlightFace(g,Px(8));if(accent)using(var line=new SolidBrush(mint))Card(g,line,new Rectangle(Px(16),Height-Px(4),Width-Px(32),Px(3)),Px(2));
      DrawCaption(g,Text,ClientRectangle,accent?mint:colour,ContentAlignment.MiddleCenter);
     }else if(role=="toggle"){
@@ -364,8 +405,8 @@ partial class Harekaze {
      if(role=="menu"){
       if(glass)Pane(g,new Rectangle(1,1,Width-3,Height-3),panel);
       else if(daylight)DayCard(g,new Rectangle(1,1,Width-3,Height-3),false,false);
-      else using(var fill=new SolidBrush(panel))Card(g,fill,new Rectangle(1,1,Width-2,Height-2),Px(10));
-      HighlightFace(g,Px(10));DrawCaption(g,"Menu",new Rectangle(0,0,Width-Px(20),Height),colour,ContentAlignment.MiddleCenter);
+      else SurfaceFrame(g,ClientRectangle,panel,Px(6));
+      HighlightFace(g,Px(FlatStyleActive?6:10));DrawCaption(g,"Menu",new Rectangle(0,0,Width-Px(20),Height),colour,ContentAlignment.MiddleCenter);
      }
      if(role=="position"){
       HighlightFace(g,Px(8));
@@ -386,14 +427,17 @@ partial class Harekaze {
    if(!Enabled){face=panel;ink=Color.SlateGray;}
 
 
-   using(var path=Curve(new Rectangle(1,1,Width-2,Height-2),Px(8)))
+   using(var path=Curve(new Rectangle(1,1,Width-2,Height-2),Px(FlatStyleActive?5:8)))
    using(var fill=new SolidBrush(face)){
     if(glass&&Enabled)GlassFace(g,new Rectangle(1,1,Width-3,Height-3),accent?mint:ForeColor==bg?BackColor:Tint(face,mint,33),true,(accent||ForeColor==bg));
     else if(daylight&&Enabled&&BackColor==panel){
      DayCard(g,new Rectangle(1,1,Width-3,Height-3),false,false,Px(8));
 
-    }else g.FillPath(fill,path);
-    HighlightFace(g,Px(8),accent||ForeColor==bg);if(Focused&&ShowFocusCues)using(var pen=new Pen(textInk,Px(2)))g.DrawPath(pen,path);
+    }else{
+     g.FillPath(fill,path);
+     if(FlatStyleActive&&!accent)using(var outline=new Pen(Tint(face,textInk,15)))g.DrawPath(outline,path);
+    }
+    HighlightFace(g,Px(FlatStyleActive?5:8),accent||ForeColor==bg);if(Focused&&ShowFocusCues)using(var pen=new Pen(textInk,Px(2)))g.DrawPath(pen,path);
    }
    if(Enabled&&ink.GetBrightness()<.3f&&face.GetBrightness()>.45f){
     g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
@@ -402,6 +446,7 @@ partial class Harekaze {
      g.DrawString(UiStrings.Get(Text),Font,textBrush,ClientRectangle,format);
     return;
    }
+   if(FlatStyleActive&&Enabled&&!accent&&ink==mint&&!hover&&!pressed)ink=textInk;
    DrawCaption(g,Text,ClientRectangle,ink,ContentAlignment.MiddleCenter);
   }
  }

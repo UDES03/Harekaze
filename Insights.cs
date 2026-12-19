@@ -33,12 +33,15 @@ partial class Harekaze {
    Color tone=Warning?amber:mint;
    if(daylight)DayCard(g,rect);
    else if(glass)Pane(g,rect,panel,true);
-   else using(var fill=new SolidBrush(panel))Card(g,fill,rect,Px(10));
-   HighlightFace(g,Px(10));if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(rect,-3,-3),textInk,bg);
-   var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter;
+   else SurfaceFrame(g,rect,panel,Px(6));
+   HighlightFace(g,Px(FlatStyleActive?6:10));if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(rect,-3,-3),textInk,bg);
+
    DrawCaption(g,Caption,new Rectangle(Px(14),Px(6),Width-Px(44),Px(22)),tone,ContentAlignment.MiddleLeft);
-   if(!daylight)TextRenderer.DrawText(g,"›",Font,new Rectangle(Width-Px(25),Px(6),Px(18),Px(22)),tone,flags);
-   DrawCaption(g,Value,new Rectangle(Px(14),Px(29),Width-Px(27),Px(24)),Warning?amber:textInk,ContentAlignment.MiddleLeft);
+   if(!daylight)using(var arrow=new Pen(tone,1.5f*scale)){
+    int x=Width-Px(18),y=Height/2;
+    g.DrawLines(arrow,new[]{new Point(x-Px(3),y-Px(4)),new Point(x+Px(1),y),new Point(x-Px(3),y+Px(4))});
+   }
+   DrawCaption(g,Value,new Rectangle(Px(14),Px(29),Width-Px(44),Px(24)),Warning?amber:textInk,ContentAlignment.MiddleLeft);
   }
  }
  void SetupOverview(){
@@ -47,9 +50,9 @@ partial class Harekaze {
    var item=summary[j]=new SummaryButton{Caption=new[]{"Storage","Connection","Devices"}[j]};
    overview.Controls.Add(item);
   }
-  summary[0].Click+=delegate{storage.PerformClick();};
-  summary[1].Click+=delegate{netButton.PerformClick();};
-  summary[2].Click+=delegate{gear.PerformClick();};
+  summary[0].Click+=delegate{if(!grid.Visible)Switch(false,false);};
+  summary[1].Click+=delegate{OpenHealth();};
+  summary[2].Click+=delegate{OpenPeripherals();};
   Action layout=delegate{
    int step=(overview.Width+Px(12))/3;
    for(int i=0;i<3;i++)summary[i].SetBounds(step*i,0,step-Px(12),overview.Height);

@@ -20,7 +20,7 @@ partial class Harekaze : Form {
  static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Harekaze","Storage");
  static readonly Lazy<XmlSerializer> xmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Snapshot)));
  static XmlSerializer xml {get{return xmlCache.Value;}}
- static Color bg=Color.FromArgb(12,21,35), panel=Color.FromArgb(23,39,60), mint=Color.FromArgb(65,222,245);
+ static Color bg=Color.FromArgb(15,19,25), panel=Color.FromArgb(29,35,44), mint=Color.FromArgb(65,222,245);
  Label status=new UiLabel(), drives=new UiLabel();
  Button scan=new SoftButton();
  DataGridView grid=new SakuraGrid();
@@ -113,7 +113,7 @@ partial class Harekaze : Form {
  List<Entry> rows=new List<Entry>();
  Dictionary<Entry,Rectangle> tiles=new Dictionary<Entry,Rectangle>();
  Entry selected;
- Color muted=Color.FromArgb(194,209,227);
+ Color muted=Color.FromArgb(183,195,210);
 
  static void Place(Control parent,Control c,int x,int y,int w,int h,AnchorStyles anchor=AnchorStyles.Top|AnchorStyles.Left){
   if(c is TextBox&&!((TextBox)c).Multiline)c=new TextField((TextBox)c);

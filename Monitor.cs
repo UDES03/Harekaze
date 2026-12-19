@@ -180,33 +180,46 @@ partial class Harekaze {
   if(glass)PaintGlass(g,w,h,cell);
   var r=points.LastOrDefault()??new Reading{Card="Waiting for sample"};
   Color gold=amber;
-  using(var large=new Font("Segoe UI Semibold",21))
+  using(var large=new Font("Segoe UI Semibold",FlatStyleActive?24:21))
   using(var med=new Font("Segoe UI Semibold",13))
   using(var small=new Font("Segoe UI Semibold",10))
-  using(var navy=new SolidBrush(panel))
-  using(var line=new Pen(glass||daylight?Color.FromArgb(54,mint):Color.FromArgb(35,60,82))){
+  using(var divider=new Pen(Tint(panel,textInk,14)))
+  using(var line=new Pen(glass||daylight?Color.FromArgb(54,mint):Tint(PlotSurface,textInk,12))){
    Action<string,int,int,Font,Color> label=(t,x,y,f,c)=>TextRenderer.DrawText(g,UiStrings.Get(t),f,new Point(Px(x),Px(y)),glass&&c==muted?Color.FromArgb(210,216,235):c,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
-   if(daylight){
+   if(FlatStyleActive){
+    var surface=prefs.Black?bg:panel;
+    for(int i=0;i<2;i++){
+     int left=i*2*(cell+12),width=2*cell+12;
+     SurfaceFrame(g,new Rectangle(left,0,width,178),surface,7);
+     using(var tag=new SolidBrush(i==0?mint:gold))Card(g,tag,new Rectangle(left+16,15,3,18),1);
+     TextRenderer.DrawText(g,i==0?processor:r.Card,med,new Rectangle(Px(left+29),Px(8),Px(width-45),Px(32)),textInk,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+     g.DrawLine(divider,left+16,46,left+width-16,46);
+     g.DrawLine(divider,left+cell+6,62,left+cell+6,162);
+    }
+   }else{
     var flags=TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix;
     for(int i=0;i<2;i++)TextRenderer.DrawText(g,i==0?processor:r.Card,med,new Rectangle(Px(i*w/2),0,Px(w/2-8),Px(34)),textInk,flags);
-   }else{label(processor,0,0,med,textInk);label(r.Card,w/2,0,med,textInk);}
+   }
    string[] titles={"CPU LOAD","SYSTEM RAM","GPU LOAD","GPU TEMP"};
    string[] values={Value(r.Cpu,"%"),Value(r.Ram," GiB"),Value(r.Gpu,"%"),Value(r.Temp," °C")};
    double[] ratios={r.Cpu/100,r.Total>0?r.Ram/r.Total:0,r.Gpu/100,r.Temp/100};
    string[] foot={Environment.ProcessorCount+" logical processors","of "+Value(r.Total," GiB"),"Graphics engine","Scale  0–100 °C"};
    for(int j=0;j<4;j++){
     int x=j*(cell+12);
-    if(daylight)DayCard(g,new Rectangle(x,44,cell,134),j==0,j!=0);else if(!glass)Card(g,navy,new Rectangle(x,44,cell,134),12);
+    if(daylight)DayCard(g,new Rectangle(x,44,cell,134),j==0,j!=0);
     label(titles[j],x+16,57,small,muted);label(values[j],x+15,81,large,textInk);label(foot[j],x+16,130,small,muted);
     if(glass){
      Shine(g,new Rectangle(x+16,159,(int)((cell-32)*Math.Min(1,Math.Max(0,ratios[j]))),8),j<2?mint:gold);
      continue;
     }
-    using(var track=new SolidBrush(daylight?bg:Color.FromArgb(49,69,90)))Card(g,track,new Rectangle(x+16,161,cell-32,5),3);
+    using(var track=new SolidBrush(daylight?bg:Tint(panel,textInk,15)))Card(g,track,new Rectangle(x+16,161,cell-32,5),3);
     using(var brush=new SolidBrush(j<2?mint:gold))Card(g,brush,new Rectangle(x+16,161,(int)((cell-32)*Math.Min(1,Math.Max(0,ratios[j]))),5),3);
    }
    int top=244,low=h-123;
-   if(!glass)using(var chartFill=new SolidBrush(daylight?Color.FromArgb(177,panel):prefs.Black?Color.FromArgb(12,13,16):Color.FromArgb(16,30,48)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
+   if(FlatStyleActive){
+    SurfaceFrame(g,new Rectangle(0,190,w,low-190+39),PlotSurface,7);
+    for(int i=1;i<4;i++)g.DrawLine(divider,i*(cell+12)-6,h-64,i*(cell+12)-6,h-13);
+   }else if(daylight)using(var chartFill=new SolidBrush(Color.FromArgb(177,panel)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
    double span=points.Count==0?10:Math.Min(120,Math.Max(10,Math.Ceiling((r.Time-points[0].Time).TotalSeconds/10)*10));
    label(running?"Utilisation":"Utilisation · Paused",16,198,med,textInk);
    if(detected!="")TextRenderer.DrawText(g,detected,small,new Rectangle(Px(209),Px(201),Px(w-780),Px(26)),muted,TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
@@ -233,6 +246,8 @@ partial class Harekaze {
       else g.DrawEllipse(pen,p.X-2,p.Y-2,4,4);
       prior=p;
      }
+     if(FlatStyleActive&&prior.HasValue&&(j==0?r.Cpu:r.Gpu)>=0)using(var dot=new SolidBrush(pen.Color))
+      g.FillEllipse(dot,prior.Value.X-3,prior.Value.Y-3,6,6);
     }
    }
    label("−"+span+" s",52,low+8,small,muted);label("−"+span/2+" s",w/2,low+8,small,muted);
@@ -240,7 +255,7 @@ partial class Harekaze {
    string[] labels={"BOARD POWER","VIDEO MEMORY","GRAPHICS CLOCK","GPU FAN"};
    string[] metrics={Value(r.Watts," W")+" / "+Value(r.Limit," W"),Value(r.Vram," GiB")+" / "+Value(r.Capacity," GiB"),Value(r.Clock," MHz"),Value(r.Fan,"%")};
    for(int j=0;j<4;j++){
-    int x=j*(cell+12);if(daylight)DayCard(g,new Rectangle(x,h-74,cell,72),j==0);else if(!glass)Card(g,navy,new Rectangle(x,h-74,cell,72),12);
+    int x=j*(cell+12);if(daylight)DayCard(g,new Rectangle(x,h-74,cell,72),j==0,false);
     label(labels[j],x+13,h-65,small,muted);label(metrics[j],x+13,h-42,med,textInk);
    }
   }
@@ -256,6 +271,16 @@ partial class Harekaze {
   System.IO.File.WriteAllText("test-data/sensors.txt",processor+" "+r.Card+" "+r.Cpu+" "+r.Total+" "+r.Gpu+" "+r.Temp+" "+r.Watts+" "+r.Limit+" "+r.Fan);
   if(r.Cpu<0||r.Cpu>100||r.Total<=0)throw new Exception("Windows sensors");
   using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save("test-data/hardware.png");}
+  var oldStyle=prefs;
+  try{
+   foreach(var style in new[]{new Preferences(),new Preferences{Black=true},new Preferences{Aero=true},new Preferences{Light=true}}){
+    SetPreferences(style);CheckHeader();
+    using(var shot=new Bitmap(Width,Height)){
+     DrawToBitmap(shot,new Rectangle(Point.Empty,shot.Size));
+     shot.Save("test-data/overview-"+(style.Black?"oled":style.Light?"sakura":style.Aero?"aero":"modern")+".png");
+    }
+   }
+  }finally{SetPreferences(oldStyle);}
   var ramOnly=Sensors.Read(false,16);
   if(ramOnly.Total<=0||ramOnly.Gpu!=-1||ramOnly.Cpu!=-1||ramOnly.Temp!=-1||ramOnly.Watts!=-1)throw new Exception("RAM sensor scope");
   var lean=Sensors.Read(false,7);
