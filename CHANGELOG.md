@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.2.0-beta.3
+
+- Integrate the dashboard title and navigation in a single header with one compass and a smaller wordmark.
+- Add themed minimise, maximise, restore and close controls. Keep the dashboard's Windows resize and caption hit targets, system menu and existing close preference.
+- Keep the Sensor Wall header separate without switching the dashboard window style.
+
 ## v1.2.0-beta.2
 
 - Align the chart legend with its controls and group Sensor Wall with Reset chart and Pause. Refine dropdown corners.

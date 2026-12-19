@@ -116,7 +116,7 @@ partial class Harekaze {
   SetupInsights(test);
   diskControls=Controls.Cast<Control>().Where(c=>c.Top>=80||c==scan||c==folders).ToArray();
   try{processor=((string)Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString","Processor")).Trim().Replace(" 8-Core Processor","");}catch(System.Security.SecurityException){}
-  Place(this,live,269,13,112,52);Place(this,storage,381,13,104,52);SetupNetwork();SetupHealth(test);
+  Place(this,live,216,10,110,44);Place(this,storage,328,10,100,44);SetupNetwork();SetupHealth(test);
   var right=AnchorStyles.Right|AnchorStyles.Top;
 
   Place(this,monitor,28,86,1064,537,right|AnchorStyles.Bottom|AnchorStyles.Left);

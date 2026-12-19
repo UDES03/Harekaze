@@ -22,7 +22,7 @@ partial class Harekaze {
  Button netButton=new SoftButton();
  const int Samples=60;
  void SetupNetwork(){
-  Place(this,netButton,485,13,123,52);
+  Place(this,netButton,430,10,118,44);
   netButton.Click+=delegate{OpenHealth();};
  }
  static int Percentile(List<int> data,double fraction){

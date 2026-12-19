@@ -29,6 +29,9 @@ partial class Harekaze {
    Add("Headset","耳机","ヘッドセット");
    Add(" (in app only)","（仅应用内生效）","（アプリ内のみ）");
    Add("Fullscreen","全屏","全画面");
+   Add("Minimise","最小化","最小化");
+   Add("Maximise","最大化","最大化");
+   Add("Close","关闭","閉じる");
    Add("Restore window","还原窗口","ウィンドウ表示");
    Add("Back to Overview","返回概览","概要に戻る");
    Add("No matching sessions.","没有符合条件的记录。","該当する記録がありません。");

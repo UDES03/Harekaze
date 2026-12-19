@@ -19,7 +19,7 @@ partial class Harekaze {
   StyleButton(gear,"Devices",panel);
  }
  void SetupPins(){
-  Place(this,gear,608,13,107,52);StyleButton(gear,"Devices",panel);
+  Place(this,gear,550,10,105,44);StyleButton(gear,"Devices",panel);
   gear.Click+=delegate{OpenPeripherals();};
   if(!testing){
    LoadPins();
@@ -228,7 +228,7 @@ partial class Harekaze {
 
   foreach(int width in new[]{split-1,split,split+1,Px(2048),split-1}){
    ClientSize=new Size(width,Px(680));Height=MinimumSize.Height;
-   if(sideTools!=(width>=split)||deviceList.Bounds.IntersectsWith(clear.Bounds)||help.Bottom>peripheralWindow.Height||deviceList.Width<Px(900))throw new Exception("Device tools breakpoint "+width);
+   if(sideTools!=(width>=split)||deviceList.Bounds.IntersectsWith(clear.Bounds)||help.Bottom>peripheralWindow.Height||deviceList.Width<Px(900))throw new Exception("Device tools breakpoint "+width+" actual "+ClientSize+" table "+deviceList.Bounds);
   }
 
   Switch(true,true);ClientSize=new Size(split,Px(720));OpenPeripherals();

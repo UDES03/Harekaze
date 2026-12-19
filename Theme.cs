@@ -342,6 +342,11 @@ partial class Harekaze {
   protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);pressed=false;Invalidate();}
   protected override void OnEnabledChanged(EventArgs e){hover=pressed=false;base.OnEnabledChanged(e);Invalidate();}
   protected override void OnMouseCaptureChanged(EventArgs e){base.OnMouseCaptureChanged(e);if(!Capture&&pressed){pressed=false;Invalidate();}}
+  protected void HeaderFocus(Graphics g,Rectangle area,Color ink){
+   if(!Focused||!ShowFocusCues)return;
+   using(var outline=Curve(Rectangle.Inflate(area,-Px(2),-Px(2)),Px(5)))
+   using(var pen=new Pen(Color.FromArgb(150,ink)))g.DrawPath(pen,outline);
+  }
   protected void HighlightFace(Graphics g,int radius,bool selected=false){
    if(Enabled&&(hover||pressed))Highlight(g,new Rectangle(1,1,Width-3,Height-3),radius,pressed,selected);
   }
@@ -395,7 +400,7 @@ partial class Harekaze {
       if(accent)GlassFace(g,tabFace,mint,true,true);else Pane(g,tabFace,panel);
       if(Enabled&&(hover||pressed))Highlight(g,tabFace,Px(8),pressed,accent);
       DrawCaption(g,Text,tabFace,accent?bg:colour,ContentAlignment.MiddleCenter);
-      if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(tabFace,-3,-3),accent?bg:textInk,panel);
+      HeaderFocus(g,tabFace,accent?bg:textInk);
       return;
      }
      if(FlatStyleActive){
@@ -410,7 +415,7 @@ partial class Harekaze {
        DrawCaption(g,Text,new Rectangle(start+glyph+gap,0,tw,Height),inkTab,ContentAlignment.MiddleCenter);
       }else DrawCaption(g,Text,ClientRectangle,inkTab,ContentAlignment.MiddleCenter);
       if(accent)using(var mark=new SolidBrush(mint))Card(g,mark,new Rectangle(Px(10),Height-Px(2),Width-Px(20),Px(2)),Px(1));
-      if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,zone,textInk,bg);
+      HeaderFocus(g,zone,inkTab);
       return;
      }
      HighlightFace(g,Px(8));if(accent)using(var line=new SolidBrush(mint))Card(g,line,new Rectangle(Px(16),Height-Px(4),Width-Px(32),Px(3)),Px(2));
@@ -437,7 +442,7 @@ partial class Harekaze {
      using(var pen=new Pen(colour,1.6f*scale))g.DrawLines(pen,new[]{new Point(x-Px(5),y-Px(2)),new Point(x,y+Px(3)),new Point(x+Px(5),y-Px(2))});
      }
     }
-    if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-3,-3),textInk,bg);
+    HeaderFocus(g,ClientRectangle,textInk);
     return;
    }
    var face=daylight&&dashboard!=null&&dashboard.monitor==Parent&&!accent?Tint(panel,mint,10):BackColor;var ink=ForeColor;

@@ -1,5 +1,9 @@
-﻿# Harekaze 1.2 Beta 2 | 晴風
+﻿# Harekaze 1.2 Beta 3 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
+
+## Dashboard window
+
+Drag the compass, wordmark or empty header space to move the window. Double-click that space to maximise or restore. The three controls after Menu minimise, maximise or restore, and close the dashboard. The close button follows Settings > General > When closing. Alt+Space opens the Windows system menu.
 
 ## Storage startup
 Overview leaves saved folder comparisons on disk. The first visit to Storage reads them in the background. The daily scheduler checks the newest readable snapshot when needed. Older comparisons remain available, and the first Storage visit can take longer with a large history.

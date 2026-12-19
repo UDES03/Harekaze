@@ -150,14 +150,21 @@ partial class Harekaze {
  readonly UiLabel overlayCaption=new UiLabel{Tag="overlay-label",Text="Overlay",TextAlign=ContentAlignment.MiddleCenter,UseMnemonic=false};
  void FitOverlayCaption(){
   if(overlayCaption.Parent!=this)return;
-  int width=Px(UiStrings.Active=="ja-JP"?108:86);
+  bool japanese=UiStrings.Active=="ja-JP";
+  if(options.Parent==this){
+   int right=options.Right;
+   int menuWidth=Px(japanese?91:83);
+   options.SetBounds(right-menuWidth,options.Top,menuWidth,options.Height);
+   positionButton.Width=Px(japanese?32:38);
+  }
+  int width=Px(japanese?108:86);
   overlayCaption.SetBounds(overlayButton.Left-Px(3)-width,positionButton.Top,width,positionButton.Height);
  }
  static void OverlayPane(Graphics g,Control child){
   var app=(child as Harekaze)??child.Parent as Harekaze;
   if(app==null)return;
   int x=app.overlayCaption.Left;
-  var rect=new Rectangle(x+1,Px(20)+1,app.positionButton.Right-x-3,Px(38)-3);
+  var rect=new Rectangle(x+1,app.positionButton.Top+1,app.positionButton.Right-x-3,app.positionButton.Height-3);
   if(child!=app)rect.Offset(-child.Left,-child.Top);
   Pane(g,rect,panel);
  }
@@ -165,8 +172,8 @@ partial class Harekaze {
   Paint+=delegate(object sender,PaintEventArgs e){if(glass)OverlayPane(e.Graphics,this);};
   testing=test;
   var right=AnchorStyles.Top|AnchorStyles.Right;
-  Place(this,overlayCaption,790,20,86,38,right);
-  Place(this,overlayButton,879,28,40,21,right);Place(this,positionButton,925,20,40,38,right);
+  Place(this,overlayCaption,714,14,86,36,right);
+  Place(this,overlayButton,803,21,40,21,right);Place(this,positionButton,849,14,38,36,right);
   overlayButton.Top=positionButton.Top+(positionButton.Height-overlayButton.Height)/2;
   FitOverlayCaption();
   overlayButton.Tag="toggle";positionButton.Tag="position";positionButton.AccessibleName="Overlay position";
@@ -266,7 +273,7 @@ partial class Harekaze {
   return base.ProcessCmdKey(ref msg,keyData);
  }
  protected override void WndProc(ref Message m){
-  if(WallFrameMessage(ref m))return;
+  if(WallFrameMessage(ref m)||TitleMessage(ref m))return;
   if(taskbarCreated!=0&&m.Msg==taskbarCreated)TraceRun("Windows broadcast TaskbarCreated");
   if(m.Msg==0x312){
    if(m.WParam.ToInt32()==DockKey&&launcher!=null){launcher.Toggle();return;}

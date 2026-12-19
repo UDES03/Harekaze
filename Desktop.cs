@@ -60,7 +60,7 @@ partial class Harekaze {
    return new Icon(stream,size,size);
  }
  void SetupDesktop(){
-  Place(this,options,995,20,98,38,AnchorStyles.Top|AnchorStyles.Right);options.Tag="menu";
+  Place(this,options,897,14,83,36,AnchorStyles.Top|AnchorStyles.Right);options.Tag="menu";
   StyleButton(options,"Menu",panel);
   tray.Text="Harekaze";Icon=Compass(Px(32));tray.Icon=Compass(Px(16));
   var restore=trayMenu.Items.Add("Restore Harekaze",null,delegate{RestoreWindow();});
@@ -104,7 +104,8 @@ partial class Harekaze {
   tray.Visible=false;if(!testing){Activate();if(running&&!busy)Poll();}
  }
  void TestTray(){
-  toTray.Checked=true;WindowState=FormWindowState.Minimized;
+  TestTitleBar();
+  toTray.Checked=true;minimiseKey.PerformClick();
   if(!hiddenInTray||Visible||timer.Enabled)throw new Exception("Tray hide");
   RestoreWindow();if(!Visible||hiddenInTray||!timer.Enabled)throw new Exception("Tray restore");
   using(var dialog=new CloseChoice(this)){

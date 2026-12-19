@@ -122,13 +122,6 @@ partial class Harekaze {
   }
  }
  SensorWall wall;
- FormBorderStyle overviewFrame;
- void RefitWallFrame(){
-  var outer=Bounds;
-  if(wall!=null)overviewFrame=FormBorderStyle;
-  FormBorderStyle=wall==null?overviewFrame:FormBorderStyle.None;
-  if(WindowState==FormWindowState.Normal)Bounds=outer;
- }
  int WallHit(Point p){
   if(wall==null||wall.Expanded||!ClientRectangle.Contains(p))return 0;
   if(WindowState==FormWindowState.Normal){
@@ -182,7 +175,6 @@ partial class Harekaze {
   view.FormClosed+=delegate{
    wall=null;
    if(IsDisposed||Disposing)return;
-   RefitWallFrame();
    SuspendLayout();
    foreach(var c in shown)if(!c.IsDisposed)c.Visible=true;
    ResumeLayout(true);
@@ -191,7 +183,6 @@ partial class Harekaze {
    Refresh();
    if(paused)Sampling(false);else SyncSensors();
   };
-  RefitWallFrame();
   SuspendLayout();
   foreach(var c in shown)c.Visible=false;
   Controls.Add(view);view.BringToFront();view.Show();
@@ -497,7 +488,7 @@ partial class Harekaze {
   if(wallButton.Right>=reset.Left||wallButton.Top!=reset.Top||wallButton.Height!=reset.Height)throw new Exception("Chart toolbar layout");
   wallButton.PerformClick();
   if(!Visible||wall==null||wall.Parent!=this||wall.ClientSize!=ClientSize||Bounds!=before)throw new Exception("Windowed entry");
-  if(FormBorderStyle!=FormBorderStyle.None||ClientSize!=Size||WallHit(new Point(40,15))!=2||WallHit(new Point(1,1))!=13)throw new Exception("Wall caption still visible");
+  if(FormBorderStyle!=FormBorderStyle.Sizable||ClientSize!=Size||WallHit(new Point(40,15))!=2||WallHit(new Point(1,1))!=13)throw new Exception("Wall caption still visible");
   wall.ClickSize();
   if(Visible||!wall.Visible||!timer.Enabled||wall.FormBorderStyle!=FormBorderStyle.None)throw new Exception("Wall entry");
   var watch=Stopwatch.StartNew();
@@ -534,7 +525,7 @@ partial class Harekaze {
    img.Save("test-data/wall-window.png");
   }
   TestWallReturn();
-  if(FormBorderStyle!=overviewFrame||ClientSize!=originalClient||wall!=null||!Visible||!monitor.Visible||!overview.Visible||!wallButton.Visible||Bounds!=before||!running)throw new Exception("Wall return");
+  if(FormBorderStyle!=FormBorderStyle.Sizable||ClientSize!=originalClient||wall!=null||!Visible||!monitor.Visible||!overview.Visible||!wallButton.Visible||Bounds!=before||!running)throw new Exception("Wall return");
   Sampling(false);
   OpenWall();
   wall.ToggleSize();

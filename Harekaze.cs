@@ -105,7 +105,7 @@ partial class Harekaze : Form {
   return n.Length==0?e.Path:n;
  }
  class Surface:Panel{public Surface(){DoubleBuffered=true;ResizeRedraw=true;}}
- Surface map=new Surface(), header=new Surface();
+ Surface map=new Surface();
  Picker baseline=new Picker(), filter=new Picker();
  Label detail=new UiLabel(),headline=new UiLabel();
  Button folders=new SoftButton();
@@ -144,16 +144,7 @@ partial class Harekaze : Form {
   var bottom=AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right;
   ResizeEnd+=delegate{RefreshHeader();};
   Activated+=delegate{RefreshHeader();};
-  Paint+=delegate(object sender,PaintEventArgs e){using(var rule=new Pen(Tint(bg,textInk,16)))e.Graphics.DrawLine(rule,Px(28),Px(69),ClientSize.Width-Px(28),Px(69));};
-  Place(this,header,23,15,50,50);
-  header.Paint+=(o,a)=>{
-   var g=a.Graphics;g.ScaleTransform(scale,scale);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-   using(var p=new Pen(mint,2)){
-    g.DrawArc(p,4,4,40,40,-65,310);
-    g.DrawLines(p,new[]{new Point(10,31),new Point(35,12),new Point(24,37),new Point(21,26),new Point(10,31)});
-   }
-  };
-  Place(this,new UiLabel{Text="H A R E K A Z E",Font=new Font("Segoe UI",15,FontStyle.Bold)},83,24,165,31);
+  SetupTitleBar();
   StyleButton(scan,"Scan again",mint);StyleButton(folders,"Folders",panel);
   Place(this,scan,985,81,108,34,right);Place(this,folders,883,81,93,34,right);
   Place(this,drives,28,84,620,30,wide);drives.ForeColor=muted;
@@ -191,6 +182,7 @@ partial class Harekaze : Form {
   filter.SelectedIndexChanged+=delegate{Render();};baseline.SelectedIndexChanged+=delegate{Render();};
   scan.Click+=delegate{Run();};folders.Click+=delegate{Manage();};SetupMonitor(test);SetupDesktop();
   if(!test)Switch(true,true);
+  Size=new Size(Px(1120),Px(720));
  }
  protected override void OnShown(EventArgs e){
   if(!testing&&Opacity>0)Refresh();
