@@ -1,4 +1,4 @@
-﻿# Harekaze 1.2 Beta 1 | 晴風
+﻿# Harekaze 1.2 Beta 2 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
 
 ## Storage startup
@@ -18,6 +18,20 @@ Save any edits first, then open Menu > Settings > Backup and choose Export backu
 Choose Restore backup with a trusted file. Cancel restore is available until the next launch. Use Menu > Exit and reopen Harekaze to apply. Restore replaces saved display and window preferences, dock layout, overlay position, device settings, network mode, electricity rate and storage schedule. Windows sign-in, scan folders, session tracking and history remain local.
 
 Recovery copies are saved in %LOCALAPPDATA%\Harekaze\Storage\Backups before applying a restore. Choose Restore backup to browse them. A checksum detects damaged files but does not authenticate the source.
+
+## Monitoring performance
+
+The NVIDIA power limit is cached for up to ten seconds and cleared on disconnect. Live power draw, temperatures, utilisation and clocks follow your normal refresh interval. The overlay skips repaint requests when the selected values would display the same text.
+
+### Optional frame-time comparison
+
+Compare-FrameTimes.ps1 runs offline and does not record gameplay. Use the same game, graphics settings, FPS cap and repeatable benchmark sequence for each run. Warm up the game first. Export one CSV per run with a single game process and swap chain, using a column of frame intervals in milliseconds. Exclude loading screens. Use comma-separated columns and a decimal point.
+
+1. Use a separate folder per comparison. Record at least three pairs, alternating which condition goes first. Exit Harekaze for each off run. Use one fixed Harekaze configuration for all on runs.
+2. Name the files off-1.csv, on-1.csv, off-2.csv, on-2.csv and so on. Capture at least 71 seconds per run, starting from the same point. The script skips ten seconds and analyses the next sixty.
+3. From the extracted folder run `.\Compare-FrameTimes.ps1 -Folder .\runs` in PowerShell. The default column is MsBetweenPresents. Use -Column FrameTime for exports that call it FrameTime, or -Application game.exe to isolate a named game.
+
+The output reports average FPS from the mean frame interval and the 99th percentile frame time by nearest rank. Negative FPS changes and positive P99 changes indicate slower runs. Compare paired medians with individual run variation before drawing conclusions. These measurements describe frame delivery, not input latency.
 
 ## Release candidate checks
 The dashboard sensor timer stops when minimised or hidden unless the overlay or a tracked game needs samples. Enabled battery checks, connection monitoring and the dock have separate schedules. If display.xml cannot be read, Harekaze tries the last valid display.xml.bak.

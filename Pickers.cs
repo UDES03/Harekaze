@@ -16,18 +16,18 @@ partial class Harekaze {
   protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e){
    e.Graphics.Clear(panel);
    var r=new Rectangle(0,0,e.ToolStrip.Width-1,e.ToolStrip.Height-1);
-   if(glass)Pane(e.Graphics,r,panel,true);else if(daylight)DayCard(e.Graphics,r,false,false);
+   if(glass)Pane(e.Graphics,r,panel,true,Px(8));else if(daylight)DayCard(e.Graphics,r,false,false,Px(8));
   }
   protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e){
    e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
    using(var pen=new Pen(Tint(panel,mint,22)))
-   using(var edge=Curve(new Rectangle(0,0,e.ToolStrip.Width-1,e.ToolStrip.Height-1),Px(10)))e.Graphics.DrawPath(pen,edge);
+   using(var edge=Curve(new Rectangle(0,0,e.ToolStrip.Width-1,e.ToolStrip.Height-1),Px(8)))e.Graphics.DrawPath(pen,edge);
   }
   protected override void OnRenderImageMargin(ToolStripRenderEventArgs e){}
   protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e){
    if(!e.Item.Enabled||!e.Item.Selected)return;
    e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
-   using(var fill=new SolidBrush(Tint(panel,mint,18)))Card(e.Graphics,fill,new Rectangle(Px(3),1,e.Item.Width-Px(6),e.Item.Height-2),Px(7));
+   using(var fill=new SolidBrush(Tint(panel,mint,18)))Card(e.Graphics,fill,new Rectangle(Px(3),Px(1),e.Item.Width-Px(6),e.Item.Height-2*Px(1)),Px(5));
   }
   protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e){
    var item=e.Item as ToolStripMenuItem;

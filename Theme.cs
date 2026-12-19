@@ -478,7 +478,13 @@ partial class Harekaze {
  }
  static void ThemeMenu(ContextMenuStrip menu){
   menu.Renderer=new PopupRenderer();menu.Font=new Font("Segoe UI",10);menu.ShowImageMargin=false;menu.ShowCheckMargin=true;
-  menu.Padding=new Padding(Px(5),Px(6),Px(5),Px(6));ClipEdges(menu,10);
+  menu.Padding=new Padding(Px(5),Px(6),Px(5),Px(6));
+  // Use native rounded corners when available. Older systems need explicit clipping.
+  menu.DropShadowEnabled=false;
+  menu.HandleCreated+=delegate{
+   int round=2;
+   if(DwmSetWindowAttribute(menu.Handle,33,ref round,4)!=0&&menu.Region==null)ClipEdges(menu,8);
+  };
   // WinForms measures menu rows from their labels even when MinimumSize widens the popup.
   bool fitting=false;
   menu.LayoutCompleted+=delegate{

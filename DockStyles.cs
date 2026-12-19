@@ -86,7 +86,7 @@ partial class Harekaze {
   }
   public void ResumeMode(bool preview){
    if(!EnabledDock||Suspended||InGame||busy||app.IsDisposed)return;
-   tick.Enabled=mode!=1&&!app.testing;
+   TrimCompanion();tick.Enabled=mode!=1&&!app.testing;
    lastPoint=Cursor.Position;hover=down=-1;
    if(mode==2)Present(true);
    else if(mode==1||preview){Reveal();if(mode==0)hideAt=clock.ElapsedMilliseconds+3200;}
@@ -132,12 +132,16 @@ partial class Harekaze {
    if(mode==0)Dismiss();
    else if(!NearCircle(Target(work,true),p)){happyUntil=now+1100;Present(true);}
   }
+  Point? retainedEdge;
   void CheckEdge(){
    if(moving||busy||menu.Visible||InGame||!EnabledDock||Suspended||Capture)return;
    var p=Cursor.Position;long now=clock.ElapsedMilliseconds;
    if(Visible&&!circle){
-    if(Bounds.Contains(p)){hideAt=0;return;}
+    if(Bounds.Contains(p)){retainedEdge=null;hideAt=0;return;}
+    // Stationary in the screen-edge gap or the companion halo. No new screen lookup.
+    if(retainedEdge==p&&hideAt==0)return;
     CheckExit(p,now,Screen.FromRectangle(Bounds).WorkingArea);
+    retainedEdge=Visible&&!circle&&hideAt==0?(Point?)p:null;
     return;
    }
    if(Visible&&circle&&Chibi&&Animated&&now>=nextMood){
@@ -166,6 +170,7 @@ partial class Harekaze {
    LayoutBar(screen.WorkingArea);RenderLayer();
   }
   void LayoutBar(Rectangle work){
+   retainedEdge=null;
    slot=SlotWidth(work);
    Bounds=Target(work,circle);
   }
@@ -218,6 +223,11 @@ partial class Harekaze {
   int PetPixels{get{return FullBody?Px(SizeIndex==0?100:SizeIndex==1?128:160):Px(SizeIndex==0?44:SizeIndex==1?58:80);}}
   bool Chibi{get{return FullBody||AppearanceIndex==2||AppearanceIndex==0&&daylight;}}
   Bitmap sheet,bodySheet;
+  void TrimCompanion(){
+   bool use=EnabledDock&&mode==2&&!Suspended&&!InGame&&Chibi;
+   if(sheet!=null&&(!use||FullBody)){sheet.Dispose();sheet=null;}
+   if(bodySheet!=null&&(!use||!FullBody)){bodySheet.Dispose();bodySheet=null;}
+  }
   int lastPose=-1;
   static int BodyPose(int mood,long now,bool animate){
    if(!animate)return 1;
@@ -324,7 +334,7 @@ partial class Harekaze {
    }
    return output;
   }
-  public void RefreshSkin(){if(Visible&&!IsDisposed)RenderLayer();}
+  public void RefreshSkin(){TrimCompanion();if(Visible&&!IsDisposed)RenderLayer();}
   void RenderLayer(){
    using(var bitmap=Skin()){
     var dc=CreateCompatibleDC(IntPtr.Zero);var native=bitmap.GetHbitmap(Color.FromArgb(0));
@@ -495,7 +505,7 @@ partial class Harekaze {
    DropAt(mid,area);
    if(side!=0||!circle)throw new Exception("Companion undock");
    mode=1;ResumeMode(false);
-   if(!Visible||circle||tick.Enabled)throw new Exception("Floating state");
+   if(!Visible||circle||tick.Enabled||sheet!=null||bodySheet!=null)throw new Exception("Floating state");
    Toggle();Game(true);Game(false);Reveal();
    if(Visible||!Suspended)throw new Exception("Dock hard off");
    Toggle();if(!Visible||Suspended)throw new Exception("Dock resume");

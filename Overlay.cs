@@ -31,6 +31,20 @@ partial class Harekaze {
    PaintReadings(a.Graphics,ClientSize,appliedStyle,Sample,ActiveSample,Compact,Fields);
   }
   public int Fields=127;
+  public static bool SameDisplay(Reading prior,Reading next,int fields){
+   if(prior==null||next==null)return prior==next;
+   for(int i=0;i<units.Length;i++){
+    if((fields&(1<<i))==0)continue;
+    double a=Metric(prior,i),b=Metric(next,i);
+    if(a!=b&&Value(a,units[i])!=Value(b,units[i]))return false;
+   }
+   return true;
+  }
+  public void UpdateSample(Reading next,bool active){
+   bool redraw=Visible&&(ActiveSample!=active||active&&!SameDisplay(Sample,next,Fields));
+   Sample=next;ActiveSample=active;
+   if(redraw)Invalidate();
+  }
   static readonly string[] codes={"GPU","Temp","Power","CPU","RAM","VRAM","Core","Fan","Limit","Mem"};
   static readonly string[] units={"%","°C","W","%"," GiB"," GiB"," MHz","%","W"," MHz"};
   static readonly int[] widths={82,94,108,82,128,136,140,82,108,140};
@@ -239,7 +253,7 @@ partial class Harekaze {
   if(wall!=null&&!wall.IsDisposed)wall.UpdateReadings();
   if(monitor.Visible&&WindowState!=FormWindowState.Minimized)monitor.Invalidate();
   if(hud.IsDisposed)return;
-  hud.Sample=points.LastOrDefault();hud.ActiveSample=running;if(hud.Visible)hud.Invalidate();
+  hud.UpdateSample(points.LastOrDefault(),running);
   string t=hud.Visible?"Overlay on":"Overlay";
   if(overlayButton.Text!=t){StyleButton(overlayButton,t,hud.Visible?mint:panel);overlayButton.AccessibleName=hud.Visible?"Overlay on":"Overlay off";}
  }
@@ -285,6 +299,10 @@ partial class Harekaze {
    var single=Hud.Measure(mask,true);var normal=Hud.Measure(mask,false);
    if(single.Height!=Px(32)||normal.Height>Px(56)||normal.Width>single.Width)throw new Exception("Overlay layout");
   }
+  var priorReading=new Reading{Gpu=15,Cpu=1,Ram=14.41};
+  var nextReading=new Reading{Gpu=16,Cpu=1.2,Ram=14.42};
+  if(!Hud.SameDisplay(priorReading,nextReading,24)||Hud.SameDisplay(priorReading,nextReading,1)||
+     Hud.SameDisplay(null,nextReading,1)||Hud.SameDisplay(priorReading,new Reading{Ram=14.5},16))throw new Exception("Overlay change detection");
   var all=Sensors.Read(false,1023);
   foreach(bool compact in new[]{true,false}){
    var size=Hud.Measure(1023,compact);

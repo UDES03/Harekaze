@@ -157,7 +157,7 @@ partial class Harekaze {
  }
  readonly Button wallButton=new SoftButton();
  void SetupWall(){
-  Place(monitor,wallButton,513,197,115,32,AnchorStyles.Right|AnchorStyles.Top);
+  Place(monitor,wallButton,720,197,115,32,AnchorStyles.Right|AnchorStyles.Top);
   hints.SetToolTip(wallButton,"F11   ·   Right-click for fullscreen on another display");
   StyleButton(wallButton,"Sensor Wall",panel);
   wallButton.Click+=delegate{OpenWall();};
@@ -494,6 +494,7 @@ partial class Harekaze {
  void TestWall(){
   var before=Bounds;var originalClient=ClientSize;
   if(monitor.GetChildAtPoint(new Point(wallButton.Left+5,wallButton.Top+5))!=wallButton)throw new Exception("Wall button");
+  if(wallButton.Right>=reset.Left||wallButton.Top!=reset.Top||wallButton.Height!=reset.Height)throw new Exception("Chart toolbar layout");
   wallButton.PerformClick();
   if(!Visible||wall==null||wall.Parent!=this||wall.ClientSize!=ClientSize||Bounds!=before)throw new Exception("Windowed entry");
   if(FormBorderStyle!=FormBorderStyle.None||ClientSize!=Size||WallHit(new Point(40,15))!=2||WallHit(new Point(1,1))!=13)throw new Exception("Wall caption still visible");

@@ -1,5 +1,12 @@
 ﻿# Harekaze release notes
 
+## v1.2.0-beta.2
+
+- Align the chart legend with its controls and group Sensor Wall with Reset chart and Pause. Refine dropdown corners.
+- Skip redundant overlay redraws and repeated dock screen lookups. Release hidden dashboard artwork and unused companion sheets.
+- Cache the configured GPU power limit for ten seconds. Keep live power readings on the monitoring interval.
+- Include an optional offline frame-time comparison script for paired gameplay CSV exports.
+
 ## v1.2.0-beta.1
 
 - Load saved folder comparisons on the first Storage visit. Daily checks read only the latest valid snapshot when needed.

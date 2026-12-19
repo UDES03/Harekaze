@@ -42,9 +42,22 @@ partial class Harekaze {
   static IntPtr device;
   static string model;
   static DateTime retry;
+  // Power limit is a configured ceiling, distinct from instantaneous power draw.
+  static double cachedLimit=-1;
+  static long refreshLimit;
+  static double PowerLimit(IntPtr d){
+   long now=System.Diagnostics.Stopwatch.GetTimestamp();
+   if(now>=refreshLimit){
+    uint n;
+    cachedLimit=nvmlDeviceGetPowerManagementLimit(d,out n)==0?n/1000d:-1;
+    refreshLimit=now+10L*System.Diagnostics.Stopwatch.Frequency;
+   }
+   return cachedLimit;
+  }
   public static void Disconnect(){
    lock(gate){
     if(connected)try{nvmlShutdown();}catch(EntryPointNotFoundException){}
+    refreshLimit=0;cachedLimit=-1;
     connected=false;device=IntPtr.Zero;model=null;retry=DateTime.UtcNow.AddSeconds(5);
    }
   }
@@ -84,7 +97,7 @@ partial class Harekaze {
     if((fields&32)!=0&&nvmlDeviceGetMemoryInfo(d,out v)==0){ok=true;r.Vram=v.used/1073741824d;r.Capacity=v.total/1073741824d;}
     if((fields&64)!=0&&nvmlDeviceGetClockInfo(d,0,out n)==0){ok=true;r.Clock=n;}
     if((fields&128)!=0&&nvmlDeviceGetFanSpeed(d,out n)==0){ok=true;r.Fan=n;}
-    if((fields&256)!=0&&nvmlDeviceGetPowerManagementLimit(d,out n)==0){ok=true;r.Limit=n/1000d;}
+    if((fields&256)!=0){r.Limit=PowerLimit(d);if(r.Limit>=0)ok=true;}
     if((fields&512)!=0&&nvmlDeviceGetClockInfo(d,2,out n)==0){ok=true;r.MemoryClock=n;if(detailed)r.Extra.MemoryClock=n;}
     if(!ok&&(fields&39)!=0)Disconnect();
    }catch(DllNotFoundException){Disconnect();}catch(EntryPointNotFoundException){Disconnect();}catch(BadImageFormatException){Disconnect();}
@@ -121,7 +134,7 @@ partial class Harekaze {
   pause.Click+=delegate{Sampling(!running);};
   reset.Click+=delegate{points.Clear();RefreshDisplay();};
   timer.Tick+=delegate{Poll();};
-  VisibleChanged+=delegate{SyncSensors();};Resize+=delegate{SyncSensors();};hud.VisibleChanged+=delegate{SyncSensors();};
+  VisibleChanged+=delegate{SyncSensors();if(!Visible){FreeGlass();ClearSakura();}};Resize+=delegate{SyncSensors();};hud.VisibleChanged+=delegate{SyncSensors();};
   Disposed+=delegate{running=false;timer.Dispose();};
   SetupOverlay(test);
   if(!test)Shown+=delegate{if(hardwareActive)Sampling(true);};
@@ -222,11 +235,13 @@ partial class Harekaze {
     for(int i=1;i<4;i++)g.DrawLine(divider,i*(cell+12)-6,h-64,i*(cell+12)-6,h-13);
    }else if(daylight)using(var chartFill=new SolidBrush(Color.FromArgb(177,panel)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
    double span=points.Count==0?10:Math.Min(120,Math.Max(10,Math.Ceiling((r.Time-points[0].Time).TotalSeconds/10)*10));
-   label(running?"Utilisation":"Utilisation · Paused",16,198,med,textInk);
-   if(detected!="")TextRenderer.DrawText(g,detected,small,new Rectangle(Px(209),Px(201),Px(w-780),Px(26)),muted,TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
    var legendState=g.Save();g.ResetTransform();
-   DrawLegendKey(g,"CPU",mint,Px(w-418),Px(197),Px(26),muted);
-   DrawLegendKey(g,"GPU",gold,Px(w-330),Px(197),Px(26),muted);
+   TextRenderer.DrawText(g,UiStrings.Get(running?"Utilisation":"Utilisation · Paused"),med,
+    new Rectangle(Px(16),reset.Top,Px(200),reset.Height),textInk,
+    TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
+   if(detected!="")TextRenderer.DrawText(g,detected,small,new Rectangle(Px(220),reset.Top,Math.Max(1,wallButton.Left-Px(410)),reset.Height),muted,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+   DrawLegendKey(g,"CPU",mint,wallButton.Left-Px(170),reset.Top,reset.Height,muted);
+   DrawLegendKey(g,"GPU",gold,wallButton.Left-Px(90),reset.Top,reset.Height,muted);
    g.Restore(legendState);
    for(int j=0;j<=4;j++){
     int y=top+(low-top)*j/4;g.DrawLine(line,58,y,w-16,y);label((100-25*j)+"%",7,y-10,small,muted);

@@ -82,7 +82,7 @@ partial class Harekaze {
    InGame=found&&EnabledDock;
    if(InGame){tick.Stop();Dismiss();}else if(!app.testing)ResumeMode(false);
   }
-  void Dismiss(){moving=false;Capture=false;menu.Close();Hide();hover=down=-1;lastPoint=Cursor.Position;tick.Interval=40;tip.RemoveAll();}
+  void Dismiss(){TrimCompanion();retainedEdge=null;moving=false;Capture=false;menu.Close();Hide();hover=down=-1;lastPoint=Cursor.Position;tick.Interval=40;tip.RemoveAll();}
   static bool Web(string s){
    Uri url;return Uri.TryCreate(s,UriKind.Absolute,out url)&&(url.Scheme=="https"||url.Scheme=="http")&&!string.IsNullOrEmpty(url.Host);
   }
@@ -182,7 +182,7 @@ partial class Harekaze {
    tip.SetToolTip(this,i<0?"":i==entries.Count?UiStrings.Get("Add or drop shortcuts here"):Title(entries[i])+"   ·   Drag to move, right-click to edit");
    RefreshSkin();
   }
-  protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hover=-1;RefreshSkin();}
+  protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);if(hover<0)return;hover=-1;RefreshSkin();}
   protected override void OnMouseDown(MouseEventArgs e){
    base.OnMouseDown(e);down=Hit(e.Location);start=e.Location;handled=false;
    if(e.Button==MouseButtons.Left&&(down<0||(ModifierKeys&DragKeys[app.prefs.DragModifier])!=0)){moving=true;Capture=true;grab=Cursor.Position;origin=Location;down=-1;}

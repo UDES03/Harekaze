@@ -72,7 +72,7 @@ partial class Harekaze {
  bool WatchConnection{get{return healthMode==0;}}
  bool ShouldCheck{get{return healthMode==1||WatchConnection&&(detected!=""||health.Visible&&WindowState!=FormWindowState.Minimized);}}
  static void DrawLegendKey(Graphics g,string label,Color color,int x,int y,int height,Color ink){
-  using(var brush=new SolidBrush(color))g.FillRectangle(brush,x,y+Px(10),Px(9),Px(7));
+  using(var brush=new SolidBrush(color))g.FillRectangle(brush,x,y+(height-Px(7))/2,Px(9),Px(7));
   DrawCaption(g,label,new Rectangle(x+Px(16),y,Px(90),height),ink,ContentAlignment.MiddleLeft);
  }
  static bool WidePage(int width){return width>=Px(1280);}
