@@ -34,7 +34,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.2 Beta 3";
+ const string DisplayVersion="1.2 Beta 4";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -349,7 +349,7 @@ partial class Harekaze {
    ResumeLayout();Invalidate(true);
   }
   void Field(Picker field,string label,int y,string[] options,int index){
-   TextAt(label,246,y+4,220);field.AccessibleName=label;field.Items.AddRange(options);
+   TextAt(label,246,y,220);field.AccessibleName=label;field.Items.AddRange(options);
    field.SelectedIndex=index;Place(this,field,476,y,275,34);
   }
   public void ApplyModules(){
@@ -411,13 +411,14 @@ partial class Harekaze {
    compact.CheckedChanged+=delegate{UpdateFields();};UpdateFields();
    building=4;
    TextAt("Floating dock",246,45,500,true);
-   Toggle(dockOn,"Enable dock",246,102,a.DockEnabled);
-   Field(dockMode,"Behaviour",164,new[]{"Edge hover","Always floating","Companion mode"},a.launcher.ModeIndex);
+   const int dockTop=102,dockStep=55;
+   Toggle(dockOn,"Enable dock",246,dockTop+1,a.DockEnabled);
+   Field(dockMode,"Behaviour",dockTop+dockStep,new[]{"Edge hover","Always floating","Companion mode"},a.launcher.ModeIndex);
    var placements=new[]{"Top centre","Bottom centre","Left edge","Right edge","Custom position"};
-   Field(dockPosition,"Position",223,placements.Take(a.launcher.PlaceIndex==4?5:4).ToArray(),a.launcher.PlaceIndex);
-   Field(companion,"Companion",278,new[]{"Automatic","Harekaze","Chibi","Chibi - Full Body"},a.launcher.AppearanceIndex);
-   Field(petSize,"Companion size",328,new[]{"Small","Medium","Large"},a.launcher.SizeIndex);
-   Toggle(reactions,"Animate chibi expressions",246,374,a.launcher.Animated);
+   Field(dockPosition,"Position",dockTop+2*dockStep,placements.Take(a.launcher.PlaceIndex==4?5:4).ToArray(),a.launcher.PlaceIndex);
+   Field(companion,"Companion",dockTop+3*dockStep,new[]{"Automatic","Harekaze","Chibi","Chibi - Full Body"},a.launcher.AppearanceIndex);
+   Field(petSize,"Companion size",dockTop+4*dockStep,new[]{"Small","Medium","Large"},a.launcher.SizeIndex);
+   Toggle(reactions,"Animate chibi expressions",246,dockTop+5*dockStep+1,a.launcher.Animated);
 
    building=5;
    TextAt("Backup and restore",246,45,510,true);
@@ -580,6 +581,12 @@ partial class Harekaze {
    Exception failure=null;
    Shown+=delegate{
     try{
+     if((WindowStyle(app.Handle,-16)&CaptionStyle)!=0)throw new Exception("Dashboard caption during modal settings");
+     var rows=new Control[]{dockOn,dockMode,dockPosition,companion,petSize,reactions};
+     for(int i=1;i<rows.Length;i++){
+      int centre=rows[i].Top+rows[i].Height/2;
+      if(Math.Abs(centre-(rows[i-1].Top+rows[i-1].Height/2)-Px(55))>1)throw new Exception("Dock settings spacing");
+     }
      foreach(int page in new[]{0,1,2,3,4,5,6,4,1,0}){
       navigation[page].PerformClick();
       Update();

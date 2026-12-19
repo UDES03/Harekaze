@@ -71,11 +71,14 @@ partial class Harekaze {
   }
   return matches;
  }
- static IEnumerable<string> Processes(){
+ static IEnumerable<string> Processes(uint foregroundId=0,Action<string> foregroundName=null){
   foreach(var p in Process.GetProcesses())using(p){
    string name=null;
    try{name=p.ProcessName;}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
-   if(name!=null)yield return name;
+   if(name!=null){
+    if(foregroundName!=null&&foregroundId!=0&&p.Id==foregroundId)foregroundName(name);
+    yield return name;
+   }
   }
  }
  bool fromBackup;
@@ -119,15 +122,22 @@ partial class Harekaze {
   Disposed+=delegate{sessionTimer.Dispose();};
  }
  async void DetectGames(){
-  if(checking||(!book.Enabled&&!prefs.AutoOverlay&&!DockEnabled&&!WatchConnection)||closingSession)return;
+  if(checking||!NeedsGameWatch||closingSession)return;
   checking=true;
   int epoch=watchGeneration;
   try{
    var extras=book.Extras.ToArray();
-   var found=await Task.Run(()=>MatchedGames(Processes(),extras));
+   var foreground=GetForegroundWindow();
+   uint pid=0;
+   if(foreground!=IntPtr.Zero)GetWindowThreadProcessId(foreground,out pid);
+   string activeName=null;
+   var found=await Task.Run(()=>MatchedGames(Processes(pid,name=>activeName=name),extras));
    if(IsDisposed||closingSession||epoch!=watchGeneration)return;
+   bool playingHere=activeName!=null&&(titles.ContainsKey(activeName)||extras.Contains(activeName,StringComparer.OrdinalIgnoreCase));
+   GameDisplay(playingHere&&GetForegroundWindow()==foreground?foreground:IntPtr.Zero,found.Count>0);
    if(DockEnabled)launcher.Game(found.Count>0);
    SyncGameOverlay(found.Count>0);HealthGames(found);
+   if(playingHere)CheckHudOrder();
    if(book.Enabled)AdvanceGames(found,gameClock.ElapsedMilliseconds,"Ended");
   }catch(Exception){sessionNotice="Could not check running games. Retrying in five seconds.";}
   finally{checking=false;}
@@ -161,7 +171,7 @@ partial class Harekaze {
  void SetTracking(bool enabled){
   book.Enabled=enabled;watchGeneration++;
   if(book.Enabled){lastSeen=-1;sessionTimer.Start();DetectGames();}
-  else{sessionTimer.Enabled=prefs.AutoOverlay||DockEnabled||WatchConnection;AdvanceGames(new HashSet<string>(),gameClock.ElapsedMilliseconds,"Stopped");}
+  else{sessionTimer.Enabled=NeedsGameWatch;AdvanceGames(new HashSet<string>(),gameClock.ElapsedMilliseconds,"Stopped");}
   SaveBook();if(journal!=null&&!journal.IsDisposed)RenderJournal();
  }
  void OpenJournal(){

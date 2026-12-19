@@ -17,6 +17,7 @@ partial class Harekaze {
    Add("Router and internet latency vary","路由器和外网延迟均有波动","ルーターと外部の遅延がともに不安定です");
    Add("Router stable · Internet replies missing","路由器稳定，外网有请求未响应","ルーターは安定・外部から一部応答なし");
    Add("Router stable · Internet latency varies","路由器稳定，外网延迟波动","ルーターは安定・外部への遅延が不安定です");
+   Add("Follow game display","跟随游戏显示器","ゲーム画面に追従");
    Add("Primary","主显示器","メイン");
    Add("Fullscreen on ","全屏显示于 ","全画面表示 ");
    Add("Harekaze settings (*.harekaze)|*.harekaze","晴风设置 (*.harekaze)|*.harekaze","晴風の設定 (*.harekaze)|*.harekaze");

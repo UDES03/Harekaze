@@ -30,6 +30,24 @@ partial class Harekaze {
   protected override void OnPaint(PaintEventArgs a){
    PaintReadings(a.Graphics,ClientSize,appliedStyle,Sample,ActiveSample,Compact,Fields);
   }
+  [DllImport("user32.dll")]static extern bool SetWindowPos(IntPtr window,IntPtr after,int x,int y,int w,int h,uint flags);
+  [DllImport("user32.dll")]static extern IntPtr GetWindow(IntPtr window,uint command);
+  public void RaiseWithoutFocus(){
+   if(Visible&&IsHandleCreated&&!IsDisposed)
+    SetWindowPos(Handle,new IntPtr(-1),0,0,0,0,0x0013); // no activation, move or resize
+  }
+  public bool Behind(IntPtr foreground){
+   if(foreground==IntPtr.Zero||foreground==Handle)return false;
+   // Only topmost windows can cover the HUD in the desktop compositor.
+   if((WindowStyle(foreground,-20)&8)==0)return false;
+   var above=Handle;
+   for(int i=0;i<64;i++){
+    above=GetWindow(above,3); // GW_HWNDPREV
+    if(above==IntPtr.Zero)return false;
+    if(above==foreground)return true;
+   }
+   return false;
+  }
   public int Fields=127;
   public static bool SameDisplay(Reading prior,Reading next,int fields){
    if(prior==null||next==null)return prior==next;
@@ -182,13 +200,16 @@ partial class Harekaze {
   overlayButton.Click+=delegate{ToggleOverlay();};
   positionButton.Click+=delegate{
    while(positions.Items.Count>0)positions.Items[0].Dispose();
+   var follow=new ToolStripMenuItem(UiStrings.Get("Follow game display")){Checked=target==""};
+   follow.Click+=delegate{target="";PositionHud(true);SyncDisplayWatch();};
+   positions.Items.Add(follow);positions.Items.Add(new ToolStripSeparator());
    foreach(var screen in Screen.AllScreens){
     var name=screen.DeviceName;
     positions.Items.Add(name.Substring(name.LastIndexOf('\\')+1)+(screen.Primary?"  ·  "+UiStrings.Get("Primary"):"")).Enabled=false;
     for(int j=0;j<4;j++){
      int n=j;
      var item=new ToolStripMenuItem(corners[n]){Checked=name==TargetScreen().DeviceName&&n==corner};
-     item.Click+=delegate{target=name;corner=n;PositionHud(true);};
+     item.Click+=delegate{target=name;corner=n;PositionHud(true);SyncDisplayWatch();};
      positions.Items.Add(item);
     }
    }
@@ -217,11 +238,35 @@ partial class Harekaze {
   };
 
   pixelTimer.Tick+=delegate{if(hud.Visible)PositionHud(false);};
-  hud.VisibleChanged+=delegate{if(!Disposing&&!IsDisposed)SyncPixelTimer();};
+  hud.VisibleChanged+=delegate{if(!Disposing&&!IsDisposed){SyncPixelTimer();SyncDisplayWatch();}};
   Disposed+=delegate{pixelTimer.Dispose();hud.Dispose();positions.Dispose();hints.Dispose();};
  }
  IntPtr hotWindow;
- Screen TargetScreen(){return Screen.AllScreens.FirstOrDefault(s=>s.DeviceName==target)??Screen.FromControl(this);}
+ string gameDisplay="";
+ IntPtr lastHudForeground;
+ [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr window,out uint processId);
+ Screen TargetScreen(){
+  var screens=Screen.AllScreens;
+  return screens.FirstOrDefault(s=>s.DeviceName==target)??screens.FirstOrDefault(s=>s.DeviceName==gameDisplay)??Screen.FromControl(this);
+ }
+ void GameDisplay(IntPtr window,bool found){
+  var next=!found?"":window==IntPtr.Zero?gameDisplay:Screen.FromHandle(window).DeviceName;
+  if(next==gameDisplay)return;
+  gameDisplay=next;
+  if(hud.Visible)PositionHud(false);
+ }
+ void CheckHudOrder(){
+  if(!hud.Visible||testing)return;
+  var foreground=GetForegroundWindow();
+  MaintainHudOrder(foreground);
+ }
+ void MaintainHudOrder(IntPtr foreground){
+  if(foreground==IntPtr.Zero||foreground==Handle){lastHudForeground=IntPtr.Zero;return;}
+  if(foreground!=lastHudForeground||hud.Behind(foreground)){
+   lastHudForeground=foreground;
+   hud.RaiseWithoutFocus();
+  }
+ }
  static Point HudLocation(Rectangle rect,Size size,int index,int margin){
   int dx=Math.Max(0,rect.Width-size.Width),dy=Math.Max(0,rect.Height-size.Height);
   int x=Math.Min(dx/2,margin),y=Math.Min(dy/2,margin);
@@ -237,7 +282,7 @@ partial class Harekaze {
  }
  void SyncPixelTimer(){pixelTimer.Enabled=prefs.PixelShift&&hud.Visible&&!testing;}
  void PositionHud(bool save){
-  var screen=TargetScreen();if(save||target=="")target=screen.DeviceName;
+  var screen=TargetScreen();
   var desired=Hud.Measure(hud.Fields,hud.Compact);
   desired.Width=Math.Min(desired.Width,Math.Max(1,screen.WorkingArea.Width-Px(32)));
   hud.ClientSize=desired;
@@ -252,7 +297,7 @@ partial class Harekaze {
   if(hud.Visible){
    hud.Hide();if(!hardwareActive)Sampling(false);
   }else{
-   PositionHud(false);hud.Show();if(!running)Sampling(true);
+   PositionHud(false);hud.Show();hud.RaiseWithoutFocus();if(!running)Sampling(true);
   }
   RefreshDisplay();
  }
@@ -261,6 +306,7 @@ partial class Harekaze {
   if(monitor.Visible&&WindowState!=FormWindowState.Minimized)monitor.Invalidate();
   if(hud.IsDisposed)return;
   hud.UpdateSample(points.LastOrDefault(),running);
+  CheckHudOrder();
   string t=hud.Visible?"Overlay on":"Overlay";
   if(overlayButton.Text!=t){StyleButton(overlayButton,t,hud.Visible?mint:panel);overlayButton.AccessibleName=hud.Visible?"Overlay on":"Overlay off";}
  }
@@ -340,6 +386,15 @@ partial class Harekaze {
   TestAutoOverlay();
   ToggleOverlay();
   if(!hud.Visible||!hud.TopMost||(WindowStyle(hud.Handle,-20)&HudFlags)!=HudFlags)throw new Exception("Overlay styles");
+  using(var game=new Form{FormBorderStyle=FormBorderStyle.None,TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,Bounds=hud.Bounds}){
+   game.Show();
+   if(!hud.Behind(game.Handle))throw new Exception("Borderless overlay test setup");
+   var active=GetForegroundWindow();
+   lastHudForeground=game.Handle;
+   MaintainHudOrder(game.Handle);lastHudForeground=IntPtr.Zero;
+   if(hud.Behind(game.Handle)||active!=GetForegroundWindow())throw new Exception("Overlay z-order or activation");
+   game.Close();
+  }
   using(var bmp=new Bitmap(hud.Width,hud.Height)){hud.DrawToBitmap(bmp,hud.ClientRectangle);bmp.Save("test-data/overlay.png");}
   File.WriteAllText("test-data/shortcuts.txt","Toggle "+showBound+" / position "+moveBound);
   WindowState=FormWindowState.Minimized;

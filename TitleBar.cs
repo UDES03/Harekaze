@@ -5,6 +5,16 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 partial class Harekaze {
+ // Suppressing non-client paint alone does not stop Windows from restoring
+ // a caption when a modal dialog disables its owner. Keep the sizing styles.
+ const int CaptionStyle=0x00C00000;
+ protected override CreateParams CreateParams{
+  get{
+   var cp=base.CreateParams;
+   cp.Style&=~CaptionStyle;
+   return cp;
+  }
+ }
  const int HeaderHeight=64;
  const int HTCLIENT=1,HTCAPTION=2,HTMAXBUTTON=9;
  readonly CaptionKey minimiseKey=new CaptionKey(0),sizeKey=new CaptionKey(1),closeKey=new CaptionKey(2);
@@ -77,7 +87,7 @@ partial class Harekaze {
  }
  void TestTitleBar(){
   var before=Bounds;
-  if(Size!=ClientSize||HeaderHit(new Point(Px(45),Px(33)))!=HTCAPTION||
+  if((WindowStyle(Handle,-16)&CaptionStyle)!=0||Size!=ClientSize||HeaderHit(new Point(Px(45),Px(33)))!=HTCAPTION||
      HeaderHit(new Point(1,1))!=13||HeaderHit(new Point(ClientSize.Width-1,ClientSize.Height-1))!=17)
    throw new Exception("Dashboard frame");
   var middle=new Point(sizeKey.Left+sizeKey.Width/2,sizeKey.Top+sizeKey.Height/2);
@@ -171,6 +181,7 @@ partial class Harekaze {
    try{base.WndProc(ref m);}finally{restoringFrame=previous;}
    return true;
   }
+  if(m.Msg==0xAE||m.Msg==0xAF){m.Result=IntPtr.Zero;return true;}
   if(m.Msg==0x85){m.Result=IntPtr.Zero;return true;}
   if(m.Msg==0x86)m.LParam=(IntPtr)(-1);
   if(m.Msg==0x317)m.LParam=(IntPtr)(m.LParam.ToInt64()&~2L);

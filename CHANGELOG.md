@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.2.0-beta.4
+
+- Remove the native dashboard caption when opening Settings and other modal windows. Align the dock fields and use equal row spacing.
+- Add Follow game display to the Overlay menu and preserve saved monitor choices. Recover the click-through overlay above a foreground topmost window without taking focus.
+- Windowed and borderless games are supported. Exclusive fullscreen or game restrictions can still hide the overlay.
+
 ## v1.2.0-beta.3
 
 - Integrate the dashboard title and navigation in a single header with one compass and a smaller wordmark.
