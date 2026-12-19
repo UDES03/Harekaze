@@ -100,7 +100,7 @@ partial class Harekaze {
   var hide=new UiCheck{Text="Hide empty Omni channels",Checked=hideEmpty};Place(f,hide,593,20,270,38);
   hide.CheckedChanged+=delegate{hideEmpty=hide.Checked;SavePreferences();RenderDevices(SelectedKey());};
   deviceList=new SakuraGrid{ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,BackgroundColor=bg,GridColor=bg,BorderStyle=BorderStyle.None,EnableHeadersVisualStyles=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false};
-  deviceList.Name="DevicesTable";deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,16);deviceList.DefaultCellStyle.SelectionForeColor=textInk;
+  deviceList.DefaultCellStyle.BackColor=panel;deviceList.DefaultCellStyle.SelectionBackColor=Tint(panel,mint,24);deviceList.DefaultCellStyle.SelectionForeColor=textInk;
   deviceList.ColumnHeadersDefaultCellStyle.BackColor=panel;deviceList.ColumnHeadersDefaultCellStyle.ForeColor=mint;
   deviceList.ColumnHeadersHeight=Px(31);deviceList.RowTemplate.Height=Px(39);
   int[] widths={275,125,135,165,120,116};

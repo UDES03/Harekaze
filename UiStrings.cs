@@ -294,6 +294,8 @@ partial class Harekaze {
    Add("Dock paused in game","游戏中已暂停快捷栏","ゲーム中はドックを一時停止");
    Add("Hardware","硬件","ハードウェア");
    Add("Batteries","电量","バッテリー");
+   Add("Open in Explorer","在文件资源管理器中打开","エクスプローラーで開く");
+   Add("This folder is unavailable. Check the drive or scan again.","无法打开此文件夹。请检查驱动器或重新扫描。","フォルダーを開けません。ドライブを確認するか、再スキャンしてください。");
    Add("Explorer","文件管理器","ファイル");
    Add("Sound","声音","サウンド");
    Add("Add","添加","追加");

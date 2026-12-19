@@ -201,7 +201,7 @@ partial class Harekaze {
  void TestPins(){
 
   SetPreferences(new Preferences{Accent=1,Black=true});
-  if(deviceList.DefaultCellStyle.SelectionBackColor!=Tint(panel,mint,16))throw new Exception("Device selection theme");
+  if(deviceList.DefaultCellStyle.SelectionBackColor!=grid.DefaultCellStyle.SelectionBackColor||checks.DefaultCellStyle.SelectionBackColor!=grid.DefaultCellStyle.SelectionBackColor)throw new Exception("Device selection theme");
   CheckHeader();
   const string mouse="VID_0B05&PID_1ACE/31D20000";
   devices[mouse]=new Peripheral{Key=mouse,Name="Omni mouse 31D2"};

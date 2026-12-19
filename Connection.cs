@@ -343,7 +343,7 @@ partial class Harekaze {
   linkLine.Text="Ethernet     /     Download  5.12 Mbps     /     Upload  0.82 Mbps     ·     All apps";
   RenderHealth();
   if(windows.Count!=20||!statusLine.Text.Contains("varies"))throw new Exception("Connection history");
-  ScrollSkin.Check(checks);GlassShot("connection-glass");
+  ScrollSkin.Check(checks);checks.Rows[1].Selected=true;GlassShot("connection-glass");
   var saved=Size;
   foreach(var size in new[]{MinimumSize,new Size(Px(1420),Px(850)),saved}){
    Size=size;

@@ -1,5 +1,10 @@
 ﻿# Harekaze release notes
 
+## v1.2.0-beta.6
+
+- Match row highlights across Storage, Connection and Devices. Use glass gradients in Aero, translucent selection in Sakura and matching accent fills in Modern and OLED.
+- Open the selected Storage folder in Explorer from the button, a double-click on the map or table, or Enter in the table.
+
 ## v1.2.0-beta.5
 
 - Align both overlay previews and smooth the rounded edges. The live overlay and taskbar strip keep their own sizes.

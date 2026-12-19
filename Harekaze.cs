@@ -108,7 +108,7 @@ partial class Harekaze : Form {
  Surface map=new Surface();
  Picker baseline=new Picker(), filter=new Picker();
  Label detail=new UiLabel(),headline=new UiLabel();
- Button folders=new SoftButton();
+ Button folders=new SoftButton(),openFolder=new SoftButton();
  List<Snapshot> history=new List<Snapshot>();
  List<Entry> rows=new List<Entry>();
  Dictionary<Entry,Rectangle> tiles=new Dictionary<Entry,Rectangle>();
@@ -158,10 +158,8 @@ partial class Harekaze : Form {
   Place(this,baseline,814,154,279,29,right);
   Place(this,map,26,198,1068,192,wide);map.Cursor=Cursors.Hand;
   map.Paint+=PaintPage;map.Paint+=PaintMap;grid.CellPainting+=PaintGlassTable;
-  map.MouseClick+=(o,a)=>{
-   var hit=tiles.FirstOrDefault(t=>t.Value.Contains(a.Location)).Key;
-   if(hit!=null)grid.CurrentCell=grid.Rows[rows.IndexOf(hit)].Cells[0];
-  };
+  map.MouseClick+=(o,a)=>{if(a.Button==MouseButtons.Left)SelectTile(a.Location);};
+  map.MouseDoubleClick+=(o,a)=>{if(a.Button==MouseButtons.Left&&SelectTile(a.Location))OpenSelectedFolder();};
   Place(this,grid,28,406,1064,216,wide|AnchorStyles.Bottom);
   grid.ReadOnly=true;grid.AllowUserToAddRows=false;grid.AllowUserToDeleteRows=false;grid.RowHeadersVisible=false;
   grid.MultiSelect=false;grid.BackgroundColor=bg;grid.BorderStyle=BorderStyle.None;grid.CellBorderStyle=DataGridViewCellBorderStyle.SingleHorizontal;
@@ -173,12 +171,24 @@ partial class Harekaze : Form {
   grid.Columns[0].AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;
   int[] widths={0,80,145,155,140};
   foreach(DataGridViewColumn c in grid.Columns){if(c.Index>0)c.Width=Px(widths[c.Index]);c.SortMode=DataGridViewColumnSortMode.NotSortable;}
-  Place(this,detail,28,638,1064,28,bottom);detail.ForeColor=textInk;detail.AutoEllipsis=true;
+  Place(this,detail,28,638,864,28,bottom);detail.ForeColor=textInk;detail.AutoEllipsis=true;
   Place(this,status,28,674,1064,31,bottom);status.ForeColor=muted;
   grid.CellFormatting+=delegate(object sender,DataGridViewCellFormattingEventArgs e){
    if(e.ColumnIndex==4&&e.Value is string)e.Value=UiStrings.Get((string)e.Value);
   };
-  grid.SelectionChanged+=delegate{SelectRow();};
+  StyleButton(openFolder,"Open in Explorer",panel);
+  Place(this,openFolder,904,634,188,36,AnchorStyles.Right|AnchorStyles.Bottom);
+  openFolder.Enabled=false;openFolder.Click+=delegate{OpenSelectedFolder();};
+  grid.CellMouseDoubleClick+=(sender,e)=>{
+   if(e.Button!=MouseButtons.Left||e.RowIndex<0||e.ColumnIndex<0)return;
+   grid.CurrentCell=grid.Rows[e.RowIndex].Cells[e.ColumnIndex];
+   OpenSelectedFolder();
+  };
+  grid.KeyDown+=(sender,e)=>{
+   if(e.KeyData!=Keys.Enter||selected==null)return;
+   e.SuppressKeyPress=true;OpenSelectedFolder();
+  };
+  grid.CurrentCellChanged+=delegate{SelectRow();};
   filter.SelectedIndexChanged+=delegate{Render();};baseline.SelectedIndexChanged+=delegate{Render();};
   scan.Click+=delegate{Run();};folders.Click+=delegate{Manage();};SetupMonitor(test);SetupDesktop();
   if(!test)Switch(true,true);
@@ -235,8 +245,34 @@ partial class Harekaze : Form {
    }
   }
  }
+ bool SelectTile(Point point){
+  var hit=tiles.FirstOrDefault(t=>t.Value.Contains(point)).Key;
+  int index=hit==null?-1:rows.IndexOf(hit);
+  if(index<0||index>=grid.Rows.Count)return false;
+  grid.CurrentCell=grid.Rows[index].Cells[0];
+  return selected==hit;
+ }
+ static System.Diagnostics.ProcessStartInfo ExplorerFor(string path){
+  // Snapshots can outlive folders. Pass only an existing local directory to Explorer.
+  if(string.IsNullOrEmpty(path)||path.Length<3||!char.IsLetter(path[0])||path[1]!=':'||
+     path[2]!='\\'||path.IndexOfAny(Path.GetInvalidPathChars())>=0||path.IndexOf(':',2)>=0)return null;
+  string folder=Path.GetFullPath(path);
+  if(!Directory.Exists(folder))return null;
+  if(folder.EndsWith("\\"))folder+=".";
+  return new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),
+   "\""+folder+"\""){UseShellExecute=false};
+ }
+ void OpenSelectedFolder(){
+  if(selected==null)return;
+  try{
+   var request=ExplorerFor(selected.Path);
+   if(request!=null){using(System.Diagnostics.Process.Start(request)){}return;}
+  }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}catch(NotSupportedException){}catch(System.ComponentModel.Win32Exception){}
+  MessageBox.Show(this,UiStrings.Get("This folder is unavailable. Check the drive or scan again."),"Harekaze",MessageBoxButtons.OK,MessageBoxIcon.Information);
+ }
  void SelectRow(){
   selected=grid.CurrentRow==null?null:grid.CurrentRow.Tag as Entry;
+  openFolder.Enabled=selected!=null;
   map.Invalidate();detail.Text="";
   if(selected==null)return;
   detail.Text=selected.Path;
@@ -333,6 +369,12 @@ partial class Harekaze : Form {
       app.DrawToBitmap(bmp,new Rectangle(0,0,app.Width,app.Height));bmp.Save("test-data/preview.png");
      }
      if(app.tiles.Count==0)throw new Exception("Map");
+     var tile=app.tiles.OrderByDescending(t=>t.Value.Width).First();
+     if(!app.SelectTile(new Point(tile.Value.Left+1,tile.Value.Top+1))||app.selected!=tile.Key||!app.openFolder.Enabled||app.detail.Right>=app.openFolder.Left)throw new Exception("Storage folder action");
+     var folder=Directory.CreateDirectory(Path.Combine(home,"Folder with spaces 晴風")).FullName;
+     var request=ExplorerFor(folder);
+     if(request==null||request.Arguments!="\""+folder+"\""||ExplorerFor(Path.Combine(folder,"missing"))!=null||
+        ExplorerFor(ConfigPath)!=null||ExplorerFor("https://example.org")!=null)throw new Exception("Explorer path handling");
      app.GlassShot("storage-glass");app.TestNavigation();app.TestMonitor();app.TestLanguages();app.TestReliability();app.launcher.Check();
      File.WriteAllText("test-report.txt","PASS recovery + second launch + backup + settings + sensor wall + analytics + sessions + peripherals + connection + monitor + "+app.rows.Count+" folders, "+app.tiles.Count+" tiles");
     }
