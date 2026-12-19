@@ -249,7 +249,7 @@ partial class Harekaze {
   if(b==null)return "";
   double seconds=a==null?0:(b.Time-a.Time)/(double)Stopwatch.Frequency;
   if(seconds<=0||seconds>10||b.Id==""||a.Id!=b.Id||a.Down>b.Down||a.Up>b.Up)return b.Kind;
-  return b.Kind+"     /     Download  "+((b.Down-a.Down)*8e-6/seconds).ToString("0.00")+" Mbps     /     Upload  "+((b.Up-a.Up)*8e-6/seconds).ToString("0.00")+" Mbps     ·     All apps";
+  return b.Kind+"     /     Download  "+((b.Down-a.Down)*8e-6/seconds).ToString("0.00")+" Mbps     /     Upload  "+((b.Up-a.Up)*8e-6/seconds).ToString("0.00")+" Mbps     |     All apps";
  }
  async void Measure(){
   if(busyPing||!pulse.Enabled||testing||healthClosing)return;
@@ -278,15 +278,15 @@ partial class Harekaze {
  static string Verdict(List<int> remote,List<int> local){
   if(remote.Count==0)return "Collecting samples";
   if(remote.All(v=>v==-2))return "Probe errors";
-  if(remote.All(v=>v<0))return "No public replies · ICMP may be filtered";
+  if(remote.All(v=>v<0))return "No public replies | ICMP may be filtered";
   if(remote.Count<5)return "Collecting samples";
-  if(remote.Any(v=>v==-2))return "Some probes failed · excluded from the no-reply rate";
+  if(remote.Any(v=>v==-2))return "Some probes failed | excluded from the no-reply rate";
   if(local.Count>=5&&local.Count(v=>v>=0)>=3){
    bool routerSpikes=Jitter(local)>10;
    if(routerSpikes&&(Jitter(remote)>10||remote.Contains(-1)))return "Router and internet latency vary";
    if(local.All(v=>v>=0)&&Jitter(local)<=5){
-    if(remote.Contains(-1))return "Router stable · Internet replies missing";
-    if(Jitter(remote)>10||Percentile(remote,.95)-Percentile(remote,.5)>30)return "Router stable · Internet latency varies";
+    if(remote.Contains(-1))return "Router stable | Internet replies missing";
+    if(Jitter(remote)>10||Percentile(remote,.95)-Percentile(remote,.5)>30)return "Router stable | Internet latency varies";
    }
   }
   if(remote.Any(v=>v==-1))return "Missed replies";
@@ -300,7 +300,7 @@ partial class Harekaze {
   meters[0].Text=data.Count==0?"—":Ms(data.Last());
   meters[1].Text=Ms(Jitter(data));meters[2].Text=NoReply(data);
   meters[3].Text=r.Local.Count==0?"—":Ms(r.Local.Last());
-  statusLine.Text=healthMode==2?"Off":UiStrings.Get(Verdict(data,r.Local))+"    ·    "+publicTarget;
+  statusLine.Text=healthMode==2?"Off":UiStrings.Get(Verdict(data,r.Local))+"    |    "+publicTarget;
   if(currentWindow==null)linkLine.Text=healthMode==2?"":"Checking the active network adapter…";
   timeline.Invalidate();
  }
@@ -331,8 +331,8 @@ partial class Harekaze {
   ChangeTarget(defaultTarget);
   var smooth=new List<int>{1,2,1,1,2};
   var spikes=new List<int>{14,90,12,75,11};
-  if(Verdict(spikes,smooth)!="Router stable · Internet latency varies"||Verdict(spikes,spikes)!="Router and internet latency vary"||
-   Verdict(spikes,new List<int>())!="Internet latency varies"||Verdict(new List<int>{1,2,1,-1,2},smooth)!="Router stable · Internet replies missing")throw new Exception("Latency comparison");
+  if(Verdict(spikes,smooth)!="Router stable | Internet latency varies"||Verdict(spikes,spikes)!="Router and internet latency vary"||
+   Verdict(spikes,new List<int>())!="Internet latency varies"||Verdict(new List<int>{1,2,1,-1,2},smooth)!="Router stable | Internet replies missing")throw new Exception("Latency comparison");
   OpenHealth();CheckHeader();
   if(!health.Visible||!ShouldCheck||NoReply(new List<int>{-2,-1,7})!="50%"||NoReply(new List<int>{-2})!="—")throw new Exception("Connection metrics");
   for(int j=0;j<22;j++){
@@ -340,7 +340,7 @@ partial class Harekaze {
    for(int i=0;i<54;i++){currentWindow.Remote.Add(22+i%5+(i%17==9?38:0));currentWindow.Local.Add(1+i%3);}
    if(j!=21)FinishWindow();
   }
-  linkLine.Text="Ethernet     /     Download  5.12 Mbps     /     Upload  0.82 Mbps     ·     All apps";
+  linkLine.Text="Ethernet     /     Download  5.12 Mbps     /     Upload  0.82 Mbps     |     All apps";
   RenderHealth();
   if(windows.Count!=20||!statusLine.Text.Contains("varies"))throw new Exception("Connection history");
   ScrollSkin.Check(checks);checks.Rows[1].Selected=true;GlassShot("connection-glass");

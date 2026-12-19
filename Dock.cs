@@ -179,7 +179,7 @@ partial class Harekaze {
    if(down>=0&&(Math.Abs(start.X-e.X)>Px(5)||Math.Abs(start.Y-e.Y)>Px(5)))handled=true;
    int i=Hit(e.Location);if(i==hover)return;
    hover=i;Cursor=i>=0?Cursors.Hand:Cursors.SizeAll;
-   tip.SetToolTip(this,i<0?"":i==entries.Count?UiStrings.Get("Add or drop shortcuts here"):Title(entries[i])+"   ·   Drag to move, right-click to edit");
+   tip.SetToolTip(this,i<0?"":i==entries.Count?UiStrings.Get("Add or drop shortcuts here"):Title(entries[i])+"   |   Drag to move, right-click to edit");
    RefreshSkin();
   }
   protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);if(hover<0)return;hover=-1;RefreshSkin();}

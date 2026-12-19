@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.2.0-rc.1
+
+- Fix an invisible overlay when starting at 100% opacity and restore full opacity after changing it.
+- Use vertical bars between readings and include a community translation template.
+- Check overlay placement on connected displays during self-tests.
+
 ## v1.2.0-beta.7
 
 - Draw the Aero preview border once at the final size. Smooth the outer preview background and check both edges of the overlay and battery strip.

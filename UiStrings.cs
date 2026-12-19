@@ -15,8 +15,8 @@ partial class Harekaze {
    Add("Enter a valid IPv4 destination.","请输入有效的 IPv4 目标地址。","有効な IPv4 アドレスを入力してください。");
    Add("Could not save ping target.","无法保存检测目标。","送信先を保存できませんでした。");
    Add("Router and internet latency vary","路由器和外网延迟均有波动","ルーターと外部の遅延がともに不安定です");
-   Add("Router stable · Internet replies missing","路由器稳定，外网有请求未响应","ルーターは安定・外部から一部応答なし");
-   Add("Router stable · Internet latency varies","路由器稳定，外网延迟波动","ルーターは安定・外部への遅延が不安定です");
+   Add("Router stable | Internet replies missing","路由器稳定，外网有请求未响应","ルーターは安定 | 外部から一部応答なし");
+   Add("Router stable | Internet latency varies","路由器稳定，外网延迟波动","ルーターは安定 | 外部への遅延が不安定です");
    Add("Follow game display","跟随游戏显示器","ゲーム画面に追従");
    Add("Primary","主显示器","メイン");
    Add("Fullscreen on ","全屏显示于 ","全画面表示 ");
@@ -133,11 +133,11 @@ partial class Harekaze {
    Add("Not detected","未检测到","未検出");
    Add("Timed out","超时","タイムアウト");
    Add("Read failed","读取失败","読み取り失敗");
-   Add("Scanning · refresh queued","正在扫描，已排队刷新","スキャン中・更新待ち");
-   Add("Scan failed · retry","扫描失败，请重试","スキャン失敗・再試行");
+   Add("Scanning | refresh queued","正在扫描，已排队刷新","スキャン中 | 更新待ち");
+   Add("Scan failed | retry","扫描失败，请重试","スキャン失敗 | 再試行");
    Add("Scan failed","扫描失败","スキャン失敗");
-   Add("No public replies · ICMP may be filtered","外网无响应，ICMP 可能被过滤","外部から応答なし・ICMP 制限の可能性あり");
-   Add("Some probes failed · excluded from the no-reply rate","部分检测失败，未计入未响应率","一部測定失敗・応答なしの割合から除外");
+   Add("No public replies | ICMP may be filtered","外网无响应，ICMP 可能被过滤","外部から応答なし | ICMP 制限の可能性あり");
+   Add("Some probes failed | excluded from the no-reply rate","部分检测失败，未计入未响应率","一部測定失敗 | 応答なしの割合から除外");
    Add("Probe error","检测出错","測定エラー");
    Add("Checking 1.1.1.1","正在检测 1.1.1.1","1.1.1.1 を確認中");
    Add("No reply from 1.1.1.1","1.1.1.1 未响应","1.1.1.1 から応答なし");
@@ -213,10 +213,10 @@ partial class Harekaze {
    Add("GRAPHICS CLOCK","核心频率","GPU クロック");
    Add("GPU FAN","显卡风扇","GPU ファン");
    Add("Utilisation","使用率","使用率");
-   Add("Utilisation · Paused","使用率 · 已暂停","使用率・一時停止中");
+   Add("Utilisation | Paused","使用率 | 已暂停","使用率 | 一時停止中");
    Add("Graphics engine","图形引擎","グラフィックス");
    Add("Scale  0–100 °C","范围  0–100 °C","範囲 0～100 °C");
-   Add("Storage   ·   Low space","存储   ·   空间不足","ストレージ・空き容量不足");
+   Add("Storage   |   Low space","存储   |   空间不足","ストレージ | 空き容量不足");
    Add("Ready for games","等待游戏启动","ゲームの起動待ち");
    Add("Checking batteries","正在读取电量","残量を確認中");
    Add("Open to check batteries","点击查看电量","開いて残量を確認");
@@ -232,7 +232,7 @@ partial class Harekaze {
    Add("Exit Harekaze","退出晴风","晴風を終了");
    Add("Reset style","重置样式","初期設定に戻す");
    Add("Style","界面样式","スタイル");
-   Add("Harekaze Modern","晴風 · 现代","晴風 モダン");
+   Add("Harekaze Modern","晴風 | 现代","晴風 モダン");
    Add("OLED Black","OLED 纯黑","OLED ブラック");
    Add("Aero Glass","Aero 玻璃","Aero ガラス");
    Add("Sakura Light","樱花浅色","桜ライト");
@@ -436,16 +436,16 @@ partial class Harekaze {
    if(english.StartsWith("Last ")&&english.Contains("Median "))return english.Replace("Last ",(jp?"前回 ":"上次 ")).Replace("Median ",(jp?"中央値 ":"中位数 "));
    if(english.Contains("     /     Download  "))return english.Replace("Download",(jp?"受信":"下载")).Replace("Upload",(jp?"送信":"上传")).Replace("All apps",(jp?"全アプリ":"所有应用"));
    if(english.StartsWith("Checked "))return (jp?"確認済み ":"已检查 ")+english.Substring(8);
-   if(english.Contains(" incomplete · "))return english.Replace(" incomplete · ",(jp?" 件未完了 · ":" 个未完成 · "));
+   if(english.Contains(" incomplete | "))return english.Replace(" incomplete | ",(jp?" 件未完了 | ":" 个未完成 | "));
    if(english.EndsWith(" skipped"))return english.Replace(" skipped",(jp?" 件スキップ":" 个已跳过"));
-   if(english.EndsWith(" · saved"))return Get(english.Substring(0,english.Length-8))+(jp?" · 前回":" · 上次");
+   if(english.EndsWith(" | saved"))return Get(english.Substring(0,english.Length-8))+(jp?" | 前回":" | 上次");
    if(english.Contains("    /    Moving via launcher could free ~")){
     int start=english.IndexOf("    /    Moving via launcher");
     return english.Substring(0,start)+english.Substring(start).Replace("Moving via launcher could free ~",(jp?"ランチャーで移動すると約 ":"通过启动器迁移可释放约 ")).Replace(" on C:",(jp?"（C:）の空きが増えます":"（C:）")).Replace("D: would have ~",(jp?"D: の空きは約 ":"D: 将剩余约 ")).Replace(" free","");
    }
    if(english.StartsWith("No measured folder growth of 1 GiB or more since "))return (jp?"":"自 ")+english.Substring(english.IndexOf(" since ")+7)+(jp?" 以降、1 GiB 以上増えたフォルダーはありません":" 以来，没有文件夹增长达到 1 GiB");
    if(english.StartsWith("Largest increase   /   "))return english.Replace("Largest increase",(jp?"最大増加":"增长最多")).Replace(" grew by ",(jp?" 増加量 ":" 增加 ")).Replace(" since ",(jp?"、比較対象 ":"，对比 "));
-   if(english.Contains(" folders    ·    "))return english.Replace(" folders",(jp?" フォルダー":" 个文件夹")).Replace("Baseline saved",(jp?"基準を保存":"已保存基准")).Replace(" grew by at least 1 GiB",(jp?" 件が 1 GiB 以上増加":" 个增长至少 1 GiB")).Replace(" partial",(jp?" 件は一部のみ":" 个未完整扫描"));
+   if(english.Contains(" folders    |    "))return english.Replace(" folders",(jp?" フォルダー":" 个文件夹")).Replace("Baseline saved",(jp?"基準を保存":"已保存基准")).Replace(" grew by at least 1 GiB",(jp?" 件が 1 GiB 以上増加":" 个增长至少 1 GiB")).Replace(" partial",(jp?" 件は一部のみ":" 个未完整扫描"));
    if(english.EndsWith(" logical processors"))return english.Split(' ')[0]+(jp?" 論理プロセッサ":" 个逻辑处理器");
    if(english.StartsWith("of ")&&english.EndsWith(" GiB"))return (jp?"合計 ":"共 ")+english.Substring(3);
    if(english.StartsWith("Version "))return (jp?"バージョン ":"版本 ")+english.Substring(8);

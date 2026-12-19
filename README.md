@@ -1,5 +1,11 @@
-﻿# Harekaze 1.2 Beta 7 | 晴風
+﻿# Harekaze 1.2 RC1 | 晴風
 Extract the ZIP and run Harekaze.exe on Windows. Unsigned local build. Windows x64. Overview opens first. Select Storage to review snapshots or run a manual scan.
+
+## Community translations
+
+Copy Harekaze-Translations.csv and name the copy for your language, for example Harekaze-fr-FR.csv. Open it as UTF-8 with comma separators and set the columns to text. Translate the English column into the empty Translation column. The last two columns show Simplified Chinese and Japanese for reference.
+
+Keep the headers, row order, placeholders such as {0} and {1}, literal \n line breaks and | separators. Leave uncertain translations blank. Save as UTF-8 CSV and submit it in a pull request with the language and region. The file covers the app and installer string tables. Some generated messages are separate. Harekaze does not load CSV files at runtime.
 
 ## Dashboard window
 

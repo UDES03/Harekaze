@@ -288,7 +288,7 @@ partial class Harekaze {
     if(channel.Id==2||channel.Id==3){
      string token=Devices.ReceiverKey(path);
      key+="/"+token;
-     found[key]=new Peripheral{Key=key,Name=channel.Name+"  ·  "+token.Substring(0,4),Count=1,Readable=true};
+     found[key]=new Peripheral{Key=key,Name=channel.Name+"  |  "+token.Substring(0,4),Count=1,Readable=true};
     }
     if(HarpeChannel(key)&&pct<0){
      System.Threading.Thread.Sleep(180);
@@ -307,7 +307,7 @@ partial class Harekaze {
  async void ScanDevices(bool manualRefresh=false){
   if(testing||IsDisposed)return;
   if(scanning){
-   if(manualRefresh){refreshPending=true;ScanNote("Scanning · refresh queued");}
+   if(manualRefresh){refreshPending=true;ScanNote("Scanning | refresh queued");}
    return;
   }
   scanning=true;ScanNote("Checking batteries…");
@@ -339,11 +339,11 @@ partial class Harekaze {
     }
     RenderDevices(SelectedKey());
    }
-   ScanNote((missed>0?missed+" incomplete · ":"Checked ")+DateTime.Now.ToString("HH:mm:ss"));
+   ScanNote((missed>0?missed+" incomplete | ":"Checked ")+DateTime.Now.ToString("HH:mm:ss"));
   }catch(Exception e){
    if(!IsDisposed){
     TraceRun("Battery scan failed: "+e.GetType().Name);
-    ScanNote("Scan failed · retry");
+    ScanNote("Scan failed | retry");
     foreach(var d in devices.Values){d.Level=-1;d.Status="Scan failed";}
     RenderDevices(SelectedKey());
    }
@@ -357,7 +357,7 @@ partial class Harekaze {
  void UpdateLog(){
   var key=SelectedKey();
   var items=recent.Where(x=>x.Key==key).Reverse().Take(4).Select(x=>x.When.ToString(UiStrings.DatePattern)+"  "+x.Level+"% ("+UiStrings.Get(x.Source)+")");
-  batteryLog.Text=items.Any()?String.Join(sideTools?Environment.NewLine:"    •    ",items):"No readings yet";
+  batteryLog.Text=items.Any()?String.Join(sideTools?Environment.NewLine:"    |    ",items):"No readings yet";
  }
  void RenderDevices(string select){
   var visible=devices.Values.Where(d=>!hideEmpty||!d.Key.Contains("/")||d.Level>=0||pins.Contains(d.Key)||names.ContainsKey(d.Key)||recent.Any(r=>r.Key==d.Key)).ToList();
@@ -368,7 +368,7 @@ partial class Harekaze {
   foreach(var d in visible.OrderByDescending(x=>x.Key==Beast).ThenBy(x=>x.Name)){
    var last=recent.LastOrDefault(x=>x.Key==d.Key);
    string value=d.Level>=0?d.Level+"%":last==null?"—":last.Level+"% (saved)";
-   int i=deviceList.Rows.Add(pretty(d),d.Key.Substring(4,4)+":"+d.Key.Substring(13,4),value,d.Level>=0?(d.Status=="ROG live"?"ROG live":"Live HID"):last==null?(d.Status??(d.Readable?"Not reported":"Access limited")):last.Source+" · saved",d.Level>=0?d.ReadAt.ToString("HH:mm:ss"):last==null?"—":last.When.ToString("dd/MM HH:mm"));
+   int i=deviceList.Rows.Add(pretty(d),d.Key.Substring(4,4)+":"+d.Key.Substring(13,4),value,d.Level>=0?(d.Status=="ROG live"?"ROG live":"Live HID"):last==null?(d.Status??(d.Readable?"Not reported":"Access limited")):last.Source+" | saved",d.Level>=0?d.ReadAt.ToString("HH:mm:ss"):last==null?"—":last.When.ToString("dd/MM HH:mm"));
    if(d.Status!=null&&(d.Level<0||d.Key==Beast||HarpeChannel(d.Key)))deviceList.Rows[i].Cells[3].Value=d.Status;
    var star=deviceList.Rows[i].Cells[5];star.Value=pins.Contains(d.Key)?"★  Pinned":"☆  Pin";
    star.Style.SelectionForeColor=textInk;star.Style.ForeColor=pins.Contains(d.Key)?mint:muted;

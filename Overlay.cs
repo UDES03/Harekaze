@@ -17,7 +17,19 @@ partial class Harekaze {
   public Hud(){
    FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
    StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;
-   ClientSize=Measure(127,false);DoubleBuffered=true;BackColor=bg;Opacity=.94;ClipEdges(this,9);
+   ClientSize=Measure(127,false);DoubleBuffered=true;BackColor=bg;ClipEdges(this,9);
+  }
+  // A layered window needs an explicit alpha even when fully opaque.
+  [DllImport("user32.dll")]static extern bool SetLayeredWindowAttributes(IntPtr window,uint key,byte alpha,uint flags);
+  [DllImport("user32.dll")]public static extern bool GetLayeredWindowAttributes(IntPtr window,out uint key,out byte alpha,out uint flags);
+  byte alpha=240;
+  public void SetOpacity(int percent){
+   alpha=(byte)Math.Round(percent*255d/100);
+   if(IsHandleCreated)SetLayeredWindowAttributes(Handle,0,alpha,2);
+  }
+  protected override void OnHandleCreated(EventArgs e){
+   base.OnHandleCreated(e);
+   SetLayeredWindowAttributes(Handle,0,alpha,2);
   }
   protected override bool ShowWithoutActivation {get{return true;}}
   protected override CreateParams CreateParams {
@@ -153,7 +165,7 @@ partial class Harekaze {
  void UpdateShortcutHints(){
   hints.SetToolTip(overlayButton,UiStrings.Get("Toggle overlay")+"   "+BindingName(prefs.OverlayMod,prefs.OverlayFn)+(showBound?"":UiStrings.Get(" (in app only)")));
   hints.SetToolTip(positionButton,UiStrings.Get("Cycle corners")+"   "+BindingName(prefs.CornerMod,prefs.CornerFn)+(moveBound?"":UiStrings.Get(" (in app only)")));
-  hints.SetToolTip(wallButton,"F"+prefs.WallFn+"   ·   "+UiStrings.Get("Right-click for fullscreen on another display"));
+  hints.SetToolTip(wallButton,"F"+prefs.WallFn+"   |   "+UiStrings.Get("Right-click for fullscreen on another display"));
  }
  void Rebind(){
   if(showBound)UnregisterHotKey(hotWindow,ShowKey);
@@ -205,7 +217,7 @@ partial class Harekaze {
    positions.Items.Add(follow);positions.Items.Add(new ToolStripSeparator());
    foreach(var screen in Screen.AllScreens){
     var name=screen.DeviceName;
-    positions.Items.Add(name.Substring(name.LastIndexOf('\\')+1)+(screen.Primary?"  ·  "+UiStrings.Get("Primary"):"")).Enabled=false;
+    positions.Items.Add(name.Substring(name.LastIndexOf('\\')+1)+(screen.Primary?"  |  "+UiStrings.Get("Primary"):"")).Enabled=false;
     for(int j=0;j<4;j++){
      int n=j;
      var item=new ToolStripMenuItem(corners[n]){Checked=name==TargetScreen().DeviceName&&n==corner};
@@ -334,6 +346,15 @@ partial class Harekaze {
  void TestOverlay(){
   if(GetChildAtPoint(new Point(overlayButton.Left-Px(30),overlayButton.Top+Px(10))) is Button||overlayButton.Width!=Px(40))throw new Exception("Overlay label hit area");
   TestUpgrade();
+  foreach(var display in Screen.AllScreens){
+   var work=display.WorkingArea;
+   for(int cornerIndex=0;cornerIndex<4;cornerIndex++){
+    var start=HudLocation(work,hud.Size,cornerIndex,16);
+    for(int i=0;i<offsets.Length;i++)
+     if(!work.Contains(new Rectangle(ShiftWithin(start,hud.Size,work,i),hud.Size)))
+      throw new Exception("Overlay outside "+display.DeviceName);
+   }
+  }
   var bar=new Rectangle(-1920,1040,1920,40);
   var tray=new Rectangle(-240,1040,240,40);
   var stripSize=new Size(310,32);
@@ -382,6 +403,17 @@ partial class Harekaze {
     }
    }
    image.Save("test-data/switch-scales.png");
+  }
+  using(var probe=new Hud()){
+   probe.SetOpacity(100);bool initial=true;
+   foreach(int percent in new[]{100,40,94,100}){
+    var handle=probe.Handle;
+    if(!initial)probe.SetOpacity(percent);
+    initial=false;
+    uint key,flags;byte alpha;
+    if(!Hud.GetLayeredWindowAttributes(handle,out key,out alpha,out flags)||(flags&2)==0||alpha!=(byte)Math.Round(percent*255d/100))
+     throw new Exception("Overlay alpha "+percent);
+   }
   }
   TestAutoOverlay();
   ToggleOverlay();

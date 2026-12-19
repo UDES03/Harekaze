@@ -34,7 +34,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.2 Beta 7";
+ const string DisplayVersion="1.2 RC1";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -144,7 +144,7 @@ partial class Harekaze {
   RepaintTheme(this,old);RepaintTheme(hud,old);if(!daylight)ClearSakura();Invalidate();
   foreach(var f in OwnedForms)if(!(f is OptionsWindow))RepaintTheme(f,old);
   trayMenu.BackColor=positions.BackColor=panel;
-  timer.Interval=p.Seconds*1000;hud.Opacity=p.Opacity/100d;hud.Compact=p.Compact;
+  timer.Interval=p.Seconds*1000;hud.SetOpacity(p.Opacity);hud.Compact=p.Compact;
   hud.Fields=p.Compact?p.CompactFields:p.StandardFields;hud.ClientSize=Hud.Measure(hud.Fields,p.Compact);
   SyncPixelTimer();if(hud.Visible)PositionHud(false);
   map.Invalidate();
@@ -435,7 +435,7 @@ partial class Harekaze {
    TextAt("Restores on next launch after saving a recovery copy.",246,211,536);
    building=6;
    TextAt("Harekaze   /   晴風",246,45,510,true);
-   TextAt("Version "+DisplayVersion+"    ·    Windows x64",246,97,337);
+   TextAt("Version "+DisplayVersion+"    |    Windows x64",246,97,337);
    var copy=new SoftButton();app.StyleButton(copy,"Copy version",panel);Place(this,copy,603,94,148,39);
    copy.Click+=delegate{
     try{Clipboard.SetText("Harekaze "+DisplayVersion+" (Windows x64)");copy.Text="Copied";}

@@ -68,21 +68,21 @@ partial class Harekaze {
  }
  void UpdateOverview(){
   if(summary[2]==null||IsDisposed||Disposing)return;
-  summary[0].Caption=lowSpace?"Storage   ·   Low space":"Storage";
+  summary[0].Caption=lowSpace?"Storage   |   Low space":"Storage";
   Summary(0,spaceText,lowSpace);
   var r=currentWindow;
   if(healthMode==2)Summary(1,"Monitoring off");
   else if(r!=null&&r.Remote.Count>0){
    int last=r.Remote.Last();
-   Summary(1,last<0?(last==-2?"Probe error":UiStrings.Get("No reply from 1.1.1.1").Replace("1.1.1.1",publicTarget.ToString())):Ms(last)+"   ·   Jitter "+Ms(Jitter(r.Remote))+"   ·   "+NoReply(r.Remote)+" missed",last<0||Jitter(r.Remote)>10);
+   Summary(1,last<0?(last==-2?"Probe error":UiStrings.Get("No reply from 1.1.1.1").Replace("1.1.1.1",publicTarget.ToString())):Ms(last)+"   |   Jitter "+Ms(Jitter(r.Remote))+"   |   "+NoReply(r.Remote)+" missed",last<0||Jitter(r.Remote)>10);
   }else if(windows.Count>0&&windows[0].Address==publicTarget.ToString()){
-   var prior=windows[0];Summary(1,"Last "+prior.Started.ToString(UiStrings.DatePattern)+"   ·   Median "+Ms(Percentile(prior.Remote,.5)));
+   var prior=windows[0];Summary(1,"Last "+prior.Started.ToString(UiStrings.DatePattern)+"   |   Median "+Ms(Percentile(prior.Remote,.5)));
   }else Summary(1,pulse.Enabled?UiStrings.Get("Checking 1.1.1.1").Replace("1.1.1.1",publicTarget.ToString()):"Ready for games");
   var liveDevices=devices.Values.Where(x=>x.Level>=0).OrderBy(x=>x.Level).ToList();
   if(liveDevices.Count==0)Summary(2,deviceTimer.Enabled?(scanning?"Checking batteries":"No live batteries"):"Open to check batteries");
   else{
    var first=liveDevices[0];
-   Summary(2,string.Join("   ·   ",liveDevices.Select(x=>PinName(x.Key)+" "+x.Level+"%")),threshold>0&&first.Level<=threshold);
+   Summary(2,string.Join("   |   ",liveDevices.Select(x=>PinName(x.Key)+" "+x.Level+"%")),threshold>0&&first.Level<=threshold);
   }
  }
  class Volume{
@@ -100,8 +100,8 @@ partial class Harekaze {
  void ApplySpace(List<Volume> result){
    lowSpace=result.Any(d=>d.Low);
    drives.ForeColor=lowSpace?amber:muted;
-   drives.Text=string.Join("        ",result.Select(d=>d.Name+"   "+FormatBytes(d.Free)+" free   /   "+(1-d.Free/(double)d.Total).ToString("P0")+" used"+(d.Low?"   ·   Low space":"")));
-   spaceText=string.Join("   ·   ",result.OrderByDescending(d=>d.Low).Select(d=>d.Name+"   "+(d.Free/(double)GiB).ToString("0.#")+" GiB free"));
+   drives.Text=string.Join("        ",result.Select(d=>d.Name+"   "+FormatBytes(d.Free)+" free   /   "+(1-d.Free/(double)d.Total).ToString("P0")+" used"+(d.Low?"   |   Low space":"")));
+   spaceText=string.Join("   |   ",result.OrderByDescending(d=>d.Low).Select(d=>d.Name+"   "+(d.Free/(double)GiB).ToString("0.#")+" GiB free"));
    if(result.Count==0)drives.Text=spaceText="Drive space unavailable";
    UpdateOverview();
  }

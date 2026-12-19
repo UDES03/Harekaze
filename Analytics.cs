@@ -167,7 +167,7 @@ partial class Harekaze {
     return;
    }
    var a=days[index];
-   hint.Text=a.Day.ToString("ddd d MMM")+"    /    "+(a.Count==0?"No sessions":a.Count+(a.Count==1?" session":" sessions")+"    ·    "+PlayTime(a.Seconds)+"    ·    GPU "+Value(a.Metric(4),"%")+"    ·    Peak "+Value(a.Peak," °C")+"    ·    "+(a.Duration>0?a.Wh.ToString("0.0")+" Wh    ·    "+Value(a.Metric(2)," W"):"Energy unavailable"));
+   hint.Text=a.Day.ToString("ddd d MMM")+"    /    "+(a.Count==0?"No sessions":a.Count+(a.Count==1?" session":" sessions")+"    |    "+PlayTime(a.Seconds)+"    |    GPU "+Value(a.Metric(4),"%")+"    |    Peak "+Value(a.Peak," °C")+"    |    "+(a.Duration>0?a.Wh.ToString("0.0")+" Wh    |    "+Value(a.Metric(2)," W"):"Energy unavailable"));
   }
   void DrawDays(object sender,PaintEventArgs e){
    if(days.Length==0)return;

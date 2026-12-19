@@ -236,7 +236,7 @@ partial class Harekaze {
    }else if(daylight)using(var chartFill=new SolidBrush(Color.FromArgb(177,panel)))Card(g,chartFill,new Rectangle(0,190,w,low-190+39),12);
    double span=points.Count==0?10:Math.Min(120,Math.Max(10,Math.Ceiling((r.Time-points[0].Time).TotalSeconds/10)*10));
    var legendState=g.Save();g.ResetTransform();
-   TextRenderer.DrawText(g,UiStrings.Get(running?"Utilisation":"Utilisation · Paused"),med,
+   TextRenderer.DrawText(g,UiStrings.Get(running?"Utilisation":"Utilisation | Paused"),med,
     new Rectangle(Px(16),reset.Top,Px(200),reset.Height),textInk,
     TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
    if(detected!="")TextRenderer.DrawText(g,detected,small,new Rectangle(Px(220),reset.Top,Math.Max(1,wallButton.Left-Px(410)),reset.Height),muted,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);

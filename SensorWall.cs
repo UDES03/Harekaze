@@ -151,7 +151,7 @@ partial class Harekaze {
  readonly Button wallButton=new SoftButton();
  void SetupWall(){
   Place(monitor,wallButton,720,197,115,32,AnchorStyles.Right|AnchorStyles.Top);
-  hints.SetToolTip(wallButton,"F11   ·   Right-click for fullscreen on another display");
+  hints.SetToolTip(wallButton,"F11   |   Right-click for fullscreen on another display");
   StyleButton(wallButton,"Sensor Wall",panel);
   wallButton.Click+=delegate{OpenWall();};
   wallButton.MouseUp+=delegate(object sender,MouseEventArgs e){
@@ -159,7 +159,7 @@ partial class Harekaze {
    var menu=new ContextMenuStrip();ThemeMenu(menu);
    foreach(var screen in Screen.AllScreens){
     var target=screen;
-    menu.Items.Add(UiStrings.Get("Fullscreen on ")+screen.DeviceName.Split('\\').Last()+(screen.Primary?"   ·   "+UiStrings.Get("Primary"):""),null,delegate{OpenWall();wall.ExpandTo(target.Bounds);});
+    menu.Items.Add(UiStrings.Get("Fullscreen on ")+screen.DeviceName.Split('\\').Last()+(screen.Primary?"   |   "+UiStrings.Get("Primary"):""),null,delegate{OpenWall();wall.ExpandTo(target.Bounds);});
    }
    menu.Closed+=delegate{BeginInvoke((Action)menu.Dispose);};
    menu.Show(wallButton,0,wallButton.Height);

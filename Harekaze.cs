@@ -280,7 +280,7 @@ partial class Harekaze : Form {
    (selected.Path.Contains(@"\WeGameApps\")||selected.Path.Contains(@"\steamapps\common\"))&&Directory.Exists(@"D:\")){
    var d=new DriveInfo("D");
    if(d.IsReady&&d.AvailableFreeSpace>=selected.Bytes)
-    detail.Text+="    /    Moving via launcher could free ~"+FormatBytes(selected.Bytes)+" on C:    ·    D: would have ~"+FormatBytes(d.AvailableFreeSpace-selected.Bytes)+" free";
+    detail.Text+="    /    Moving via launcher could free ~"+FormatBytes(selected.Bytes)+" on C:    |    D: would have ~"+FormatBytes(d.AvailableFreeSpace-selected.Bytes)+" free";
   }
  }
  void Render(){
@@ -298,8 +298,8 @@ partial class Harekaze : Form {
   }
   headline.Text="Largest folders";
   status.ForeColor=alerts>0?amber:muted;
-  status.Text=history[0].Time.ToString(UiStrings.DatePattern)+"    /    "+rows.Count+" folders    ·    "+FormatBytes(rows.Sum(e=>e.Bytes))+
-    (history.Count<2?"    ·    Baseline saved":alerts>0?"    ·    "+alerts+" grew by at least 1 GiB":"")+(rows.Any(e=>e.Skipped>0)?"    ·    "+rows.Count(e=>e.Skipped>0)+" partial":"");
+  status.Text=history[0].Time.ToString(UiStrings.DatePattern)+"    /    "+rows.Count+" folders    |    "+FormatBytes(rows.Sum(e=>e.Bytes))+
+    (history.Count<2?"    |    Baseline saved":alerts>0?"    |    "+alerts+" grew by at least 1 GiB":"")+(rows.Any(e=>e.Skipped>0)?"    |    "+rows.Count(e=>e.Skipped>0)+" partial":"");
   ShowGrowth(old);SelectRow();
  }
  static IEnumerable<Snapshot> ReadSnapshots(string folder){
