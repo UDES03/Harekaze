@@ -11,6 +11,7 @@ using System.Diagnostics;
 partial class Harekaze {
  sealed class WallData {
   public bool SystemIo;
+  public double ReadOps=-1,WriteOps=-1;
   public double[] Threads=new double[0];
   public double MHz=-1,Read=-1,Write=-1,Down=-1,Up=-1,Commit=-1,MemoryClock=-1,Controller=-1;
  }
@@ -24,7 +25,7 @@ partial class Harekaze {
   [DllImport("pdh.dll")]static extern uint PdhCollectQueryData(IntPtr query);
   [DllImport("pdh.dll")]static extern uint PdhGetFormattedCounterValue(IntPtr counter,uint format,IntPtr type,out Result value);
   [DllImport("pdh.dll")]static extern uint PdhCloseQuery(IntPtr query);
-  IntPtr query,read,write,freq;
+  IntPtr query,read,write,freq,reads,writes;
   IntPtr[] threads;
   LinkSnapshot last;
   readonly object gate=new object();
@@ -43,6 +44,7 @@ partial class Harekaze {
   readonly byte[] times=new byte[48*256],io=new byte[4096];
   long[] previous;
   long readTotal,writeTotal,stamp;
+  uint priorReads,priorWrites;
   void Fallback(WallData d){
    int bytes;
    if((d.Threads.Length==0||d.Threads.All(t=>t<0))&&NtQuerySystemInformation(8,times,times.Length,out bytes)==0&&bytes>0&&bytes<=times.Length&&bytes%48==0){
@@ -65,9 +67,18 @@ partial class Harekaze {
    if((d.Read<0||d.Write<0)&&NtQuerySystemInformation(2,io,io.Length,out bytes)==0&&bytes>=32){
     long now=Stopwatch.GetTimestamp(),reads=BitConverter.ToInt64(io,8),writes=BitConverter.ToInt64(io,16);
     d.SystemIo=true;
+    d.ReadOps=d.WriteOps=d.Read=d.Write=-1;
     if(stamp!=0&&now>stamp){
      double factor=Stopwatch.Frequency/1048576d/(now-stamp);
      d.Read=(reads-readTotal)*factor;d.Write=(writes-writeTotal)*factor;
+    }
+    if(bytes>=40){
+     uint rc=BitConverter.ToUInt32(io,32),wc=BitConverter.ToUInt32(io,36);
+     if(stamp!=0&&now>stamp){
+      double rate=Stopwatch.Frequency/(double)(now-stamp);
+      d.ReadOps=unchecked(rc-priorReads)*rate;d.WriteOps=unchecked(wc-priorWrites)*rate;
+     }
+     priorReads=rc;priorWrites=wc;
     }
     readTotal=reads;writeTotal=writes;stamp=now;
    }
@@ -79,6 +90,8 @@ partial class Harekaze {
      if(!initialized){
       initialized=true;
       if(PdhOpenQueryW(IntPtr.Zero,IntPtr.Zero,out query)==0){
+       reads=Add(@"\PhysicalDisk(_Total)\Disk Reads/sec");
+       writes=Add(@"\PhysicalDisk(_Total)\Disk Writes/sec");
        read=Add(@"\PhysicalDisk(_Total)\Disk Read Bytes/sec");
        write=Add(@"\PhysicalDisk(_Total)\Disk Write Bytes/sec");
        freq=Add(@"\Processor Information(_Total)\Processor Frequency");
@@ -86,6 +99,7 @@ partial class Harekaze {
       }
      }
      if(query!=IntPtr.Zero&&threads!=null&&PdhCollectQueryData(query)==0){
+      data.ReadOps=Get(reads);data.WriteOps=Get(writes);
       data.Read=Get(read)/1048576;data.Write=Get(write)/1048576;data.MHz=Get(freq);
       data.Threads=threads.Select(Get).ToArray();
      }
@@ -181,12 +195,12 @@ partial class Harekaze {
    if(!Visible)Show();
    Activate();wallButton.Focus();
    Refresh();
-   if(paused)Sampling(false);else SyncSensors();
+   SyncHealth();if(paused)Sampling(false);else SyncSensors();
   };
   SuspendLayout();
   foreach(var c in shown)c.Visible=false;
   Controls.Add(view);view.BringToFront();view.Show();
-  ResumeLayout(true);view.Focus();
+  ResumeLayout(true);view.Focus();SyncHealth();
   if(paused)Sampling(true);else{SyncSensors();if(!busy)Poll();}
  }
  sealed class SensorWall:Form {
@@ -307,6 +321,17 @@ partial class Harekaze {
    if(IsDisposed)return;
    package=result;disabled=result.Temp<0&&result.Watts<0;Invalidate();
   }
+  int ping=-2;
+  string destination;
+  long received;
+  public void RecordPing(int ms,string address){
+   ping=ms;destination=address;received=Stopwatch.GetTimestamp();
+  }
+  public string Latency(){
+   if(app.healthMode==2)return UiStrings.Get("Off");
+   if(destination!=app.publicTarget.ToString()||Stopwatch.GetTimestamp()-received>6*Stopwatch.Frequency)return "—";
+   return ping>=0?ping+" ms":UiStrings.Get(ping==-1?"Timeout":"Error");
+  }
   static string Num(double v,string unit,int decimals=0){
    if(v<0||double.IsNaN(v)||double.IsInfinity(v))return "—";
    return v.ToString("F"+decimals)+unit;
@@ -378,6 +403,78 @@ partial class Harekaze {
    }
    public void Dispose(){if(image!=null)image.Dispose();image=null;}
   }
+  static void Centre(Graphics g,string s,Font face,Color color,Rectangle r){
+   TextRenderer.DrawText(g,s,face,r,color,TextFormatFlags.NoPadding|TextFormatFlags.HorizontalCenter|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter);
+  }
+  public static void Meter(Graphics g,Rectangle box,double value,double maximum,Color tone){
+   if(maximum<=0||value<0)return;
+   int steps=Math.Min(36,box.Width/6);
+   using(var on=new SolidBrush(tone))
+   using(var off=new SolidBrush(Tint(panel,tone,18))){
+    for(int n=0;n<steps;n++){
+     int x=box.Left+n*box.Width/steps;
+     g.FillRectangle(n<Math.Round(steps*value/maximum)?on:off,x,box.Top,Math.Max(1,box.Left+(n+1)*box.Width/steps-x-2),box.Height);
+    }
+   }
+  }
+  void Instrument(Graphics g,Rectangle rect,bool cpu,Reading latest,Color tone,Font caption,Font digits,int gap){
+   int diameter=Math.Min(rect.Height-4*gap,rect.Width*34/100);
+   int cx=rect.Left+rect.Width/5,cy=rect.Top+rect.Height/2;
+   double load=cpu?latest.Cpu:latest.Gpu;
+   var dial=new Rectangle(cx-diameter/2,cy-diameter/2,diameter,diameter);
+   float stroke=Math.Max(3,diameter*.047f);
+   using(var ring=new Pen(Tint(panel,tone,19),stroke)){
+    g.DrawArc(ring,dial,135,270);
+    ring.Color=tone;
+    if(load>0)g.DrawArc(ring,dial,135,(float)Math.Min(270,load*2.7));
+    for(int tick=0;tick<=40;tick++){
+     double a=(135+tick*6.75)*Math.PI/180;
+     float u=(float)Math.Cos(a),v=(float)Math.Sin(a),radius=diameter*.5f+stroke;
+     float len=stroke*(tick%4==0?1f:.45f);
+     ring.Width=Math.Max(1,stroke*.19f);
+     ring.Color=tick*2.5<=load?tone:Tint(panel,tone,38);
+     g.DrawLine(ring,cx+u*radius,cy+v*radius,cx+u*(radius+len),cy+v*(radius+len));
+    }
+   }
+   Centre(g,Num(load,"%"),digits,textInk,dial);
+   Centre(g,cpu?"CPU":"GPU",caption,tone,new Rectangle(dial.Left,cy+diameter/5,diameter,diameter/4));
+   int left=rect.Left+rect.Width*39/100,right=rect.Right-gap*2;
+   int width=right-left;
+   string model=UiStrings.Get(cpu?app.processor:latest.Card);
+   var label=new Rectangle(left,rect.Top+gap/2,width-(daylight?gap:0),rect.Height/5);
+   int needed=TextRenderer.MeasureText(model,caption).Width;
+   if(needed>label.Width){
+    using(var smaller=Face(caption.Size*label.Width/needed))LabelAt(g,model,smaller,textInk,label);
+   }else LabelAt(g,model,caption,textInk,label);
+   int bottom=rect.Bottom-rect.Height/4,depth=rect.Height*46/100;
+   using(var rule=new Pen(Color.FromArgb(40,app.muted))){
+    for(int j=0;j<5;j++)g.DrawLine(rule,left,bottom-depth*j/4,right,bottom-depth*j/4);
+    for(int j=0;j<=6;j++)g.DrawLine(rule,left+width*j/6,bottom-depth,left+width*j/6,bottom);
+   }
+   double peak=-1,total=0;int count=0;
+   using(var line=new Pen(tone,Math.Max(1.4f,rect.Height/100f)))
+   using(var shade=new LinearGradientBrush(new Rectangle(left,bottom-depth,width,depth+1),Color.FromArgb(93,tone),Color.FromArgb(6,tone),90f))
+   using(var dot=new SolidBrush(tone)){
+    PointF? last=null;
+    foreach(var sample in app.points){
+     double age=(latest.Time-sample.Time).TotalSeconds;
+     if(age>120||age<0)continue;
+     double value=cpu?sample.Cpu:sample.Gpu;
+     if(value<0){last=null;continue;}
+     peak=Math.Max(peak,value);total+=value;count++;
+     var p=new PointF(right-width*(float)(age/120),bottom-depth*(float)Math.Min(1,value/100));
+     if(last.HasValue){
+      g.FillPolygon(shade,new[]{last.Value,p,new PointF(p.X,bottom),new PointF(last.Value.X,bottom)});
+      g.DrawLine(line,last.Value,p);
+     }
+     last=p;
+    }
+    if(last.HasValue)g.FillEllipse(dot,last.Value.X-stroke*.4f,last.Value.Y-stroke*.4f,stroke*.8f,stroke*.8f);
+   }
+   var footer=new Rectangle(left,bottom,width,rect.Height/5);
+   LabelAt(g,UiStrings.Get("Avg")+"  "+Num(count==0?-1:total/count,"%"),caption,app.muted,footer);
+   LabelAt(g,UiStrings.Get("Peak")+"  "+Num(peak,"%"),caption,tone,footer,true);
+  }
   readonly WallTile graphs=new WallTile(),threads=new WallTile(),tiles=new WallTile();
   static Font Face(float size){return new Font("Segoe UI Semibold",Math.Max(10,size),FontStyle.Regular,GraphicsUnit.Pixel);}
   protected override void OnPaint(PaintEventArgs e){
@@ -385,37 +482,22 @@ partial class Harekaze {
    int w=ClientSize.Width,h=ClientSize.Height;if(w<360||h<360)return;
    bool tall=w<h;
    int cols=tall?2:4,gap=Math.Max(6,Math.Min(w,h)/70),x=gap*2,wide=w-4*gap;
-   int top=Math.Max(back.Bottom+4,gap*4),hero=(int)(h*(tall?.135:.235)),band=Math.Max(42,h/11);
+   int top=Math.Max(back.Bottom+4,gap*4),hero=(int)(h*(tall?.15:.265)),band=Math.Max(42,h/11);
    int start=top+hero+band+gap*2,rows=16/cols;
    int cell=(wide-(cols-1)*gap)/cols,row=(h-start-(rows+1)*gap)/rows;
    var r=app.points.LastOrDefault()??new Reading();var d=r.Extra??new WallData();
    float unit=Math.Min(w/(tall?820f:1480f),h/(tall?1260f:900f));
    using(var caption=Face(16*unit))using(var title=Face(19*unit))
-   using(var large=Face(Math.Min(55*unit,hero*.33f)))using(var number=Face(Math.Min(36*unit,row*.37f)))
+   using(var large=new Font("Consolas",Math.Max(12,Math.Min(44*unit,hero*.208f)),FontStyle.Bold,GraphicsUnit.Pixel))using(var number=new Font("Consolas",Math.Max(11,Math.Min(36*unit,row*.36f)),FontStyle.Bold,GraphicsUnit.Pixel))
    using(var fill=new SolidBrush(panel)){
     LabelAt(g,"H A R E K A Z E",title,mint,new Rectangle(x,0,wide/2,top));
+    if(w>600)Centre(g,UiStrings.Get("Sensor Wall").ToUpperInvariant()+"   /   120 s",caption,app.muted,new Rectangle(x,0,wide,top));
     LabelAt(g,r.Time.ToString("HH:mm:ss"),title,app.muted,new Rectangle(w/2,0,back.Left-w/2-gap,top),true);
     for(int i=0;i<2;i++){
      int width=(wide-gap)/2,left=x+i*(width+gap);
      var tone=i==0?mint:amber;
      graphs.Draw(g,fill,new Rectangle(left,top,width,hero),gap,true);
-     LabelAt(g,i==0?app.processor:r.Card,caption,app.muted,new Rectangle(left+gap,top+gap/2,width-gap*2-(daylight?40:0),hero/5));
-     LabelAt(g,(i==0?"CPU   ":"GPU   ")+Num(i==0?r.Cpu:r.Gpu,"%"),large,tone,new Rectangle(left+gap,top+hero/4,width-gap*2,hero/3));
-     int floor=top+hero-gap;
-     using(var pen=new Pen(tone,Math.Max(1.6f,unit*2)))using(var under=new SolidBrush(Color.FromArgb(27,tone))){
-      PointF? last=null;
-      double seconds=Math.Max(1,app.points.Count==0?0:(r.Time-app.points[0].Time).TotalSeconds);
-      foreach(var sample in app.points){
-       double value=i==0?sample.Cpu:sample.Gpu;if(value<0){last=null;continue;}
-       float px=left+width-gap-(float)((r.Time-sample.Time).TotalSeconds/seconds*(width-2*gap));
-       var p=new PointF(px,floor-(float)value*hero*.0033f);
-       if(last.HasValue){
-        g.FillPolygon(under,new[]{last.Value,p,new PointF(p.X,floor),new PointF(last.Value.X,floor)});
-        g.DrawLine(pen,last.Value,p);
-       }else g.DrawEllipse(pen,p.X-1,p.Y-1,2,2);
-       last=p;
-      }
-     }
+     Instrument(g,new Rectangle(left,top,width,hero),i==0,r,tone,caption,large,gap);
     }
     int y=top+hero+gap;
     threads.Draw(g,fill,new Rectangle(x,y,wide,band),gap,false);
@@ -440,22 +522,45 @@ partial class Harekaze {
     }
     string[] names={"CPU clock","Memory used","Memory available","System commit",
      "GPU temperature","Board power","Graphics clock","Fan speed",
-     "Video memory","Memory clock","Memory controller","Power limit",
+     "Video memory","Memory clock","Memory controller","Internet ping",
      d.SystemIo?"System I/O read":"Disk read",d.SystemIo?"System I/O write":"Disk write","Download","Upload"};
-    string[] values={Num(d.MHz," MHz"),Num(r.Ram," GiB",1),Num(r.Total>0?r.Total-r.Ram:-1," GiB",1),Num(d.Commit," GiB",1),
+    string[] values={Num(d.MHz," MHz"),Num(r.Ram," GiB",1),Num(r.Total>0&&r.Ram>=0?r.Total-r.Ram:-1," GiB",1),Num(d.Commit," GiB",1),
      Num(r.Temp," °C"),Num(r.Watts," W",1),Num(r.Clock," MHz"),Num(r.Fan,"%"),
-     Num(r.Vram," GiB",1),Num(d.MemoryClock," MHz"),Num(d.Controller,"%"),Num(r.Limit," W"),
+     Num(r.Vram," GiB",1),Num(d.MemoryClock," MHz"),Num(d.Controller,"%"),Latency(),
      Num(d.Read," MiB/s",1),Num(d.Write," MiB/s",1),Num(d.Down," Mbps",2),Num(d.Up," Mbps",2)};
     if(package.Temp>=0){names[2]="CPU temperature";values[2]=Num(package.Temp," °C");}
     if(package.Watts>=0){names[3]="CPU package";values[3]=Num(package.Watts," W",1);}
     for(int i=0;i<16;i++){
      int left=x+i%cols*(cell+gap),ty=start+i/cols*(row+gap);
-     tiles.Draw(g,fill,new Rectangle(left,ty,cell,row),gap,true);
-     LabelAt(g,names[i],caption,app.muted,new Rectangle(left+gap,ty+row/12,cell-gap*2-(daylight?32:0),row/3));
-     Color ink=values[i]=="—"?app.muted:i==4&&r.Temp>=85?amber:i>=12?mint:textInk;
-     LabelAt(g,values[i],number,ink,new Rectangle(left+gap,ty+row*4/10,cell-gap*2,row/2));
-     if(TextRenderer.MeasureText(values[i],number).Width+2*gap<cell*.68)
-      Trend(g,i,new Rectangle(left+cell*7/10,ty+row*56/100,cell*3/10-gap,row/4),i>=4&&i<12?amber:mint);
+     tiles.Draw(g,fill,new Rectangle(left,ty,cell,row),gap,false);
+     Color tone=i>=4&&i<=10?amber:mint;
+     int pad=gap+gap/3,inner=cell-2*pad;
+     var header=new Rectangle(left+pad,ty+row/16,inner,row/4);
+     LabelAt(g,names[i],caption,app.muted,header);
+     string note="";
+     if(i==11&&app.healthMode!=2)note=app.publicTarget.ToString();
+     if(i==12||i==13){
+      double ops=i==12?d.ReadOps:d.WriteOps;
+      if(ops>=0)note=Num(ops,d.SystemIo?" ops/s":" IOPS");
+     }
+     if(note!=""&&TextRenderer.MeasureText(note+"  "+UiStrings.Get(names[i]),caption).Width<inner)
+      LabelAt(g,note,caption,tone,header,true);
+     var reading=new Rectangle(left+pad,ty+row*29/100,inner,row/2);
+     Color ink=i>=11?tone:textInk;
+     if(i==4&&r.Temp>=85)ink=amber;
+     LabelAt(g,values[i],number,ink,reading);
+     var strip=new Rectangle(left+pad,ty+row*83/100,inner,Math.Max(3,row/22));
+     if(i==1)Meter(g,strip,r.Ram,r.Total,tone);
+     else if(i==8)Meter(g,strip,r.Vram,r.Capacity,tone);
+     else if(i==5&&r.Limit>0)Meter(g,strip,r.Watts,r.Limit,tone);
+     else if(i==7||i==10)Meter(g,strip,i==7?r.Fan:d.Controller,100,tone);
+     else if(i==11){
+      var run=app.currentWindow;
+      if(run!=null&&run.Remote.Count>1&&app.healthMode!=2)
+       LabelAt(g,UiStrings.Get("Jitter")+"  "+Ms(Jitter(run.Remote)),caption,app.muted,new Rectangle(left+pad,ty+row*71/100,inner,row/4));
+     }else if(i>=12||i==0||i==6||i==9||i==4){
+      Trend(g,i,new Rectangle(strip.Left,strip.Top-row/12,inner,row/8),tone);
+     }
     }
    }
   }
@@ -496,8 +601,20 @@ partial class Harekaze {
    Application.DoEvents();System.Threading.Thread.Sleep(25);
   }
   var d=points.Last().Extra;
+  int policyBeforeWall=healthMode;
+  wall.RecordPing(14,publicTarget.ToString());
+  healthMode=1;
+  if(wall.Latency()!="14 ms")throw new Exception("Wall latency");
+  wall.RecordPing(-1,publicTarget.ToString());
+  if(wall.Latency()!=UiStrings.Get("Timeout"))throw new Exception("Wall timeout");
+  wall.RecordPing(-2,"");
+  healthMode=2;
+  if(ShouldCheck||wall.Latency()!=UiStrings.Get("Off"))throw new Exception("Wall ignored disabled network monitoring");
+  healthMode=0;
+  if(!ShouldCheck)throw new Exception("Missing wall network monitoring");
+  healthMode=policyBeforeWall;
   if(d==null||d.Commit<0||d.Threads.Any(t=>t>100))throw new Exception("Wall sample");
-  System.IO.File.WriteAllText("test-data/wall-data.txt",string.Join(" ",d.Threads)+" MHz "+d.MHz+" commit "+d.Commit+" disk "+d.Read+" network "+d.Down+" mem clock "+d.MemoryClock);
+  System.IO.File.WriteAllText("test-data/wall-data.txt",string.Join(" ",d.Threads)+" MHz "+d.MHz+" commit "+d.Commit+" disk "+d.Read+" ops "+d.ReadOps+"/"+d.WriteOps+" network "+d.Down+" mem clock "+d.MemoryClock);
   foreach(var size in new[]{new Size(1920,1080),new Size(1080,1920),new Size(2560,1440),new Size(1280,720)}){
    wall.Parent.ClientSize=size;
    using(var img=new Bitmap(size.Width,size.Height)){
@@ -505,6 +622,30 @@ partial class Harekaze {
     img.Save("test-data/wall-"+size.Width+".png");
    }
   }
+  // Exercise full plots with deterministic samples without sending probes or writing history.
+  var savedPoints=points;var savedRun=currentWindow;
+  try{
+   points=new System.Collections.Generic.List<Reading>();
+   currentWindow=new RouteRun();
+   var end=DateTime.Now;var random=new Random(27);
+   for(int n=0;n<=60;n++){
+    double cpu=31+12*Math.Sin(n*.23)+random.Next(20);
+    double gpu=72+13*Math.Cos(n*.27)+random.Next(11);
+    if(n>23&&n<32){cpu+=14;gpu-=42;}
+    currentWindow.Remote.Add(11+random.Next(4));
+    points.Add(new Reading{Card=savedPoints.Last().Card,Time=end.AddSeconds(2*n-120),Cpu=cpu,Gpu=gpu,
+     Ram=17+n*.03,Total=31.2,Temp=60+gpu*.1,Watts=gpu*2.8,Limit=285,Clock=2500+random.Next(6)*15,
+     Fan=44,Vram=9.2,Capacity=16,Extra=new WallData{Threads=d.Threads,MHz=4550+random.Next(12)*25,
+     Commit=23.4,MemoryClock=10501,Controller=42,Read=random.Next(180),Write=random.Next(35),
+     ReadOps=random.Next(2500),WriteOps=random.Next(900),Down=random.Next(120)*.5,Up=random.Next(42)*.1}});
+   }
+   wall.RecordPing(currentWindow.Remote.Last(),publicTarget.ToString());
+   wall.Parent.ClientSize=new Size(1440,900);
+   using(var image=new Bitmap(1440,900)){
+    wall.DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));
+    image.Save("test-data/wall-demo.png");
+   }
+  }finally{points=savedPoints;currentWindow=savedRun;wall.RecordPing(-2,"");wall.Parent.ClientSize=new Size(1280,720);}
   var savedStyle=prefs;
   try{
    foreach(bool light in new[]{true,false})for(int i=0;i<4;i++){

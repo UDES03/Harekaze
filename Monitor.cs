@@ -269,10 +269,19 @@ partial class Harekaze {
    label("−"+span+" s",52,low+8,small,muted);label("−"+span/2+" s",w/2,low+8,small,muted);
    label(points.Count==0?"Starting":r.Time.ToString("HH:mm:ss"),w-84,low+8,small,muted);
    string[] labels={"BOARD POWER","VIDEO MEMORY","GRAPHICS CLOCK","GPU FAN"};
-   string[] metrics={Value(r.Watts," W")+" / "+Value(r.Limit," W"),Value(r.Vram," GiB")+" / "+Value(r.Capacity," GiB"),Value(r.Clock," MHz"),Value(r.Fan,"%")};
+   string[] metrics={Value(r.Watts," W"),Value(r.Vram," GiB")+" / "+Value(r.Capacity," GiB"),Value(r.Clock," MHz"),Value(r.Fan,"%")};
    for(int j=0;j<4;j++){
     int x=j*(cell+12);if(daylight)DayCard(g,new Rectangle(x,h-74,cell,72),j==0,false);
     label(labels[j],x+13,h-65,small,muted);label(metrics[j],x+13,h-42,med,textInk);
+    var track=new Rectangle(x+13,h-12,cell-26,3);
+    if(j==0)SensorWall.Meter(g,track,r.Watts,r.Limit,amber);
+    if(j==1)SensorWall.Meter(g,track,r.Vram,r.Capacity,mint);
+    if(j==2&&r.Clock>=0){
+     double peak=0;
+     foreach(var sample in points)peak=Math.Max(peak,sample.Clock);
+     SensorWall.Meter(g,track,r.Clock,peak,amber);
+    }
+    if(j==3)SensorWall.Meter(g,track,r.Fan,100,mint);
    }
   }
  }

@@ -410,7 +410,7 @@ partial class Harekaze {
    building=2;
    TextAt("Monitoring",246,45,500,true);
    TextAt("Refresh interval (s)",246,108,320);Number(speed,671,105,1,3,p.Seconds);
-   Field(netMode,"Connection checks",164,new[]{"Games + Connection tab","Always","Off"},a.healthMode);
+   Field(netMode,"Connection checks",164,new[]{"Games + Connection + Wall","Always","Off"},a.healthMode);
    Toggle(battery,"Monitor batteries at startup",246,223,p.AutoBattery);
    Toggle(scheduled,"Daily folder scan",246,282,a.daily.Checked);
    building=3;

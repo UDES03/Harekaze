@@ -70,7 +70,7 @@ partial class Harekaze {
  RouteRun currentWindow;
  LinkSnapshot lastLink;
  bool WatchConnection{get{return healthMode==0;}}
- bool ShouldCheck{get{return healthMode==1||WatchConnection&&(detected!=""||health.Visible&&WindowState!=FormWindowState.Minimized);}}
+ bool ShouldCheck{get{return healthMode==1||WatchConnection&&(detected!=""||wall!=null&&wall.Expanded||(health.Visible||wall!=null)&&WindowState!=FormWindowState.Minimized);}}
  static void DrawLegendKey(Graphics g,string label,Color color,int x,int y,int height,Color ink){
   using(var brush=new SolidBrush(color))g.FillRectangle(brush,x,y+(height-Px(7))/2,Px(9),Px(7));
   DrawCaption(g,label,new Rectangle(x+Px(16),y,Px(90),height),ink,ContentAlignment.MiddleLeft);
@@ -101,7 +101,7 @@ partial class Harekaze {
   Place(health,new UiLabel{Text="Connection health",Font=new Font("Segoe UI Semibold",19)},0,0,362,49);
   var modeLabel=new UiLabel{Text="Monitor",ForeColor=muted,TextAlign=ContentAlignment.MiddleRight};
   Place(health,modeLabel,648,6,116,33);
-  policy.Items.AddRange(new[]{"Games + this tab","Always","Off"});policy.AccessibleName="Connection monitoring";
+  policy.Items.AddRange(new[]{"Games + tab + Wall","Always","Off"});policy.AccessibleName="Connection monitoring";
   Place(health,policy,778,6,228,33);
   Place(health,statusLine,0,52,1015,28);statusLine.ForeColor=textInk;statusLine.AutoEllipsis=true;
   var targetButton=new SoftButton();StyleButton(targetButton,"Ping target",panel);Place(health,targetButton,846,49,160,32);
@@ -263,6 +263,7 @@ partial class Harekaze {
    if(currentWindow!=null&&(lastLink==null||lastLink.Id!=link.Id||!Equals(lastLink.Router,link.Router)||
       (link.Time-lastLink.Time)/(double)Stopwatch.Frequency>10))FinishWindow();
    if(currentWindow==null)currentWindow=new RouteRun{Started=DateTime.Now,Game=detected==""?"Desktop":detected,Address=destination.ToString(),Route=link.Kind};
+   if(wall!=null)wall.RecordPing(pair[0],destination.ToString());
    currentWindow.Remote.Add(pair[0]);if(link.Router!=null)currentWindow.Local.Add(pair[1]);
    linkLine.Text=LinkText(lastLink,link);lastLink=link;
    if(health.Visible)RenderHealth();

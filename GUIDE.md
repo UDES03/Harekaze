@@ -24,6 +24,12 @@ Overview leaves saved folder comparisons on disk. The first visit to Storage rea
 ## Sensor Wall
 Select Sensor Wall on Overview or press F11 to open it in the dashboard window. Drag the header to move the window or its edges to resize. The four arrows button or F11 toggles borderless fullscreen. Right-click Sensor Wall to go straight to fullscreen on a chosen display. The return arrow goes directly to Overview. Esc steps out of fullscreen first. The wall temporarily resumes paused readings. The dashboard keeps its previous position.
 
+On Overview the clock meter compares the current GPU clock with its recent peak. The other meters show GPU power relative to its limit, VRAM occupancy and fan speed.
+
+The dials show current CPU and GPU utilisation. The charts show up to 120 seconds of history, with averages and peaks calculated from available readings. Segmented meters show memory use, fan speed and GPU power relative to its current limit. Disk IOPS count requests of all sizes. System I/O fallback rates include non-disk activity. Neither runs a storage benchmark.
+
+Internet ping measures the target selected in Connection. Jitter uses the current batch of replies. Select Off in Connection to disable checks on the wall as well.
+
 The wall uses the monitoring interval. Windows supplies the processor clock, logical processor activity, memory and I/O. System I/O includes activity beyond physical disks and appears when disk counters are unavailable. Network speeds are for the active adapter. Board power is the NVIDIA GPU reading. CPU package power and temperature replace commit and available memory when Libre Hardware Monitor exposes compatible WMI sensors at entry. No additional driver is installed. Missing readings appear as dashes.
 
 ## Version and keyboard shortcuts
@@ -146,7 +152,7 @@ Click the Storage, Connection and Devices cards to open their tabs. The connecti
 Fixed C and D drive space is checked every five minutes. A drive is flagged below 10% free or 10 GiB free. Daily folder scan is enabled by default while Harekaze is running. It checks once a minute for a snapshot at least 24 hours old and defers during detected games or recording. Switch it off on Storage. Opening Storage with no baseline starts the first scan. Scan again updates it manually. Changes of 1 GiB or more are highlighted against the selected snapshot, skipping incomplete measurements. No files are moved or deleted.
 
 ## Connection health
-Overview opens the hardware monitor. Use Connection → Ping target to select 1.1.1.1 (default), 8.8.8.8, 9.9.9.9 or a custom IPv4 address. Changing targets starts a new chart. Hover over a recent check to see its destination. Some hosts ignore ICMP, and game latency can differ. Connection checks the chosen endpoint and, when available, the gateway on the preferred route every two seconds. The default Games + this tab runs during detected games or while Connection is visible. This uses the game list even with session tracking disabled. Select Always for background checks or Off to stop automatic probes.
+Overview opens the hardware monitor. Use Connection → Ping target to select 1.1.1.1 (default), 8.8.8.8, 9.9.9.9 or a custom IPv4 address. Changing targets starts a new chart. Hover over a recent check to see its destination. Some hosts ignore ICMP, and game latency can differ. Connection checks the chosen endpoint and, when available, the gateway on the preferred route every two seconds. The default Games + tab + Wall runs during detected games or while Connection or Sensor Wall is visible. This uses the game list even with session tracking disabled. Select Always for background checks or Off to stop automatic probes.
 
 Jitter averages absolute changes between successive replies. No reply counts ICMP timeouts and excludes probe errors. Neither confirms packet loss at a game server. The chart flags changing latency when jitter exceeds 10 ms or public P95 exceeds the median by over 30 ms. Adapter traffic includes other apps. The latest 20 windows of up to 60 samples, including activity names, are saved locally under Storage\Network\Health. Menu > Activity opens gaming analytics.
 

@@ -130,7 +130,7 @@ partial class Harekaze {
    Add("Move companion","移动桌宠");
    Add("Save settings","保存设置");
    Add("Cancel","取消");
-   Add("Games + this tab","玩游戏或查看此页时");
+   Add("Games + tab + Wall","游戏、此页或监控面板");
    Add("First snapshot saved. Changes will appear after the next scan.","首次扫描已完成，下次扫描后即可对比空间变化。");
    Add("Drive space unavailable","无法读取磁盘空间");
    Add("Scanning game libraries and caches…","正在扫描游戏库和缓存…");
@@ -247,7 +247,7 @@ partial class Harekaze {
    Add("Battery strip","任务栏电量");
    Add("Refresh interval (s)","刷新间隔（秒）");
    Add("Connection checks","网络监控");
-   Add("Games + Connection tab","玩游戏或查看网络页时");
+   Add("Games + Connection + Wall","游戏、网络页或监控面板");
    Add("Always","始终开启");
    Add("Off","关闭");
    Add("Monitor batteries at startup","启动后自动监控外设电量");
@@ -294,6 +294,7 @@ partial class Harekaze {
    Add("Activity","游戏统计");
    Add("Game / app","游戏 / 应用");
    Add("No sessions","当天没有游戏记录");
+   Add("Avg","平均");
    Add("Peak","峰值");
    Add("Game sessions","游戏记录");
    Add("Diagnostics","诊断");
