@@ -82,7 +82,10 @@ Write-Host $body
 if($DryRun){Write-Host 'Dry run complete. Nothing pushed.';return}
 $gh=(Get-Command gh.exe -ErrorAction Stop).Source
 $metadata=Invoke-Checked $gh @('api',"repos/$repo",'--hostname','github.com') | ConvertFrom-Json
-if($metadata.full_name -cne $repo -or $metadata.private -ne $true){throw 'Private repository check failed.'}
+if($metadata.full_name -cne $repo -or $metadata.id -ne 1498719333 -or $metadata.visibility -cne 'public'){
+    throw 'Expected the public UDES03/Harekaze repository (ID 1498719333).'
+}
+if($metadata.permissions.push -ne $true){throw 'GitHub CLI needs write access to UDES03/Harekaze. Check gh auth status.'}
 $existing=@(Invoke-Checked $gh @('api',"repos/$repo/releases?per_page=100",'--hostname','github.com','--paginate','--jq','.[].tag_name'))
 if($existing -contains $tag){Write-Host "$tag already has a release. Nothing changed.";return}
 if((Invoke-Checked $git @('rev-parse',"refs/tags/$tag^{}")) -ne $head){throw 'Tag changed during build.'}

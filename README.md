@@ -61,4 +61,4 @@ Start-Process .\Harekaze.exe -ArgumentList '--test' -Wait
 Get-Content .\test-report.txt
 ```
 
-The test suite generates screenshots under `test-data`. To verify a release from a clean tagged master checkout, run `.\Publish.ps1 -DryRun`. It tests the installer, extracts and verifies the portable archive, and rebuilds from the tagged source. Only maintainers should run `Publish.cmd` to publish to the private repository.
+The test suite generates screenshots under `test-data`. To verify a release from a clean tagged master checkout, run `.\Publish.ps1 -DryRun`. It tests the installer, extracts and verifies the portable archive, and rebuilds from the tagged source. Only maintainers should run `Publish.cmd` to publish to the public UDES03/Harekaze repository. The publisher verifies the repository ID, visibility and push permission.
