@@ -1,5 +1,11 @@
 ﻿# Harekaze release notes
 
+## v1.2.0-rc.2
+
+- Give the overlay and battery strip a shared width and a flat, rounded preview background. Check the top edge across all four styles in both layouts.
+- Choose a standalone Windows x64 installer or a smaller portable ZIP. Both downloads have SHA-256 checksums.
+- Add screenshots and a separate user guide. Source is available from the release tag.
+
 ## v1.2.0-rc.1
 
 - Fix an invisible overlay when starting at 100% opacity and restore full opacity after changing it.

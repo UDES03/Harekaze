@@ -17,7 +17,7 @@ $tags=@(Invoke-Checked $git @('tag','--points-at','HEAD') | Where-Object {$_ -ma
 if($tags.Count -ne 1){throw 'Expected one version tag at HEAD.'}
 $tag=$tags[0]
 $version=$tag.Substring(1)
-$zip="Harekaze-$version.zip"
+$zip="Harekaze-$version-win-x64-portable.zip"
 $stage=Join-Path $PSScriptRoot (".release\"+[guid]::NewGuid().ToString('N').Substring(0,10))
 $null=New-Item -ItemType Directory -Path $stage
 Write-Host "Preparing $tag from $head"
@@ -40,11 +40,20 @@ try {
     & $builder
     if(!(Test-Path Harekaze.exe)){throw 'Build did not create Harekaze.exe.'}
     $artifact=Join-Path $stage $zip
-    $files=@('Harekaze.exe','HarekazeSetup.exe','README.md','CHANGELOG.md','Compare-FrameTimes.ps1','Harekaze-Translations.csv','build.ps1','app.manifest','Harekaze.ico','Sakura.png','Companion.png','Perch.png','BatteryCheck')
-    $files+=@(Get-ChildItem -File -Filter '*.cs' | Select-Object -ExpandProperty Name)
+    $installer=Join-Path $stage "Harekaze-$version-win-x64-setup.exe"
+    Copy-Item HarekazeSetup.exe $installer
+    $checksums=Join-Path $stage 'SHA256SUMS.txt'
+    $files=@('Harekaze.exe','GUIDE.md','CHANGELOG.md','Harekaze-Translations.csv','Compare-FrameTimes.ps1')
     Compress-Archive -LiteralPath $files -DestinationPath $artifact
     $verify=Join-Path $stage 'verify'
     Expand-Archive -LiteralPath $artifact -DestinationPath $verify
+    foreach($file in $files){
+        if((Get-FileHash $file).Hash -ne (Get-FileHash (Join-Path $verify $file)).Hash){throw "Invalid portable file $file"}
+    }
+    Copy-Item $installer "$verify\HarekazeSetup.exe"
+    Get-FileHash -Algorithm SHA256 -LiteralPath @($artifact,$installer) | ForEach-Object {
+        $_.Hash.ToLowerInvariant()+'  '+[IO.Path]::GetFileName($_.Path)
+    } | Set-Content -LiteralPath $checksums -Encoding ASCII
     $setup=Start-Process -FilePath "$verify\HarekazeSetup.exe" -ArgumentList '--test' -WorkingDirectory $verify -PassThru -WindowStyle Hidden
     if(!$setup.WaitForExit(30000) -or $setup.ExitCode -ne 0){throw "Installer test failed"}
     $test=Start-Process -FilePath "$verify\Harekaze.exe" -ArgumentList '--test' -WorkingDirectory $verify -PassThru -WindowStyle Hidden
@@ -55,8 +64,7 @@ try {
     Write-Host $report
     # Rebuild separately so the installer checks above use the shipped binaries.
     $rebuild=Join-Path $verify 'rebuild'
-    $null=New-Item -ItemType Directory -Path $rebuild
-    Get-ChildItem -LiteralPath $verify | Where-Object { $_.Name -ne 'rebuild' -and $_.Name -ne 'test-data' -and $_.Extension -ne '.exe' } | Copy-Item -Destination $rebuild -Recurse
+    Expand-Archive -LiteralPath $src -DestinationPath $rebuild
     Push-Location $rebuild
     try {
         & $builder
@@ -68,7 +76,8 @@ try {
         Remove-Item -LiteralPath $expected -Recurse -Force
     }
 } finally {Pop-Location}
-Write-Host "Package $artifact"
+Write-Host "Portable $artifact"
+Write-Host "Installer $installer"
 Write-Host $body
 if($DryRun){Write-Host 'Dry run complete. Nothing pushed.';return}
 $gh=(Get-Command gh.exe -ErrorAction Stop).Source
@@ -78,7 +87,7 @@ $existing=@(Invoke-Checked $gh @('api',"repos/$repo/releases?per_page=100",'--ho
 if($existing -contains $tag){Write-Host "$tag already has a release. Nothing changed.";return}
 if((Invoke-Checked $git @('rev-parse',"refs/tags/$tag^{}")) -ne $head){throw 'Tag changed during build.'}
 Invoke-Checked $git @('push','--atomic','origin',"$head`:refs/heads/master","refs/tags/$tag`:refs/tags/$tag")
-$releaseArgs=@('release','create',$tag,$artifact,'--repo',"github.com/$repo",'--verify-tag','--title',"Harekaze $tag",'--notes-file',$notesPath)
+$releaseArgs=@('release','create',$tag,$artifact,$installer,$checksums,'--repo',"github.com/$repo",'--verify-tag','--title',"Harekaze $tag",'--notes-file',$notesPath)
 if($tag -match '-(?:rc|beta)\.\d+$'){$releaseArgs+='--prerelease'}
 Invoke-Checked $gh $releaseArgs
 Write-Host "Published https://github.com/$repo/releases/tag/$tag"

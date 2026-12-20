@@ -34,7 +34,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.2 RC1";
+ const string DisplayVersion="1.2 RC2";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -271,7 +271,7 @@ partial class Harekaze {
    if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(r,-3,-3),ink,bg);
   }
  }
- class OptionsWindow:DialogFrame {
+ partial class OptionsWindow:DialogFrame {
   Harekaze app;
   int accent;
   Button[] tones=new Button[4];
@@ -469,66 +469,6 @@ partial class Harekaze {
    AcceptButton=save;CancelButton=cancel;SelectTone(p.Accent);Page(0);
    if(a.testing){StartPosition=FormStartPosition.Manual;Location=new Point(-26000,-26000);ShowInTaskbar=false;}
   }
-  void PreviewLayer(Graphics target,OverlayStyle style,Size size,int y,int radius,float opacity,Action<Graphics> paint){
-   using(var image=new Bitmap(size.Width,size.Height,System.Drawing.Imaging.PixelFormat.Format24bppRgb))
-   using(var attr=new System.Drawing.Imaging.ImageAttributes()){
-    using(var layer=Graphics.FromImage(image))paint(layer);
-    int width=Math.Min(preview.Width-2*Px(12),size.Width);
-    float ratio=width/(float)size.Width;
-    var dest=new Rectangle(Px(12),y,width,Math.Max(1,(int)Math.Round(size.Height*ratio)));
-    attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix{Matrix33=opacity});
-    attr.SetWrapMode(WrapMode.TileFlipXY);
-    using(var shape=Curve(dest,Math.Max(1,(int)Math.Round(Px(radius)*ratio))))
-    using(var texture=new TextureBrush(image,new Rectangle(Point.Empty,size),attr)){
-     texture.TranslateTransform(dest.X,dest.Y);
-     texture.ScaleTransform(ratio,dest.Height/(float)size.Height);
-     target.FillPath(texture,shape);
-    }
-    // Draw one glass rim after scaling, inset half a pixel on every side.
-    if(style.Glass){
-     var saved=target.Save();
-     target.TranslateTransform(.5f,.5f);
-     var bounds=new Rectangle(dest.Left,dest.Top,dest.Width-1,dest.Height-1);
-     using(var edge=Curve(bounds,Math.Max(1,(int)Math.Round(Px(radius)*ratio))))
-     using(var glow=Vertical(bounds,new[]{0f,.6f,1f},Color.FromArgb((int)(160*opacity),Color.White),Color.FromArgb((int)(65*opacity),style.Accent),Color.FromArgb((int)(126*opacity),style.Accent)))
-     using(var rim=new Pen(glow,1))target.DrawPath(rim,edge);
-     target.Restore(saved);
-    }
-   }
-  }
-  void DrawPreview(object sender,PaintEventArgs e){
-   var settings=Value();var style=new OverlayStyle(settings,true);
-   int mask=settings.Compact?settings.CompactFields:settings.StandardFields;var size=Hud.Measure(mask,settings.Compact);
-   bool demo=app.pins.Count==0;
-   var labels=demo?new[]{UiStrings.Get("Mouse"),UiStrings.Get("Keyboard"),UiStrings.Get("Headset")}:app.pins.Select(app.PinName).ToArray();
-   var levels=demo?new[]{68,100,42}:app.pins.Select(k=>app.devices.ContainsKey(k)?app.devices[k].Level:-1).ToArray();
-   var widths=Strip.MeasureLabels(labels);
-   int pad=Px(12),available=preview.Width-2*pad;
-   if(available<=0)return;
-   int naturalStrip=widths.Sum(),content=Math.Min(available,Math.Max(size.Width,naturalStrip));
-   // Pad shorter previews without changing the live windows or stretching text.
-   size.Width=Math.Max(size.Width,content);
-   int extra=Math.Max(0,content-naturalStrip);
-   for(int i=0;i<widths.Length;i++)widths[i]+=(i+1)*extra/widths.Length-i*extra/widths.Length;
-   var stripSize=new Size(widths.Sum(),Px(26));
-   int labelY=pad+(int)Math.Round(size.Height*(double)content/size.Width)+Px(5),stripY=labelY+Px(23);
-   int width=content+2*pad;
-   var area=new Rectangle(0,0,width,stripY+(int)Math.Round(stripSize.Height*(double)content/stripSize.Width)+pad);
-   var g=e.Graphics;
-   var state=g.Save();
-   g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-   g.PixelOffsetMode=PixelOffsetMode.Half;
-   using(var clip=Curve(area,Px(12)))
-   using(var wash=new System.Drawing.Drawing2D.LinearGradientBrush(area,Color.FromArgb(85,112,139),Color.FromArgb(64,65,99),24f)){
-    wash.InterpolationColors=new ColorBlend{Positions=new[]{0f,.51f,.515f,1f},
-     Colors=new[]{Color.FromArgb(96,121,147),Color.FromArgb(87,99,129),Color.FromArgb(75,87,119),Color.FromArgb(64,65,99)}};
-    g.FillPath(wash,clip);
-   }
-   PreviewLayer(g,style,size,pad,9,settings.Opacity/100f,layer=>Hud.PaintReadings(layer,size,style,app.points.LastOrDefault(),app.running,settings.Compact,mask));
-   DrawCaption(g,UiStrings.Get(demo?"Battery strip (sample)":"Battery strip"),new Rectangle(pad,labelY,width-pad*2,Px(22)),Color.White,ContentAlignment.MiddleLeft);
-   PreviewLayer(g,style,stripSize,stripY,7,.97f,layer=>Strip.PaintLevels(layer,stripSize,style,labels,levels,widths,app.threshold));
-   g.Restore(state);
-  }
   static double Luminance(Color c){
    Func<double,double> linear=n=>n<=.04045?n/12.92:Math.Pow((n+.055)/1.055,2.4);
    return .2126*linear(c.R/255d)+.7152*linear(c.G/255d)+.0722*linear(c.B/255d);
@@ -688,6 +628,12 @@ partial class Harekaze {
      using(var bmp=new Bitmap(preview.Width,preview.Height)){
       preview.DrawToBitmap(bmp,preview.ClientRectangle);
       if(bmp.GetPixel(Px(6),Px(25))==bmp.GetPixel(Px(35),Px(25)))throw new Exception("Missing preview canvas");
+      // Check the straight top edge separately from the antialiased corners.
+      int edge=Px(12);
+      while(edge<bmp.Width&&bmp.GetPixel(edge,Px(5)).ToArgb()==PreviewBacking.ToArgb())edge++;
+      if(edge<Px(60))throw new Exception("Preview canvas width");
+      for(int x=Px(14);x<edge-Px(14);x++)
+       if(bmp.GetPixel(x,0).ToArgb()!=PreviewBacking.ToArgb())throw new Exception("Uneven preview top edge");
       bmp.Save("test-data/overlay-preview-"+i+(small?"-compact":"")+".png");
      }
     }
