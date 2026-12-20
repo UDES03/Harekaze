@@ -50,11 +50,11 @@ partial class Harekaze {
  string PinName(string key){
   Peripheral d;
   if(names.ContainsKey(key))return names[key];
-  if(HarpeChannel(key)&&(!devices.TryGetValue(key,out d)||d.Name.StartsWith("Omni mouse")))return HarpeShort;
+  if(HarpeChannel(key)&&(!devices.TryGetValue(key,out d)||d.Name.StartsWith("Omni mouse")))return ProductLabel(HarpeShort);
   if(key==Beast)return "Beast X";
-  if(key.Contains("1A83"))return "Azoth";
-  if(key.Contains("1AFA"))return "Delta II";
-  if(devices.TryGetValue(key,out d))return d.Name.Replace("Omni mouse","Mouse").Replace("Omni keyboard","Keys").Replace("ROG ","");
+  if(key.Contains("1A83"))return ProductLabel("Azoth");
+  if(key.Contains("1AFA"))return ProductLabel("Delta II");
+  if(devices.TryGetValue(key,out d))return ProductLabel(d.Name.Replace("Omni mouse","Mouse").Replace("Omni keyboard","Keys").Replace("ROG ",""));
   return key.Substring(Math.Max(0,key.Length-4));
  }
  void UpdateStrip(){

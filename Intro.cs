@@ -32,13 +32,6 @@ partial class Harekaze {
    }catch(IOException){}catch(UnauthorizedAccessException){}
    return Defaults();
   }
-  public static void Edit(Form owner){
-   try{
-    Directory.CreateDirectory(Folder);
-    if(!File.Exists(CopyPath))File.WriteAllLines(CopyPath,Defaults());
-    Process.Start(Path.Combine(Environment.SystemDirectory,"notepad.exe"),"\""+CopyPath+"\"");
-   }catch(Exception e){MessageBox.Show(owner,e.Message,"Harekaze");}
-  }
   public static void Prepare(Harekaze app){
    if(app.prefs.IntroMode==2||app.prefs.IntroMode==0&&File.Exists(Seen))return;
    var intro=new Intro(app);

@@ -4,11 +4,11 @@
 
 Under Settings > General choose First launch only, Every launch or Disabled. Starting minimised or in the tray skips the animation. Click the animation or press Escape to skip it.
 
-Edit wording opens a personal copy in Notepad at %LOCALAPPDATA%\Harekaze\Storage\Preferences\Intro.txt. Keep eight lines beginning with H, A, R, E, K, A, Z and E respectively, up to 32 characters per line. Save as UTF-8 and click Replay to check it. Invalid or missing files fall back to the built-in version. The source file Intro.txt supplies the defaults for new builds.
+Use Replay to preview the animation without restarting Harekaze.
 
 ## Community translations
 
-Copy Harekaze-Translations.csv and name the copy for your language, for example Harekaze-fr-FR.csv. Open it as UTF-8 with comma separators and set the columns to text. Translate the English column into the empty Translation column. The last two columns show Simplified Chinese and Japanese for reference.
+Copy Harekaze-Translations.csv and name the copy for your language, for example Harekaze-fr-FR.csv. Open it as UTF-8 with comma separators and set the columns to text. Translate the English column into the empty Translation column. The last column shows Simplified Chinese for reference.
 
 Keep the headers, row order, placeholders such as {0} and {1}, literal \n line breaks and | separators. Leave uncertain translations blank. Save as UTF-8 CSV and submit it in a pull request with the language and region. The file covers the app and installer string tables. Some generated messages are separate. Harekaze does not load CSV files at runtime.
 
@@ -119,11 +119,10 @@ Enable Menu > Minimise to tray, then minimise normally. Double-click the compass
 
 ## Language
 
-Choose English, 简体中文 or 日本語 under Settings > General > Language, then save. The app defaults to English. The installer uses your saved preference or the Windows display language. Reopen any tools already open when switching languages to refresh their titles. Technical diagnostics, some live summaries and messages from Windows may remain in English.
+Choose English or 简体中文 under Settings > General > Language, then save. The app defaults to English. The installer uses your saved preference or the Windows display language. Reopen any tools already open when switching languages to refresh their titles. Technical diagnostics, some live summaries and messages from Windows may remain in English.
 
 简体中文：打开“设置 > 常规 > 语言”，选择“简体中文”，然后点击“保存设置”。
 
-日本語：「設定 > 一般 > 言語」で「日本語」を選び、「設定を保存」を押してください。
 
 ## Overlay
 

@@ -41,7 +41,7 @@ Choose Harekaze Modern, Aero Glass, Sakura Light or OLED Black under Settings > 
 
 ## Languages and diagnostics
 
-English, Simplified Chinese and Japanese are included. To contribute a language, copy [Harekaze-Translations.csv](Harekaze-Translations.csv) and fill in the Translation column. See the [translation guide](GUIDE.md#community-translations) for formatting.
+English and Simplified Chinese are included. To contribute a language, copy [Harekaze-Translations.csv](Harekaze-Translations.csv) and fill in the Translation column. See the [translation guide](GUIDE.md#community-translations) for formatting.
 
 Diagnostics stay local. If you report a problem, include the version, Windows display scaling and steps to reproduce it. Review any copied diagnostic text before sharing.
 

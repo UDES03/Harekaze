@@ -167,7 +167,7 @@ partial class Harekaze {
     return;
    }
    var a=days[index];
-   hint.Text=a.Day.ToString("ddd d MMM")+"    /    "+(a.Count==0?"No sessions":a.Count+(a.Count==1?" session":" sessions")+"    |    "+PlayTime(a.Seconds)+"    |    GPU "+Value(a.Metric(4),"%")+"    |    Peak "+Value(a.Peak," °C")+"    |    "+(a.Duration>0?a.Wh.ToString("0.0")+" Wh    |    "+Value(a.Metric(2)," W"):"Energy unavailable"));
+   hint.Text=a.Day.ToString(UiStrings.Active=="zh-CN"?"M月d日":"ddd d MMM")+"    /    "+(a.Count==0?UiStrings.Get("No sessions"):a.Count+(UiStrings.Active=="zh-CN"?" 次游戏":a.Count==1?" session":" sessions")+"    |    "+PlayTime(a.Seconds)+"    |    GPU "+Value(a.Metric(4),"%")+"    |    "+UiStrings.Get("Peak")+" "+Value(a.Peak," °C")+"    |    "+(a.Duration>0?a.Wh.ToString("0.0")+" Wh    |    "+Value(a.Metric(2)," W"):UiStrings.Get("Energy unavailable")));
   }
   void DrawDays(object sender,PaintEventArgs e){
    if(days.Length==0)return;
@@ -192,7 +192,7 @@ partial class Harekaze {
      else using(var fill=new SolidBrush(tone))Card(g,fill,new Rectangle(x-width/2,bottom-h,width,h),Px(5));
     }
     if(i%(days.Length==7?1:days.Length/6)==0){
-     TextRenderer.DrawText(g,days[i].Day.ToString("d MMM"),Font,new Rectangle(x-Px(36),bottom+Px(4),Px(72),Px(24)),owner.muted,TextFormatFlags.HorizontalCenter);
+     TextRenderer.DrawText(g,days[i].Day.ToString(UiStrings.Active=="zh-CN"?"M/d":"d MMM"),Font,new Rectangle(x-Px(36),bottom+Px(4),Px(72),Px(24)),owner.muted,TextFormatFlags.HorizontalCenter);
     }
    }
   }

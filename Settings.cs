@@ -16,7 +16,7 @@ public class Preferences {
  public bool Light,Aero,Black,Compact,AutoBattery,AutoOverlay,PixelShift,StartMinimised;
  public void Validate(){
   if(IntroMode<0||IntroMode>2)IntroMode=0;
-  if(Language!="zh-CN"&&Language!="ja-JP")Language="en-AU";
+  if(Language!="zh-CN")Language="en-AU";
   if(StandardFields<1||StandardFields>1023)StandardFields=127;
   if(CompactFields<1||CompactFields>1023)CompactFields=7;
   if(WallFn<1||WallFn>11)WallFn=11;
@@ -62,7 +62,7 @@ partial class Harekaze {
    var old=ReadPrefs();
    if(old.StartMinimised||old.Accent!=2||!old.Aero||!old.AutoBattery||old.Seconds!=2||old.Opacity!=94)throw new Exception("Legacy preferences");
    if(old.StandardFields!=127||old.CompactFields!=7||old.DockFn!=9)throw new Exception("Overlay migration");
-   old.Language="ja-JP";WritePrefs(old);if(ReadPrefs().Language!="ja-JP")throw new Exception("Japanese preference");
+   old.Language="ja-JP";WritePrefs(old);if(ReadPrefs().Language!="en-AU")throw new Exception("Legacy language fallback");
    old.Language="zh-CN";old.PixelShift=true;old.StandardFields=520;old.CompactFields=8;old.DockMod=1;old.DockFn=3;
    old.StartMinimised=true;old.CloseAction=1;WritePrefs(old);WritePrefs(new Preferences());
    File.WriteAllText(ConfigPath,"<damaged");
@@ -137,9 +137,21 @@ partial class Harekaze {
   LoadSamples();deviceTimer.Start();ScanDevices();
  }
  void SetPreferences(Preferences p){
-  p.Validate();prefs=p;UiStrings.Active=p.Language;FitOverlayCaption();UpdateCaptionKeys();
+  p.Validate();
+  bool relabel=UiStrings.Active!=p.Language;
+  prefs=p;UiStrings.Active=p.Language;
+  if(relabel){
+   if(history!=null&&history.Count>1){
+    int index=baseline.SelectedIndex;
+    LoadHistory(history);
+    if(index>=0&&index<baseline.Items.Count)baseline.SelectedIndex=index;
+   }
+   FillChecks();
+   if(deviceList!=null&&!deviceList.IsDisposed)RenderDevices(SelectedKey());
+  }
+  FitOverlayCaption();UpdateCaptionKeys();
   foreach(var table in new[]{grid,checks,deviceList})if(table!=null&&!table.IsDisposed)
-   foreach(DataGridViewColumn column in table.Columns)column.HeaderText=UiStrings.Get(column.Name);
+   foreach(DataGridViewColumn column in table.Columns)column.HeaderText=UiStrings.Get(table==checks&&column.Name=="Activity"&&p.Language=="zh-CN"?"Game / app":column.Name);
   Color[] old={bg,panel,mint,textInk,muted,amber};Palette(p);muted=ReplaceTone(muted,old);
   if(wall!=null)wall.SyncColors();
   if(!glass)FreeGlass();
@@ -182,7 +194,7 @@ partial class Harekaze {
    bool languageChanged=prefs.Language!=value.Language;
    SetPreferences(value);dialog.ApplyModules();
    if(languageChanged){
-    UpdateOverview();
+    UpdateStrip();
     if(health.Visible)RenderHealth();
     if(deviceList!=null&&!deviceList.IsDisposed)UpdateLog();
     if(grid.Visible&&history.Count>0)Render();
@@ -378,10 +390,8 @@ partial class Harekaze {
    Toggle(startMinimised,"Start minimised",246,152,p.StartMinimised);
    Toggle(minimise,"Minimise to the system tray",246,202,a.toTray.Checked);
    Field(closingChoice,"When closing",260,new[]{"Ask every time","Minimise to tray","Exit Harekaze"},p.CloseAction);
-   Field(language,"Language",315,new[]{"English","简体中文","日本語"},p.Language=="zh-CN"?1:p.Language=="ja-JP"?2:0);
+   Field(language,"Language",315,new[]{"English","简体中文"},p.Language=="zh-CN"?1:0);
    Field(introMode,"Startup animation",370,new[]{"First launch only","Every launch","Disabled"},p.IntroMode);
-   var editIntro=new SoftButton();app.StyleButton(editIntro,UiStrings.Get("Edit wording"),panel);
-   Place(this,editIntro,476,420,133,34);editIntro.Click+=delegate{Intro.Edit(this);};
    var replay=new SoftButton();app.StyleButton(replay,UiStrings.Get("Replay"),panel);
    Place(this,replay,618,420,133,34);replay.Click+=delegate{new Intro(this).Play();};
    building=1;
@@ -655,11 +665,11 @@ partial class Harekaze {
     if(p.Black!=(i==1)||p.Aero!=(i==2)||p.Light!=(i==3)||p.Accent!=app.prefs.Accent)throw new Exception("Appearance selection");
    }
   }
-  public Preferences Value(){return new Preferences{IntroMode=introMode.SelectedIndex,StartMinimised=startMinimised.Checked,Language=language.SelectedIndex==1?"zh-CN":language.SelectedIndex==2?"ja-JP":"en-AU",DockMod=mods[0].SelectedIndex,OverlayMod=mods[1].SelectedIndex,CornerMod=mods[2].SelectedIndex,DockFn=functions[0].SelectedIndex+1,OverlayFn=functions[1].SelectedIndex+1,CornerFn=functions[2].SelectedIndex+1,WallFn=functions[3].SelectedIndex+1,DragModifier=dragKey.SelectedIndex,StandardFields=standardFields,CompactFields=compactFields,CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,PixelShift=pixelShift.Checked,AutoOverlay=automatic.Checked};}
+  public Preferences Value(){return new Preferences{IntroMode=introMode.SelectedIndex,StartMinimised=startMinimised.Checked,Language=language.SelectedIndex==1?"zh-CN":"en-AU",DockMod=mods[0].SelectedIndex,OverlayMod=mods[1].SelectedIndex,CornerMod=mods[2].SelectedIndex,DockFn=functions[0].SelectedIndex+1,OverlayFn=functions[1].SelectedIndex+1,CornerFn=functions[2].SelectedIndex+1,WallFn=functions[3].SelectedIndex+1,DragModifier=dragKey.SelectedIndex,StandardFields=standardFields,CompactFields=compactFields,CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,PixelShift=pixelShift.Checked,AutoOverlay=automatic.Checked};}
  }
  void TestLanguages(){
   UiStrings.CheckCatalog();
-  foreach(var locale in new[]{"zh-CN","ja-JP"})TestLanguage(locale);
+  TestLanguage("zh-CN");
  }
  void TestLanguage(string locale){
   var saved=prefs;
@@ -667,21 +677,31 @@ partial class Harekaze {
    Switch(true,true);
    SetPreferences(new Preferences{Language=locale,Aero=true});
    points.Add(Sensors.Read());System.Threading.Thread.Sleep(130);points.Add(Sensors.Read());RefreshDisplay();
-   if(UiStrings.Get("Devices")!=(locale=="zh-CN"?"设备":"デバイス")||grid.Columns[0].HeaderText!=UiStrings.Get("Game or folder"))throw new Exception("Chinese navigation");
+   if(UiStrings.Get("Devices")!="设备"||grid.Columns[0].HeaderText!=UiStrings.Get("Game or folder"))throw new Exception("Chinese navigation");
    using(var dialog=new OptionsWindow(this)){dialog.Show(this);dialog.LocalizedShots(locale);}
    foreach(string page in new[]{"Overview","Storage","Connection","Devices"}){
     if(page=="Storage"){Switch(false,true);Render();}
     if(page=="Connection"){OpenHealth();RenderHealth();}
     if(page=="Devices"){
      devices[Beast]=new Peripheral{Key=Beast,Name="WLmouse Beast X 4K",Level=71,Status="Beast X live"};
+     foreach(var label in new[]{"ROG live","Beast X live","Live HID"})
+      if(UiStrings.Get(label)!=label)throw new Exception("Translated source "+label);
+     devices["VID_0B05&PID_1AFA"]=new Peripheral{Key="VID_0B05&PID_1AFA",Name="ROG Delta II",Level=57,Status="ROG live"};
+     devices["VID_0B05&PID_1A83"]=new Peripheral{Key="VID_0B05&PID_1A83",Name="ROG Azoth",Level=82,Status="ROG live"};
+     devices["VID_0B05&PID_1ACE/31D2"]=new Peripheral{Key="VID_0B05&PID_1ACE/31D2",Name=HarpeName,Level=61,Status="ROG live"};
      OpenPeripherals();RenderDevices(Beast);
+     if(PinName("VID_0B05&PID_1AFA")!="棱镜2"||PinName("VID_0B05&PID_1A83")!="夜魔"||ProductLabel(HarpeName)!="ROG 龙鳞Ace Mini")
+      throw new Exception("Chinese product labels");
     }
     CheckHeader();
     using(var shot=new Bitmap(Width,Height)){
      DrawToBitmap(shot,new Rectangle(Point.Empty,shot.Size));shot.Save("test-data/"+locale+"-"+page+".png");
     }
    }
-  }finally{devices.Remove(Beast);Switch(true,true);SetPreferences(saved);}
+    }finally{
+   foreach(string id in new[]{Beast,"VID_0B05&PID_1AFA","VID_0B05&PID_1A83","VID_0B05&PID_1ACE/31D2"})devices.Remove(id);
+   Switch(true,true);SetPreferences(saved);
+  }
   if(UiStrings.Get("Devices")!="Devices"||grid.Columns[0].HeaderText!="Game or folder")throw new Exception("English restore");
  }
  void TestSettings(){

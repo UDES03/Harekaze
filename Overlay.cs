@@ -180,14 +180,14 @@ partial class Harekaze {
  readonly UiLabel overlayCaption=new UiLabel{Tag="overlay-label",Text="Overlay",TextAlign=ContentAlignment.MiddleCenter,UseMnemonic=false};
  void FitOverlayCaption(){
   if(overlayCaption.Parent!=this)return;
-  bool japanese=UiStrings.Active=="ja-JP";
+
   if(options.Parent==this){
    int right=options.Right;
-   int menuWidth=Px(japanese?91:83);
+   int menuWidth=Px(83);
    options.SetBounds(right-menuWidth,options.Top,menuWidth,options.Height);
-   positionButton.Width=Px(japanese?32:38);
+   positionButton.Width=Px(38);
   }
-  int width=Px(japanese?108:86);
+  int width=Px(86);
   overlayCaption.SetBounds(overlayButton.Left-Px(3)-width,positionButton.Top,width,positionButton.Height);
  }
  Bitmap overlayPaneImage;

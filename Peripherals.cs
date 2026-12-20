@@ -49,7 +49,23 @@ partial class Harekaze {
  bool hideEmpty=true;
  const string HarpeName="ROG Harpe Ace Mini",HarpeShort="Harpe Ace";
  static bool HarpeChannel(string key){return key.StartsWith("VID_0B05&PID_1ACE/31D2",StringComparison.OrdinalIgnoreCase);}
- string pretty(Peripheral d){string n;return names.TryGetValue(d.Key,out n)?n:HarpeChannel(d.Key)&&d.Name.StartsWith("Omni mouse")?HarpeName:d.Name;}
+ static string ProductLabel(string name){
+  if(UiStrings.Active!="zh-CN")return name;
+  switch(name){
+   case HarpeName:return "ROG 龙鳞Ace Mini";
+   case HarpeShort:return "龙鳞Ace Mini";
+   case "ROG Delta II":return "ROG 棱镜2";
+   case "Delta II":return "棱镜2";
+   case "ROG Azoth":return "ROG 夜魔";
+   case "Azoth":return "夜魔";
+   default:return name;
+  }
+ }
+ string pretty(Peripheral d){
+  string custom;
+  if(names.TryGetValue(d.Key,out custom))return custom;
+  return ProductLabel(HarpeChannel(d.Key)&&d.Name.StartsWith("Omni mouse")?HarpeName:d.Name);
+ }
  string prefsFile{get{return Path.Combine(deviceFolder,"preferences.txt");}}
  void SavePreferences(){
   if(testing)return;
@@ -116,7 +132,7 @@ partial class Harekaze {
   batteryLog=new UiLabel{ForeColor=textInk,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true};Place(f,batteryLog,24,368,875,30);
   deviceList.CellFormatting+=delegate(object sender,DataGridViewCellFormattingEventArgs e){
    if(e.ColumnIndex==3||e.ColumnIndex==5)e.Value=UiStrings.Get(e.Value as string);
-   if(e.ColumnIndex==2&&UiStrings.Active!="en-AU"&&e.Value is string)e.Value=((string)e.Value).Replace("(saved)",UiStrings.Active=="ja-JP"?"(前回)":"(上次)");
+   if(e.ColumnIndex==2&&UiStrings.Active!="en-AU"&&e.Value is string)e.Value=((string)e.Value).Replace("(saved)","（上次）");
   };
   deviceList.CellPainting+=PaintGlassTable;
   deviceList.SelectionChanged+=delegate{UpdateLog();};
@@ -335,7 +351,7 @@ partial class Harekaze {
      if(d.ReadAt==default(DateTime))d.ReadAt=DateTime.Now;
      Remember(d.Key,d.Level,"Live HID");
      if(d.Level>threshold+5)warned.Remove(d.Key);
-     if(threshold>0&&d.Level<=threshold&&tray.Visible&&warned.Add(d.Key))tray.ShowBalloonTip(5000,"Low battery",pretty(d)+"   "+d.Level+"%",ToolTipIcon.Warning);
+     if(threshold>0&&d.Level<=threshold&&tray.Visible&&warned.Add(d.Key))tray.ShowBalloonTip(5000,UiStrings.Get("Low battery"),pretty(d)+"   "+d.Level+"%",ToolTipIcon.Warning);
     }
     RenderDevices(SelectedKey());
    }
@@ -356,7 +372,7 @@ partial class Harekaze {
  string SelectedKey(){return deviceList==null||deviceList.IsDisposed||deviceList.CurrentRow==null?null:deviceList.CurrentRow.Tag as string;}
  void UpdateLog(){
   var key=SelectedKey();
-  var items=recent.Where(x=>x.Key==key).Reverse().Take(4).Select(x=>x.When.ToString(UiStrings.DatePattern)+"  "+x.Level+"% ("+UiStrings.Get(x.Source)+")");
+  var items=recent.Where(x=>x.Key==key).Reverse().Take(4).Select(x=>x.When.ToString(UiStrings.DatePattern)+"  "+x.Level+"% ("+x.Source+")");
   batteryLog.Text=items.Any()?String.Join(sideTools?Environment.NewLine:"    |    ",items):"No readings yet";
  }
  void RenderDevices(string select){
@@ -372,7 +388,7 @@ partial class Harekaze {
    if(d.Status!=null&&(d.Level<0||d.Key==Beast||HarpeChannel(d.Key)))deviceList.Rows[i].Cells[3].Value=d.Status;
    var star=deviceList.Rows[i].Cells[5];star.Value=pins.Contains(d.Key)?"★  Pinned":"☆  Pin";
    star.Style.SelectionForeColor=textInk;star.Style.ForeColor=pins.Contains(d.Key)?mint:muted;
-   deviceList.Rows[i].Tag=d.Key;deviceList.Rows[i].Cells[0].ToolTipText=d.Count+" HID interfaces";
+   deviceList.Rows[i].Tag=d.Key;deviceList.Rows[i].Cells[0].ToolTipText=string.Format(UiStrings.Get("{0} HID interfaces"),d.Count);
    if(d.Key==select)deviceList.CurrentCell=deviceList.Rows[i].Cells[0];
   }
 
