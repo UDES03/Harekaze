@@ -8,7 +8,7 @@ A native Windows dashboard for PC sensors, connection quality, storage and wirel
 
 ## Getting started
 
-Choose one file from the [release assets](https://github.com/UDES03/Harekaze/releases). Builds marked **RC** are release candidates. Windows builds are unsigned.
+Choose one file from the [release assets](https://github.com/UDES03/Harekaze/releases). Beta and RC builds are prereleases. Windows builds are unsigned.
 
 | Download | How to use it |
 | --- | --- |
@@ -23,6 +23,12 @@ Exit Harekaze from the tray before updating. Settings and history are preserved.
 **Overview** shows hardware readings and recent utilisation. Open Sensor Wall for a larger display, or switch on Overlay and pick the readings and shortcuts under Settings. Use windowed or borderless mode for games. Exclusive fullscreen can hide the overlay.
 
 **Storage** tracks folder sizes across scans. Select a folder to open it in Explorer. **Connection** plots router and internet replies together so you can see where latency spikes begin. **Devices** shows battery levels for supported receivers and lets you pin readings to the taskbar. Available sensors and battery readings depend on hardware.
+
+## Sensor Wall in 1.3 Beta
+
+Press F11 for a live dashboard. The sliders button lets you choose a layout, hide sensor groups or enable pixel shift and idle dimming. The example below uses sample readings.
+
+![Sensor Wall with CPU and GPU dials, history, latency and disk activity](docs/screenshots/sensor-wall.png)
 
 ## Appearance
 

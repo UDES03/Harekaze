@@ -103,6 +103,7 @@ partial class Harekaze {
   var originalMonitor=monitor.Bounds;var originalSummary=overview.Bounds;
   try{
    SetPreferences(new Preferences{Light=true});
+   PerformLayout();Refresh();
    CheckHeader();
    using(var image=new Bitmap(Width,Height)){
     DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));

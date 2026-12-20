@@ -40,7 +40,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.3 Preview";
+ const string DisplayVersion="1.3 Beta 1";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -64,7 +64,7 @@ partial class Harekaze {
    Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath));
    File.WriteAllText(ConfigPath,"<Preferences><Accent>2</Accent><Aero>true</Aero><AutoBattery>true</AutoBattery></Preferences>");
    var old=ReadPrefs();
-   if(old.StartMinimised||old.Accent!=2||!old.Aero||!old.AutoBattery||old.Seconds!=2||old.Opacity!=94)throw new Exception("Legacy preferences");
+   if(old.IntroMode!=0||old.WallRows!=15||old.WallShift||old.WallDimMinutes!=0||old.StartMinimised||old.Accent!=2||!old.Aero||!old.AutoBattery||old.Seconds!=2||old.Opacity!=94)throw new Exception("Legacy preferences");
    if(old.StandardFields!=127||old.CompactFields!=7||old.DockFn!=9)throw new Exception("Overlay migration");
    old.Language="ja-JP";WritePrefs(old);if(ReadPrefs().Language!="en-AU")throw new Exception("Legacy language fallback");
    old.Language="zh-CN";old.PixelShift=true;old.StandardFields=520;old.CompactFields=8;old.DockMod=1;old.DockFn=3;

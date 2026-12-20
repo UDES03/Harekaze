@@ -552,7 +552,9 @@ partial class Harekaze {
    using(var ring=new Pen(Tint(panel,tone,19),stroke)){
     g.DrawArc(ring,dial,135,270);
     ring.Color=tone;
-    if(load>0)g.DrawArc(ring,dial,135,(float)Math.Min(270,load*2.7));
+    // Avoid near-zero GDI+ arcs during idle sampling.
+    float sweep=(float)Math.Min(270,load*2.7);
+    if(sweep>=1f)g.DrawArc(ring,dial,135,sweep);
     for(int tick=0;tick<=40;tick++){
      double a=(135+tick*6.75)*Math.PI/180;
      float u=(float)Math.Cos(a),v=(float)Math.Sin(a),radius=diameter*.5f+stroke;
@@ -778,6 +780,14 @@ partial class Harekaze {
      ReadOps=random.Next(2500),WriteOps=random.Next(900),Down=random.Next(120)*.5,Up=random.Next(42)*.1}});
    }
    wall.RecordPing(currentWindow.Remote.Last(),publicTarget.ToString());
+   var latest=points.Last();
+   double originalLoad=latest.Cpu;
+   using(var idleFrame=new Bitmap(wall.Width,wall.Height)){
+    foreach(double idleLoad in new[]{-1d,0d,.001,.01,.1,.37,.38,100d}){
+     latest.Cpu=idleLoad;wall.DrawToBitmap(idleFrame,wall.ClientRectangle);
+    }
+   }
+   latest.Cpu=originalLoad;
    wall.Parent.ClientSize=new Size(1440,900);
    using(var image=new Bitmap(1440,900)){
     wall.DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));

@@ -1,5 +1,19 @@
 ﻿# Harekaze release notes
 
+## v1.3.0-beta.1
+
+Harekaze 1.3 Beta 1 adds a configurable Sensor Wall and a skippable startup sequence. This is a prerelease. Version 1.2.0 remains the stable build.
+
+- Open Sensor Wall with F11. The new dials show CPU and GPU load alongside two minutes of history, averages and peaks. Use the sliders to choose a preset or customise the visible rows.
+- Enable pixel shifting or dim the wall after 5 or 15 minutes of inactivity. Both are optional.
+- View latency and jitter from the Connection target. The default monitoring mode now includes Sensor Wall when its latency row is visible. Choose Off to disable automatic checks.
+- See disk throughput and operations per second. When disk counters are unavailable, the wall labels the broader system I/O readings separately.
+- Choose when the four-second intro plays under Settings > General. Click or press Escape to skip it. Tray and minimised launches bypass it.
+- Improve Simplified Chinese labels and ROG model names. English and Simplified Chinese are available. Japanese is paused for review. Existing Japanese preferences fall back to English.
+- Fix a Replay rendering error, a startup focus issue and a crash when exiting from the tray.
+
+Exit Harekaze from the tray before updating. Choose the Windows x64 setup executable or extract the portable ZIP. Both builds are unsigned. Back up your settings under Settings > Backup before testing. The two builds share the same local profile.
+
 ## v1.2.0
 
 Harekaze 1.2 brings a unified window header, a more reliable game overlay and a new Appearance preview.
