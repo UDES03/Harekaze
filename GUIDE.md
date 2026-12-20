@@ -4,7 +4,7 @@
 
 Under Settings > General choose First launch only, Every launch or Disabled. Starting minimised or in the tray skips the animation. Click the animation or press Escape to skip it.
 
-After the single-instance check, pending settings recovery and preference loading, the intro starts alongside dashboard construction. The two windows share one timeline. Click or press Escape to skip the remaining animation, even while the dashboard is loading. The dashboard does not wait for sensor or device readings. The bottom line reflects the dashboard, sensor samples and device scan status during startup. Replay shows the animation without starting any hardware checks.
+After the single-instance check, pending settings recovery and preference loading, quick launches play the intro directly in the dashboard. If construction takes longer than 300 ms, a temporary loading window starts the animation and the dashboard continues the same timeline. Click or press Escape to skip the remaining animation, even while the dashboard is loading. The dashboard does not wait for sensor or device readings. The bottom line reflects the dashboard, sensor samples and device scan status during startup. Replay shows the animation without starting any hardware checks.
 
 The four-second intro reveals one word every 180 ms, then holds the full wording for 1.2 seconds. Use Replay to preview the animation without restarting Harekaze.
 

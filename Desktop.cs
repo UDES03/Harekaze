@@ -62,7 +62,8 @@ partial class Harekaze {
  void SetupDesktop(Preferences initial){
   Place(this,options,897,14,83,36,AnchorStyles.Top|AnchorStyles.Right);options.Tag="menu";
   StyleButton(options,"Menu",panel);
-  tray.Text="Harekaze";Icon=Compass(Px(32));tray.Icon=Compass(Px(16));
+  var windowIcon=Compass(Px(32));var trayIcon=Compass(Px(16));
+  tray.Text="Harekaze";Icon=windowIcon;tray.Icon=trayIcon;
   var restore=trayMenu.Items.Add("Restore Harekaze",null,delegate{RestoreWindow();});
   trayMenu.Opening+=delegate{restore.Available=trayMenu.SourceControl!=options;};
   trayMenu.Items.Add("Toggle overlay",null,delegate{ToggleOverlay();});
@@ -96,7 +97,14 @@ partial class Harekaze {
    HideDashboard();
   };
   FormClosing+=ClosingDashboard;
-  Disposed+=delegate{tray.Visible=false;var small=tray.Icon;tray.Dispose();small.Dispose();trayMenu.Dispose();Icon.Dispose();};
+  // Form.Close may already have cleared Form.Icon when Disposed runs.
+  EventHandler cleanup=null;
+  cleanup=delegate{
+   Disposed-=cleanup;
+   tray.Visible=false;tray.Dispose();trayMenu.Dispose();
+   trayIcon.Dispose();windowIcon.Dispose();
+  };
+  Disposed+=cleanup;
  }
  void RestoreWindow(){
   if(wall!=null)wall.Close();

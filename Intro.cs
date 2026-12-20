@@ -38,6 +38,11 @@ partial class Harekaze {
    readonly bool test;
    readonly System.Threading.Thread worker;
    volatile bool done,skipped,painted;
+   // 0 = building, 1 = loading window, 2 = dashboard owns the intro.
+   int stage;
+   IntPtr dashboardHandle;
+   [System.Runtime.InteropServices.DllImport("user32.dll")]
+   static extern bool SetForegroundWindow(IntPtr window);
    long start;
    public bool Painted{get{return painted;}}
    public bool Running{get{return worker.IsAlive;}}
@@ -58,26 +63,38 @@ partial class Harekaze {
     worker.Start();
    }
    void Run(){
+    // A quick launch should create only one foreground window. Start the
+    // temporary one only if the dashboard is still under construction.
+    lock(this){
+     if(stage==0&&!done)System.Threading.Monitor.Wait(this,300);
+     if(done||System.Threading.Interlocked.CompareExchange(ref stage,1,0)!=0)return;
+    }
     try{
      using(var shell=new Form{Text="Harekaze",BackColor=style.Base,FormBorderStyle=FormBorderStyle.None,
       StartPosition=FormStartPosition.CenterScreen,AutoScaleMode=AutoScaleMode.None,
       ShowInTaskbar=false,Size=new Size(Px(1120),Px(720))}){
       if(test){shell.StartPosition=FormStartPosition.Manual;shell.Location=new Point(-28000,-28000);}
       var intro=new Intro(shell,this,style);
-      if(done)return;
+      if(done||stage==2)return;
       shell.Shown+=delegate{
        if(done){shell.Close();return;}
        Begin();intro.Play();shell.Refresh();painted=true;
       };
-      shell.FormClosing+=delegate{if(!done)skipped=true;};
+      shell.FormClosing+=delegate{
+       if(!done)skipped=true;
+       else if(!test&&dashboardHandle!=IntPtr.Zero&&GetForegroundWindow()==shell.Handle)
+        SetForegroundWindow(dashboardHandle);
+      };
       Application.Run(shell);
      }
-    }catch(Exception){skipped=true;}
+    }catch(Exception){/* The dashboard can still play the intro. */}
    }
    void Begin(){System.Threading.Interlocked.CompareExchange(ref start,Stopwatch.GetTimestamp(),0);}
    public void Skip(){skipped=true;}
    public bool Skipped{get{return skipped;}}
    public void Attach(Harekaze app){
+    lock(this){System.Threading.Interlocked.Exchange(ref stage,2);System.Threading.Monitor.PulseAll(this);}
+    app.Shown+=delegate{dashboardHandle=app.Handle;};
     if(!skipped&&Seconds<Duration){
      var intro=new Intro(app,this,style);
      app.Shown+=delegate{
@@ -94,7 +111,7 @@ partial class Harekaze {
      catch(IOException){}catch(UnauthorizedAccessException){}
     };
    }
-   public void Dispose(){done=true;}
+   public void Dispose(){lock(this){done=true;System.Threading.Monitor.PulseAll(this);}}
   }
   readonly Boot boot;
   readonly OverlayStyle theme;
@@ -141,6 +158,17 @@ partial class Harekaze {
    if(Boot.Enabled(p,false))throw new Exception("Minimised intro");
    p.StartMinimised=false;
    if(!Boot.Enabled(p,false))throw new Exception("Every launch intro");
+   using(var dashboard=new Harekaze(true))
+   using(var quick=new Boot(p,true)){
+    dashboard.ShowInTaskbar=false;dashboard.StartPosition=FormStartPosition.Manual;
+    dashboard.Location=new Point(-29000,-29000);
+    quick.Attach(dashboard);dashboard.Show();Application.DoEvents();
+    if(!dashboard.Visible||quick.Painted||!quick.Finished||!(dashboard.Controls[0] is Intro))
+     throw new Exception("Single-window launch");
+    dashboard.explicitExit=true;
+    dashboard.Close();
+    if(!dashboard.IsDisposed)throw new Exception("Dashboard exit");
+   }
    foreach(bool skip in new[]{false,true}){
     using(var launch=new Boot(p,true)){
      var limit=Stopwatch.StartNew();

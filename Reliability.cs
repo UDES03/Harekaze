@@ -41,10 +41,20 @@ partial class Harekaze {
    using(var app=new Harekaze(false,settings)){
     app.ConfigureStartup(trayLaunch);
     if(boot!=null)boot.Attach(app);
+    if(app.StartupMode(trayLaunch)==LaunchMode.Dashboard){
+     app.Shown+=delegate{
+      app.BeginInvoke((Action)delegate{
+       if(app.IsDisposed||!app.Visible||app.WindowState==FormWindowState.Minimized)return;
+       app.BringToFront();app.Activate();
+       TraceRun("Dashboard visible, foreground="+(GetForegroundWindow()==app.Handle)+", intro="+(boot==null?"off":boot.Painted?"handoff":"dashboard"));
+      });
+     };
+    }
     var context=new WindowsFormsSynchronizationContext();
     var waiter=ThreadPool.RegisterWaitForSingleObject(signal,delegate(object state,bool timeout){
      try{context.Post(delegate{
       if(app.IsDisposed||app.Disposing)return;
+      TraceRun("Second launch requested activation");
       if(!app.Visible||app.WindowState==FormWindowState.Minimized)app.RestoreWindow();
       else app.Activate();
       foreach(Form f in app.OwnedForms)if(f.Modal){f.Activate();break;}
