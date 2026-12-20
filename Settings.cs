@@ -178,8 +178,8 @@ partial class Harekaze {
   if(testing||Visible||hiddenInTray)UpdateStrip();
   RefreshDisplay();if(launcher!=null)launcher.RefreshSkin();
  }
- void SetupPreferences(){
-  if(!testing)SetPreferences(ReadPrefs());
+ void SetupPreferences(Preferences initial){
+  if(!testing)SetPreferences(initial??ReadPrefs());
   trayMenu.Items.Add("Settings",null,delegate{RestoreWindow();ShowOptions();});
   if(!testing)Shown+=delegate{if(prefs.AutoBattery)EnableBattery();};
  }

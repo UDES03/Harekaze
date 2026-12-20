@@ -32,15 +32,77 @@ partial class Harekaze {
    }catch(IOException){}catch(UnauthorizedAccessException){}
    return Defaults();
   }
-  public static void Prepare(Harekaze app){
-   if(app.prefs.IntroMode==2||app.prefs.IntroMode==0&&File.Exists(Seen))return;
-   var intro=new Intro(app);
-   app.Shown+=delegate{
-    if(intro.IsDisposed)return;
-    intro.Play();
-    try{Directory.CreateDirectory(Folder);File.WriteAllText(Seen,"1");}
-    catch(IOException){}catch(UnauthorizedAccessException){}
-   };
+  // Only timestamps and flags cross UI threads. Each window owns its controls and fonts.
+  public sealed class Boot:IDisposable {
+   readonly OverlayStyle style;
+   readonly bool test;
+   readonly System.Threading.Thread worker;
+   volatile bool done,skipped,painted;
+   long start;
+   public bool Painted{get{return painted;}}
+   public bool Running{get{return worker.IsAlive;}}
+   public bool Finished{get{return done;}}
+   public double Seconds{
+    get{
+     long tick=System.Threading.Interlocked.Read(ref start);
+     return tick==0?0:(Stopwatch.GetTimestamp()-tick)/(double)Stopwatch.Frequency;
+    }
+   }
+   public static bool Enabled(Preferences p,bool tray){
+    return !tray&&!p.StartMinimised&&(p.IntroMode==1||p.IntroMode==0&&!File.Exists(Seen));
+   }
+   public Boot(Preferences p,bool testing=false){
+    style=new OverlayStyle(p);test=testing;
+    worker=new System.Threading.Thread(Run){IsBackground=true,Name="Harekaze startup"};
+    worker.SetApartmentState(System.Threading.ApartmentState.STA);
+    worker.Start();
+   }
+   void Run(){
+    try{
+     using(var shell=new Form{Text="Harekaze",BackColor=style.Base,FormBorderStyle=FormBorderStyle.None,
+      StartPosition=FormStartPosition.CenterScreen,AutoScaleMode=AutoScaleMode.None,
+      ShowInTaskbar=false,Size=new Size(Px(1120),Px(720))}){
+      if(test){shell.StartPosition=FormStartPosition.Manual;shell.Location=new Point(-28000,-28000);}
+      var intro=new Intro(shell,this,style);
+      if(done)return;
+      shell.Shown+=delegate{
+       if(done){shell.Close();return;}
+       Begin();intro.Play();shell.Refresh();painted=true;
+      };
+      shell.FormClosing+=delegate{if(!done)skipped=true;};
+      Application.Run(shell);
+     }
+    }catch(Exception){skipped=true;}
+   }
+   void Begin(){System.Threading.Interlocked.CompareExchange(ref start,Stopwatch.GetTimestamp(),0);}
+   public void Skip(){skipped=true;}
+   public bool Skipped{get{return skipped;}}
+   public void Attach(Harekaze app){
+    if(!skipped&&Seconds<Duration){
+     var intro=new Intro(app,this,style);
+     app.Shown+=delegate{
+      Begin();
+      if(!intro.IsDisposed){
+       if(skipped||Seconds>=Duration)intro.Dispose();
+       else{intro.Play();intro.Refresh();}
+      }
+      done=true;
+     };
+    }else app.Shown+=delegate{done=true;};
+    if(!test&&!File.Exists(Seen))app.Shown+=delegate{
+     try{Directory.CreateDirectory(Folder);File.WriteAllText(Seen,"1");}
+     catch(IOException){}catch(UnauthorizedAccessException){}
+    };
+   }
+   public void Dispose(){done=true;}
+  }
+  readonly Boot boot;
+  readonly OverlayStyle theme;
+  readonly bool early;
+  double Elapsed{get{return boot==null?clock.Elapsed.TotalSeconds:boot.Seconds;}}
+  void Dismiss(){
+   if(boot!=null)boot.Skip();
+   if(early)owner.Close();else Dispose();
   }
   readonly string[] words=ReadWords();
   const float WordInterval=.18f,CollapseAt=2.78f,Duration=CollapseAt+1.22f;
@@ -51,19 +113,65 @@ partial class Harekaze {
   readonly Font copy=new Font("Segoe UI",20,FontStyle.Regular,GraphicsUnit.Pixel);
   readonly Font small=new Font("Consolas",12,FontStyle.Regular,GraphicsUnit.Pixel);
   readonly Font kanji=new Font("Yu Gothic UI",19,FontStyle.Regular,GraphicsUnit.Pixel);
-  public Intro(Form form){
+  public Intro(Form form):this(form,null,appliedStyle){}
+  Intro(Form form,Boot launch,OverlayStyle palette){
+   boot=launch;theme=palette;early=launch!=null&&!(form is Harekaze);
    owner=form;DoubleBuffered=true;ResizeRedraw=true;TabStop=false;
    SetStyle(ControlStyles.Opaque,true);
    Dock=DockStyle.Fill;form.Controls.Add(this);BringToFront();
-   MouseDown+=delegate{Dispose();};
+   MouseDown+=delegate{Dismiss();};
    form.KeyDown+=Skip;form.VisibleChanged+=Visibility;
    pulse.Tick+=delegate{
-    if(clock.Elapsed.TotalSeconds>=Duration||owner.WindowState==FormWindowState.Minimized){Dispose();return;}
+    if(early){
+     if(boot.Finished||boot.Skipped){owner.Close();return;}
+    }else if(Elapsed>=Duration||owner.WindowState==FormWindowState.Minimized||boot!=null&&boot.Skipped){Dispose();return;}
     Invalidate();
    };
   }
   void Visibility(object sender,EventArgs e){if(!owner.Visible)Dispose();}
-  void Skip(object sender,KeyEventArgs e){if(e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;Dispose();}}
+  void Skip(object sender,KeyEventArgs e){if(e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;Dismiss();}}
+  public static void CheckBoot(){
+   var p=new Preferences();
+   if(!Boot.Enabled(p,false)||Boot.Enabled(p,true))throw new Exception("Intro launch policy");
+   Directory.CreateDirectory(Folder);File.WriteAllText(Seen,"1");
+   if(Boot.Enabled(p,false))throw new Exception("Intro replayed on second start");
+   p.IntroMode=2;
+   if(Boot.Enabled(p,false))throw new Exception("Disabled intro");
+   p.IntroMode=1;p.StartMinimised=true;
+   if(Boot.Enabled(p,false))throw new Exception("Minimised intro");
+   p.StartMinimised=false;
+   if(!Boot.Enabled(p,false))throw new Exception("Every launch intro");
+   foreach(bool skip in new[]{false,true}){
+    using(var launch=new Boot(p,true)){
+     var limit=Stopwatch.StartNew();
+     while(!launch.Painted&&launch.Running&&limit.ElapsedMilliseconds<4000)System.Threading.Thread.Sleep(5);
+     if(!launch.Painted)throw new Exception("Early window did not paint");
+     // Block the calling UI thread to simulate a slow dashboard constructor.
+     System.Threading.Thread.Sleep(350);
+     if(skip)launch.Skip();
+     using(var dashboard=new Harekaze(true)){
+      dashboard.ShowInTaskbar=false;dashboard.StartPosition=FormStartPosition.Manual;
+      dashboard.Location=new Point(-29000,-29000);
+      launch.Attach(dashboard);dashboard.Show();
+      while((!launch.Finished||launch.Running)&&limit.ElapsedMilliseconds<8000){
+       Application.DoEvents();System.Threading.Thread.Sleep(5);
+      }
+      if(!launch.Finished||launch.Running)throw new Exception("Startup thread still running");
+      Intro active=null;
+      foreach(Control c in dashboard.Controls)if(c is Intro)active=(Intro)c;
+      if(skip&&active!=null)throw new Exception("Skipped intro replayed");
+      if(!skip){
+       if(active==null||active.Elapsed<.35||active.Size!=dashboard.ClientSize)throw new Exception("Intro timeline reset");
+       using(var frame=new Bitmap(active.Width,active.Height)){
+        active.DrawToBitmap(frame,active.ClientRectangle);frame.Save("test-data/boot-handoff.png");
+       }
+       active.Dismiss();
+      }
+      File.AppendAllText("test-data/boot-check.txt",(skip?"skip":"handoff")+" completed at "+launch.Seconds+" s"+Environment.NewLine);
+     }
+    }
+   }
+  }
   public static void Check(Harekaze app){
    if(!Valid(Defaults())||Valid(new[]{"Incomplete"}))throw new Exception("Startup wording");
    bool keys=app.KeyPreview;
@@ -105,8 +213,11 @@ partial class Harekaze {
     g.DrawString(value,font,brush,new PointF(x,y),fmt);
    }
   }
-  protected override void OnPaint(PaintEventArgs e){Render(e.Graphics,ClientSize,(float)clock.Elapsed.TotalSeconds);}
+  protected override void OnPaint(PaintEventArgs e){Render(e.Graphics,ClientSize,(float)Elapsed);}
   void Render(Graphics g,Size size,float t){
+   Color bg=theme.Base,mint=theme.Accent,textInk=theme.Ink;
+   bool glass=theme.Glass,daylight=theme.Light;
+   if(early)t=Math.Min(t,Duration-.12f);
    g.Clear(bg);
    float k=Math.Min(size.Width/780f,size.Height/470f);
    if(k<=0)return;
@@ -161,7 +272,16 @@ partial class Harekaze {
     }
     g.Restore(state);
     Label(g,"晴  風",kanji,Fade(textInk,finish),0,48,true);
-    Label(g,"SYSTEM INITIALISED",small,Fade(mint,finish),0,101,true);
+    Label(g,early?"BUILDING DASHBOARD":"SYSTEM INITIALISED",small,Fade(mint,finish),0,101,true);
+   }
+   if(boot!=null){
+    var dashboard=owner as Harekaze;
+    Reading reading=dashboard==null||dashboard.points.Count==0?null:dashboard.points[dashboard.points.Count-1];
+    string status=early?"DASHBOARD  /  LOADING":"DASHBOARD  /  READY";
+    Label(g,status,small,mint,-245,205,true);
+    Label(g,reading==null?"SENSORS  /  WAITING":reading.Cpu>=0||reading.Gpu>=0||reading.Ram>=0?"SENSORS  /  LIVE":"SENSORS  /  NO DATA",small,textInk,0,205,true);
+    string devices=early?"DEVICES  /  WAITING":dashboard.scanning?"DEVICES  /  SCANNING":dashboard.devices.Count>0?"DEVICES  /  "+dashboard.devices.Count:"DEVICES  /  IDLE";
+    Label(g,devices,small,textInk,245,205,true);
    }
    using(var progress=new Pen(mint,2))g.DrawLine(progress,-320,181,-320+640*Ease(t/(Duration-.1f)),181);
   }

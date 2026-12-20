@@ -133,7 +133,7 @@ partial class Harekaze : Form {
  void StyleButton(Button b,string t,Color fill){
   b.Text=t;b.BackColor=fill;b.ForeColor=fill==mint?bg:mint;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;
  }
- Harekaze(bool test=false){
+ Harekaze(bool test=false,Preferences initial=null){
   DoubleBuffered=true;ResizeRedraw=true;
   Frame(this);ThemeMenu(trayMenu);ThemeMenu(positions);
   Text="Harekaze";BackColor=bg;ForeColor=textInk;
@@ -190,7 +190,7 @@ partial class Harekaze : Form {
   };
   grid.CurrentCellChanged+=delegate{SelectRow();};
   filter.SelectedIndexChanged+=delegate{Render();};baseline.SelectedIndexChanged+=delegate{Render();};
-  scan.Click+=delegate{Run();};folders.Click+=delegate{Manage();};SetupMonitor(test);SetupDesktop();
+  scan.Click+=delegate{Run();};folders.Click+=delegate{Manage();};SetupMonitor(test);SetupDesktop(initial);
   if(!test)Switch(true,true);
   Size=new Size(Px(1120),Px(720));
  }
@@ -347,6 +347,7 @@ partial class Harekaze : Form {
   if(args.Contains("--test")){
    try{
     home=Path.Combine(Environment.CurrentDirectory,"test-data",Guid.NewGuid().ToString());
+    Intro.CheckBoot();
     var s=Collect();Save(s);Save(s);Save(s);
     using(var app=new Harekaze(true)){app.ShowInTaskbar=false;app.StartPosition=FormStartPosition.Manual;app.Location=new Point(-30000,-30000);app.Show();
      ScrollSkin.TestControls();app.ApplySpace(Volumes());

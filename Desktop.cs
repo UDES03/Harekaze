@@ -59,7 +59,7 @@ partial class Harekaze {
   using(var stream=typeof(Harekaze).Assembly.GetManifestResourceStream("Harekaze.ico"))
    return new Icon(stream,size,size);
  }
- void SetupDesktop(){
+ void SetupDesktop(Preferences initial){
   Place(this,options,897,14,83,36,AnchorStyles.Top|AnchorStyles.Right);options.Tag="menu";
   StyleButton(options,"Menu",panel);
   tray.Text="Harekaze";Icon=Compass(Px(32));tray.Icon=Compass(Px(16));
@@ -73,7 +73,7 @@ partial class Harekaze {
   SetupSessions();SetupPeripherals();
 
   trayMenu.Items.Add(new ToolStripSeparator());
-  SetupLauncher();SetupPreferences();DiagnosticMenu();
+  SetupLauncher();SetupPreferences(initial);DiagnosticMenu();
   trayMenu.Items.Add(new ToolStripSeparator());
   toTray.Checked=!testing&&File.Exists(pref);
   trayMenu.Items.Add(toTray);

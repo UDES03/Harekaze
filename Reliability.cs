@@ -17,7 +17,6 @@ partial class Harekaze {
  }
  void ConfigureStartup(bool trayArgument){
   var mode=StartupMode(trayArgument);
-  if(!testing&&mode==LaunchMode.Dashboard)Intro.Prepare(this);
   if(mode==LaunchMode.Taskbar)WindowState=FormWindowState.Minimized;
   if(mode==LaunchMode.Tray){
    Opacity=0;
@@ -36,8 +35,12 @@ partial class Harekaze {
    try{Backup.Start();}catch(Exception e){UiStrings.Active=ReadPrefs().Language;if(Backup.Recovering){MessageBox.Show(UiStrings.Get("Settings recovery could not finish. Close any programs locking settings files and reopen Harekaze.")+"\n"+e.Message,"Harekaze");return;}
     MessageBox.Show(UiStrings.Get("Settings restore failed. Check Settings > Backup before trying again.")+"\n"+e.Message,"Harekaze");}
    StartDiagnostics();
-   using(var app=new Harekaze()){
-    app.ConfigureStartup(Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0);
+   bool trayLaunch=Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0;
+   var settings=ReadPrefs();
+   using(var boot=Intro.Boot.Enabled(settings,trayLaunch)?new Intro.Boot(settings):null)
+   using(var app=new Harekaze(false,settings)){
+    app.ConfigureStartup(trayLaunch);
+    if(boot!=null)boot.Attach(app);
     var context=new WindowsFormsSynchronizationContext();
     var waiter=ThreadPool.RegisterWaitForSingleObject(signal,delegate(object state,bool timeout){
      try{context.Post(delegate{
