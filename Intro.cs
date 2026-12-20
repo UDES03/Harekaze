@@ -43,6 +43,7 @@ partial class Harekaze {
    };
   }
   readonly string[] words=ReadWords();
+  const float WordInterval=.18f,CollapseAt=2.78f,Duration=CollapseAt+1.22f;
   readonly Stopwatch clock=new Stopwatch();
   readonly Timer pulse=new Timer{Interval=16};
   readonly Form owner;
@@ -57,7 +58,7 @@ partial class Harekaze {
    MouseDown+=delegate{Dispose();};
    form.KeyDown+=Skip;form.VisibleChanged+=Visibility;
    pulse.Tick+=delegate{
-    if(clock.ElapsedMilliseconds>=2300||owner.WindowState==FormWindowState.Minimized){Dispose();return;}
+    if(clock.Elapsed.TotalSeconds>=Duration||owner.WindowState==FormWindowState.Minimized){Dispose();return;}
     Invalidate();
    };
   }
@@ -112,7 +113,7 @@ partial class Harekaze {
    g.TranslateTransform(size.Width/2f,size.Height/2f);g.ScaleTransform(k,k);
    g.SmoothingMode=SmoothingMode.AntiAlias;
    g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-   float travel=Ease((t-1.08f)/.48f),finish=Ease((t-1.55f)/.38f);
+   float travel=Ease((t-CollapseAt)/.48f),finish=Ease((t-CollapseAt-.47f)/.38f);
    float span=320*Ease(t/.28f);
    using(var rule=new Pen(Color.FromArgb(75,mint),1)){
     foreach(int y in new[]{-181,181}){
@@ -121,7 +122,7 @@ partial class Harekaze {
     }
    }
    if(glass){
-    float x=-660+540*t;
+    float x=-660+320*t;
     using(var sheen=new LinearGradientBrush(new RectangleF(x-130,-240,260,480),Color.Transparent,Color.Transparent,22f)){
      sheen.InterpolationColors=new ColorBlend{Positions=new[]{0f,.5f,1f},Colors=new[]{Color.Transparent,Color.FromArgb(28,mint),Color.Transparent}};
      g.FillRectangle(sheen,x-130,-240,260,480);
@@ -137,14 +138,14 @@ partial class Harekaze {
    Label(g,"HK-01   /   SYSTEM INITIALISATION",small,Fade(mint,t*5),-320,-202,false);
    Label(g,"VER  "+DisplayVersion,small,Fade(textInk,t*5),225,-202,false);
    for(int i=0;i<8;i++){
-    float age=t-.06f-i*.065f;
+    float age=t-.06f-i*WordInterval;
     if(age<=0)continue;
     float y=(i-3.5f)*39;
     float x=-133+((i-3.5f)*47+133)*travel;
     Label(g,Nameplate[i].ToString(),letters,Fade(mint,age*10),x,y*(1-travel),true);
     if(travel<1){
      string suffix=words[i].Substring(1);
-     int count=(int)(suffix.Length*Ease(age/.19f));
+     int count=(int)(suffix.Length*Ease(age/.26f));
      string line=suffix.Substring(0,count);
      if(count<suffix.Length)line+="  "+((int)(age*95)+i*13).ToString("X2");
      Label(g,line,copy,Fade(textInk,Math.Min(age*10,1-travel*2)),-118,y+2,false);
@@ -154,15 +155,15 @@ partial class Harekaze {
     var state=g.Save();g.TranslateTransform(-36,-119);g.ScaleTransform(1.5f,1.5f);
     using(var pen=new Pen(mint,1.6f)){
      pen.LineJoin=LineJoin.Round;pen.StartCap=pen.EndCap=LineCap.Round;
-     g.DrawArc(pen,4,4,40,40,-65,310*Ease((t-1.34f)/.4f));
-     pen.Color=Fade(mint,(t-1.55f)*5);
+     g.DrawArc(pen,4,4,40,40,-65,310*Ease((t-CollapseAt-.26f)/.4f));
+     pen.Color=Fade(mint,(t-CollapseAt-.47f)*5);
      g.DrawLines(pen,new[]{new Point(10,31),new Point(35,12),new Point(24,37),new Point(21,26),new Point(10,31)});
     }
     g.Restore(state);
     Label(g,"晴  風",kanji,Fade(textInk,finish),0,48,true);
     Label(g,"SYSTEM INITIALISED",small,Fade(mint,finish),0,101,true);
    }
-   using(var progress=new Pen(mint,2))g.DrawLine(progress,-320,181,-320+640*Ease(t/2.2f),181);
+   using(var progress=new Pen(mint,2))g.DrawLine(progress,-320,181,-320+640*Ease(t/(Duration-.1f)),181);
   }
  }
 }

@@ -12,9 +12,13 @@ public class Preferences {
  public int DockFn=9,OverlayFn=10,CornerFn=11,WallFn=11,DragModifier=0;
  public int DockMod,OverlayMod,CornerMod;
  public int IntroMode;
+ public int WallRows=15,WallDimMinutes;
+ public bool WallShift,HideThreads;
  public int CloseAction,Accent,Seconds=2,Opacity=94;
  public bool Light,Aero,Black,Compact,AutoBattery,AutoOverlay,PixelShift,StartMinimised;
  public void Validate(){
+  if(WallRows<1||WallRows>15)WallRows=15;
+  if(WallDimMinutes!=5&&WallDimMinutes!=15)WallDimMinutes=0;
   if(IntroMode<0||IntroMode>2)IntroMode=0;
   if(Language!="zh-CN")Language="en-AU";
   if(StandardFields<1||StandardFields>1023)StandardFields=127;
@@ -64,9 +68,11 @@ partial class Harekaze {
    if(old.StandardFields!=127||old.CompactFields!=7||old.DockFn!=9)throw new Exception("Overlay migration");
    old.Language="ja-JP";WritePrefs(old);if(ReadPrefs().Language!="en-AU")throw new Exception("Legacy language fallback");
    old.Language="zh-CN";old.PixelShift=true;old.StandardFields=520;old.CompactFields=8;old.DockMod=1;old.DockFn=3;
+   old.WallRows=6;old.WallDimMinutes=15;old.WallShift=true;old.HideThreads=true;
    old.StartMinimised=true;old.CloseAction=1;WritePrefs(old);WritePrefs(new Preferences());
    File.WriteAllText(ConfigPath,"<damaged");
    var restored=ReadPrefs();
+   if(restored.WallRows!=6||restored.WallDimMinutes!=15||!restored.WallShift||!restored.HideThreads)throw new Exception("Wall preferences");
    if(!restored.StartMinimised||restored.Language!="zh-CN"||!restored.PixelShift||restored.StandardFields!=520||restored.CompactFields!=8||restored.DockMod!=1||restored.DockFn!=3||restored.CloseAction!=1||restored.Accent!=2)throw new Exception("Preference backup");
    WritePrefs(restored);
    if(TryPrefs(ConfigPath+".bak")==null||TryPrefs(ConfigPath)==null)throw new Exception("Preference repair");
@@ -665,7 +671,7 @@ partial class Harekaze {
     if(p.Black!=(i==1)||p.Aero!=(i==2)||p.Light!=(i==3)||p.Accent!=app.prefs.Accent)throw new Exception("Appearance selection");
    }
   }
-  public Preferences Value(){return new Preferences{IntroMode=introMode.SelectedIndex,StartMinimised=startMinimised.Checked,Language=language.SelectedIndex==1?"zh-CN":"en-AU",DockMod=mods[0].SelectedIndex,OverlayMod=mods[1].SelectedIndex,CornerMod=mods[2].SelectedIndex,DockFn=functions[0].SelectedIndex+1,OverlayFn=functions[1].SelectedIndex+1,CornerFn=functions[2].SelectedIndex+1,WallFn=functions[3].SelectedIndex+1,DragModifier=dragKey.SelectedIndex,StandardFields=standardFields,CompactFields=compactFields,CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,PixelShift=pixelShift.Checked,AutoOverlay=automatic.Checked};}
+  public Preferences Value(){return new Preferences{WallRows=app.prefs.WallRows,HideThreads=app.prefs.HideThreads,WallShift=app.prefs.WallShift,WallDimMinutes=app.prefs.WallDimMinutes,IntroMode=introMode.SelectedIndex,StartMinimised=startMinimised.Checked,Language=language.SelectedIndex==1?"zh-CN":"en-AU",DockMod=mods[0].SelectedIndex,OverlayMod=mods[1].SelectedIndex,CornerMod=mods[2].SelectedIndex,DockFn=functions[0].SelectedIndex+1,OverlayFn=functions[1].SelectedIndex+1,CornerFn=functions[2].SelectedIndex+1,WallFn=functions[3].SelectedIndex+1,DragModifier=dragKey.SelectedIndex,StandardFields=standardFields,CompactFields=compactFields,CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,PixelShift=pixelShift.Checked,AutoOverlay=automatic.Checked};}
  }
  void TestLanguages(){
   UiStrings.CheckCatalog();

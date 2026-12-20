@@ -209,6 +209,18 @@ partial class Harekaze {
    Add("Reset chart","清空曲线");
    Add("Pause","暂停");
    Add("Resume","继续");
+   Add("Full dashboard","完整面板");
+   Add("Gaming focus","游戏模式");
+   Add("Storage and network focus","存储和网络模式");
+   Add("CPU threads","CPU 线程");
+   Add("CPU and memory","CPU 和内存");
+   Add("GPU and cooling","显卡和散热");
+   Add("VRAM and latency","显存和延迟");
+   Add("Storage and network","存储和网络");
+   Add("Pixel shift","像素位移");
+   Add("Dim after 5 minutes","闲置 5 分钟后调暗");
+   Add("Dim after 15 minutes","闲置 15 分钟后调暗");
+   Add("Wall layout","面板布局");
    Add("Sensor Wall","监控面板");
    Add("CPU LOAD","CPU 使用率");
    Add("SYSTEM RAM","内存占用");

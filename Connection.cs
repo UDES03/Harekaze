@@ -70,7 +70,13 @@ partial class Harekaze {
  RouteRun currentWindow;
  LinkSnapshot lastLink;
  bool WatchConnection{get{return healthMode==0;}}
- bool ShouldCheck{get{return healthMode==1||WatchConnection&&(detected!=""||wall!=null&&wall.Expanded||(health.Visible||wall!=null)&&WindowState!=FormWindowState.Minimized);}}
+ bool ShouldCheck{
+  get{
+   bool visible=WindowState!=FormWindowState.Minimized;
+   bool wallPing=wall!=null&&(prefs.WallRows&4)!=0&&(wall.Expanded||visible);
+   return healthMode==1||WatchConnection&&(detected!=""||wallPing||health.Visible&&visible);
+  }
+ }
  static void DrawLegendKey(Graphics g,string label,Color color,int x,int y,int height,Color ink){
   using(var brush=new SolidBrush(color))g.FillRectangle(brush,x,y+(height-Px(7))/2,Px(9),Px(7));
   DrawCaption(g,label,new Rectangle(x+Px(16),y,Px(90),height),ink,ContentAlignment.MiddleLeft);

@@ -213,7 +213,7 @@ partial class Harekaze {
   Package package=new Package();
   bool pending,disabled;
   sealed class WallAction:InteractiveButton {
-   public bool IsBack,Inward;
+   public bool IsBack,Inward,IsLayout;
    public WallAction(){
     FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;
     Cursor=Cursors.Hand;DoubleBuffered=true;
@@ -231,7 +231,13 @@ partial class Harekaze {
 
     using(var pen=new Pen(glass&&hot?bg:hot?textInk:mint,daylight?2.6f:2.2f)){
      pen.StartCap=pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;
-     if(IsBack){
+     if(IsLayout){
+      for(int i=0;i<3;i++){
+       int y=12+i*8,x=i==1?24:16;
+       g.DrawLine(pen,10,y,x-3,y);g.DrawLine(pen,x+3,y,30,y);
+       g.DrawEllipse(pen,x-3,y-3,6,6);
+      }
+     }else if(IsBack){
       g.DrawLines(pen,new[]{new Point(18,11),new Point(9,20),new Point(18,29)});
       g.DrawLine(pen,10,20,30,20);
      }else{
@@ -244,7 +250,109 @@ partial class Harekaze {
       }
      }
     }
+    var wall=Parent as SensorWall;
+    if(wall!=null&&wall.dimmed){g.ResetTransform();Shade(g,ClientRectangle);}
    }
+  }
+  readonly WallAction layout=new WallAction{IsLayout=true};
+  readonly ContextMenuStrip menu=new ContextMenuStrip();
+  readonly Stopwatch idle=Stopwatch.StartNew();
+  Point shift;
+  bool dimmed;
+  static readonly string[] groups={"CPU and memory","GPU and cooling","VRAM and latency","Storage and network"};
+  static readonly Point[] path={Point.Empty,new Point(2,-2),new Point(-1,-3),new Point(-3,1),new Point(1,3),new Point(3,1),new Point(-2,2)};
+  void Wake(){
+   idle.Restart();
+   if(dimmed){dimmed=false;Invalidate(true);}
+  }
+  void RefreshProtection(){ApplyProtection(idle.Elapsed.TotalMinutes,DateTime.UtcNow.Ticks/TimeSpan.TicksPerMinute/2);}
+  void ApplyProtection(double inactive,long phase){
+   var p=app.prefs;
+   bool dim=p.WallDimMinutes>0&&!menu.Visible&&inactive>=p.WallDimMinutes;
+   var offset=p.WallShift?path[phase%path.Length]:Point.Empty;
+   if(shift!=offset){shift=offset;Fit();}
+   if(dimmed!=dim){dimmed=dim;Invalidate(true);}
+  }
+  static void Shade(Graphics g,Rectangle area){
+   using(var shade=new SolidBrush(Color.FromArgb(115,Color.Black)))g.FillRectangle(shade,area);
+  }
+  void SaveWall(Action<Preferences> change){
+   var p=app.prefs;
+   int rows=p.WallRows,minutes=p.WallDimMinutes;
+   bool hide=p.HideThreads,move=p.WallShift;
+   change(p);
+   try{if(!app.testing)WritePrefs(p);}
+   catch(Exception){
+    p.WallRows=rows;p.WallDimMinutes=minutes;p.HideThreads=hide;p.WallShift=move;
+    MessageBox.Show(this,UiStrings.Get("Could not save preferences"),"Harekaze");
+   }
+   if(((rows^p.WallRows)&4)!=0)app.SyncHealth();
+   Wake();RefreshProtection();Invalidate(true);
+  }
+  ToolStripMenuItem Choice(string name,bool selected,Action<Preferences> change){
+   var item=new ToolStripMenuItem(UiStrings.Get(name)){Checked=selected};
+   item.Click+=delegate{SaveWall(change);};
+   menu.Items.Add(item);return item;
+  }
+  void BuildLayoutMenu(){
+   while(menu.Items.Count>0)menu.Items[0].Dispose();
+   var p=app.prefs;
+   Choice("Full dashboard",p.WallRows==15&&!p.HideThreads,v=>{v.WallRows=15;v.HideThreads=false;});
+   Choice("Gaming focus",p.WallRows==6&&p.HideThreads,v=>{v.WallRows=6;v.HideThreads=true;});
+   Choice("Storage and network focus",p.WallRows==12&&p.HideThreads,v=>{v.WallRows=12;v.HideThreads=true;});
+   menu.Items.Add(new ToolStripSeparator());
+   Choice("CPU threads",!p.HideThreads,v=>v.HideThreads=!v.HideThreads);
+   for(int i=0;i<groups.Length;i++){
+    int bit=1<<i;
+    Choice(groups[i],(p.WallRows&bit)!=0,v=>v.WallRows^=bit).Enabled=p.WallRows!=bit;
+   }
+   menu.Items.Add(new ToolStripSeparator());
+   Choice("Pixel shift",p.WallShift,v=>v.WallShift=!v.WallShift);
+   Choice("Dim after 5 minutes",p.WallDimMinutes==5,v=>v.WallDimMinutes=v.WallDimMinutes==5?0:5);
+   Choice("Dim after 15 minutes",p.WallDimMinutes==15,v=>v.WallDimMinutes=v.WallDimMinutes==15?0:15);
+  }
+  public void CheckLayouts(){
+   var p=app.prefs;
+   int rows=p.WallRows,delay=p.WallDimMinutes;
+   bool hide=p.HideThreads,move=p.WallShift;
+   try{
+    BuildLayoutMenu();
+    menu.Items[1].PerformClick();
+    if(p.WallRows!=6||!p.HideThreads)throw new Exception("Gaming layout");
+    p.WallDimMinutes=5;p.WallShift=true;
+    ApplyProtection(4.9,1);
+    if(dimmed||shift==Point.Empty)throw new Exception("Wall movement");
+    using(var shot=new Bitmap(Width,Height)){
+     DrawToBitmap(shot,ClientRectangle);shot.Save("test-data/wall-gaming.png");
+    }
+    ApplyProtection(5,2);
+    if(!dimmed)throw new Exception("Wall dim");
+    Wake();
+    if(dimmed)throw new Exception("Wall wake");
+    menu.Items[2].PerformClick();
+    if(p.WallRows!=12)throw new Exception("I/O layout");
+    menu.Items[0].PerformClick();
+    if(p.WallRows!=15||p.HideThreads)throw new Exception("Full layout");
+    for(int mask=1;mask<=15;mask++){
+     p.WallRows=mask;
+     using(var shot=new Bitmap(Width,Height))DrawToBitmap(shot,ClientRectangle);
+    }
+   }finally{
+    p.WallRows=rows;p.HideThreads=hide;p.WallShift=move;p.WallDimMinutes=delay;
+    Wake();RefreshProtection();
+   }
+  }
+  void SetupLayout(){
+   ThemeMenu(menu);
+   Controls.Add(layout);
+   actions.SetToolTip(layout,layout.AccessibleName=UiStrings.Get("Wall layout"));
+   layout.Click+=delegate{
+    Wake();BuildLayoutMenu();menu.Show(layout,new Point(layout.Width,layout.Height),ToolStripDropDownDirection.BelowLeft);
+   };
+   menu.Closed+=delegate{Wake();};
+   MouseMove+=delegate{Wake();};MouseDown+=delegate{Wake();};
+   foreach(Control c in Controls)c.MouseMove+=delegate{Wake();};
+   Disposed+=delegate{menu.Dispose();};
   }
   public SensorWall(Harekaze owner){
    app=owner;BackColor=bg;DoubleBuffered=true;ResizeRedraw=true;
@@ -252,7 +360,7 @@ partial class Harekaze {
    back.IsBack=true;back.AccessibleName=UiStrings.Get("Back to Overview");
    actions.SetToolTip(back,back.AccessibleName);
    back.Click+=delegate{Close();};expand.Click+=delegate{ToggleSize();};
-   Controls.Add(back);Controls.Add(expand);SetAction();
+   Controls.Add(back);Controls.Add(expand);SetupLayout();SetAction();
    Resize+=delegate{Fit();};Fit();
    Disposed+=delegate{actions.Dispose();graphs.Dispose();threads.Dispose();tiles.Dispose();Task.Run(()=>sampler.Dispose());};
   }
@@ -264,14 +372,15 @@ partial class Harekaze {
   void Fit(){
    int size=Math.Max(26,Math.Min(Px(30),ClientSize.Height/20));
    int gap=Math.Max(6,size/5);
-   expand.SetBounds(ClientSize.Width-size-gap*2,gap,size,size);
-   back.SetBounds(expand.Left-size-gap,gap,size,size);
+   expand.SetBounds(ClientSize.Width-size-gap*2+shift.X,gap+shift.Y,size,size);
+   back.SetBounds(expand.Left-size-gap,expand.Top,size,size);
+   layout.SetBounds(back.Left-size-gap,expand.Top,size,size);
   }
   public int DragHeight{get{return back.Bottom+4;}}
   protected override void WndProc(ref Message m){
    if(m.Msg==0x84&&!Expanded&&back!=null&&expand!=null){
     var p=PointToClient(new Point(unchecked((int)m.LParam.ToInt64())));
-    if(app!=null&&app.WallHit(p)!=0&&!back.Bounds.Contains(p)&&!expand.Bounds.Contains(p)){
+    if(app!=null&&app.WallHit(p)!=0&&!layout.Bounds.Contains(p)&&!back.Bounds.Contains(p)&&!expand.Bounds.Contains(p)){
      m.Result=(IntPtr)(-1);return;
     }
    }
@@ -313,6 +422,7 @@ partial class Harekaze {
    return base.ProcessCmdKey(ref m,k);
   }
   public async void UpdateReadings(){
+   RefreshProtection();
    Invalidate();
    if(disabled||pending)return;
    pending=true;
@@ -337,7 +447,7 @@ partial class Harekaze {
    return v.ToString("F"+decimals)+unit;
   }
   static void LabelAt(Graphics g,string s,Font f,Color ink,Rectangle rect,bool right=false){
-   TextRenderer.DrawText(g,UiStrings.Get(s),f,rect,ink,TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix|(right?TextFormatFlags.Right:0));
+   TextRenderer.DrawText(g,UiStrings.Get(s),f,rect,ink,TextFormatFlags.PreserveGraphicsTranslateTransform|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix|(right?TextFormatFlags.Right:0));
   }
 
   static double Metric(Reading r,int i){
@@ -404,7 +514,7 @@ partial class Harekaze {
    public void Dispose(){if(image!=null)image.Dispose();image=null;}
   }
   static void Centre(Graphics g,string s,Font face,Color color,Rectangle r){
-   TextRenderer.DrawText(g,s,face,r,color,TextFormatFlags.NoPadding|TextFormatFlags.HorizontalCenter|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter);
+   TextRenderer.DrawText(g,s,face,r,color,TextFormatFlags.PreserveGraphicsTranslateTransform|TextFormatFlags.NoPadding|TextFormatFlags.HorizontalCenter|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter);
   }
   public static void Meter(Graphics g,Rectangle box,double value,double maximum,Color tone){
    if(maximum<=0||value<0)return;
@@ -418,11 +528,27 @@ partial class Harekaze {
    }
   }
   void Instrument(Graphics g,Rectangle rect,bool cpu,Reading latest,Color tone,Font caption,Font digits,int gap){
-   int diameter=Math.Min(rect.Height-4*gap,rect.Width*34/100);
+   int diameter=Math.Min(rect.Height-4*gap,rect.Width*30/100);
    int cx=rect.Left+rect.Width/5,cy=rect.Top+rect.Height/2;
    double load=cpu?latest.Cpu:latest.Gpu;
    var dial=new Rectangle(cx-diameter/2,cy-diameter/2,diameter,diameter);
    float stroke=Math.Max(3,diameter*.047f);
+   if(glass){
+    // Recessed glass dial with a metal edge and a reflection under the scale.
+    var bezel=Rectangle.Inflate(dial,(int)stroke,(int)stroke);
+    using(var metal=new LinearGradientBrush(bezel,Color.FromArgb(165,Color.White),Color.FromArgb(100,tone),90f))
+    using(var rim=new Pen(metal,Math.Max(1,stroke*.22f)))
+    using(var lens=new LinearGradientBrush(bezel,Tint(bg,tone,18),Tint(bg,Color.Black,36),90f)){
+     g.FillEllipse(lens,bezel);g.DrawEllipse(rim,bezel);
+     var clip=g.Save();
+     using(var circle=new GraphicsPath()){
+      circle.AddEllipse(bezel);g.SetClip(circle,CombineMode.Intersect);
+      using(var reflection=new LinearGradientBrush(bezel,Color.FromArgb(66,Color.White),Color.Transparent,90f))
+       g.FillEllipse(reflection,bezel.Left-bezel.Width/4,bezel.Top-bezel.Height*2/3,bezel.Width*3/2,bezel.Height);
+     }
+     g.Restore(clip);
+    }
+   }
    using(var ring=new Pen(Tint(panel,tone,19),stroke)){
     g.DrawArc(ring,dial,135,270);
     ring.Color=tone;
@@ -482,23 +608,30 @@ partial class Harekaze {
    int w=ClientSize.Width,h=ClientSize.Height;if(w<360||h<360)return;
    bool tall=w<h;
    int cols=tall?2:4,gap=Math.Max(6,Math.Min(w,h)/70),x=gap*2,wide=w-4*gap;
-   int top=Math.Max(back.Bottom+4,gap*4),hero=(int)(h*(tall?.15:.265)),band=Math.Max(42,h/11);
-   int start=top+hero+band+gap*2,rows=16/cols;
+   var prefs=app.prefs;
+   int groupsShown=0;
+   for(int n=0;n<4;n++)if((prefs.WallRows&(1<<n))!=0)groupsShown++;
+   int top=Math.Max(back.Bottom-shift.Y+4,gap*4);
+   int hero=(int)(h*(tall?.15+.02*(4-groupsShown):.265+.045*(4-groupsShown)));
+   int band=prefs.HideThreads?-gap:Math.Max(42,h/11);
+   int start=top+hero+band+gap*2,rows=groupsShown*4/cols;
    int cell=(wide-(cols-1)*gap)/cols,row=(h-start-(rows+1)*gap)/rows;
+   g.TranslateTransform(shift.X,shift.Y);
    var r=app.points.LastOrDefault()??new Reading();var d=r.Extra??new WallData();
    float unit=Math.Min(w/(tall?820f:1480f),h/(tall?1260f:900f));
    using(var caption=Face(16*unit))using(var title=Face(19*unit))
-   using(var large=new Font("Consolas",Math.Max(12,Math.Min(44*unit,hero*.208f)),FontStyle.Bold,GraphicsUnit.Pixel))using(var number=new Font("Consolas",Math.Max(11,Math.Min(36*unit,row*.36f)),FontStyle.Bold,GraphicsUnit.Pixel))
+   using(var large=new Font("Consolas",Math.Max(12,Math.Min(44*unit,hero*.208f)),FontStyle.Bold,GraphicsUnit.Pixel))using(var number=new Font("Consolas",Math.Max(11,Math.Min(36*unit*Math.Min(1.2f,4f/groupsShown),row*.36f)),FontStyle.Bold,GraphicsUnit.Pixel))
    using(var fill=new SolidBrush(panel)){
     LabelAt(g,"H A R E K A Z E",title,mint,new Rectangle(x,0,wide/2,top));
-    if(w>600)Centre(g,UiStrings.Get("Sensor Wall").ToUpperInvariant()+"   /   120 s",caption,app.muted,new Rectangle(x,0,wide,top));
-    LabelAt(g,r.Time.ToString("HH:mm:ss"),title,app.muted,new Rectangle(w/2,0,back.Left-w/2-gap,top),true);
+    if(w>750)Centre(g,UiStrings.Get("Sensor Wall").ToUpperInvariant()+"   /   120 s",caption,app.muted,new Rectangle(x,0,wide,top));
+    LabelAt(g,r.Time.ToString("HH:mm:ss"),title,app.muted,new Rectangle(w/2,0,layout.Left-shift.X-w/2-gap,top),true);
     for(int i=0;i<2;i++){
      int width=(wide-gap)/2,left=x+i*(width+gap);
      var tone=i==0?mint:amber;
      graphs.Draw(g,fill,new Rectangle(left,top,width,hero),gap,true);
      Instrument(g,new Rectangle(left,top,width,hero),i==0,r,tone,caption,large,gap);
     }
+    if(!prefs.HideThreads){
     int y=top+hero+gap;
     threads.Draw(g,fill,new Rectangle(x,y,wide,band),gap,false);
     int count=d.Threads.Length;
@@ -520,6 +653,7 @@ partial class Harekaze {
      using(var track=new SolidBrush(Tint(panel,mint,16)))g.FillRectangle(track,left,by,bw,bh);
      if(v>0)using(var b=new SolidBrush(mint))g.FillRectangle(b,left,by,(float)(bw*Math.Min(v,100)/100),bh);
     }
+    }
     string[] names={"CPU clock","Memory used","Memory available","System commit",
      "GPU temperature","Board power","Graphics clock","Fan speed",
      "Video memory","Memory clock","Memory controller","Internet ping",
@@ -530,8 +664,11 @@ partial class Harekaze {
      Num(d.Read," MiB/s",1),Num(d.Write," MiB/s",1),Num(d.Down," Mbps",2),Num(d.Up," Mbps",2)};
     if(package.Temp>=0){names[2]="CPU temperature";values[2]=Num(package.Temp," °C");}
     if(package.Watts>=0){names[3]="CPU package";values[3]=Num(package.Watts," W",1);}
+    int slotIndex=0;
     for(int i=0;i<16;i++){
-     int left=x+i%cols*(cell+gap),ty=start+i/cols*(row+gap);
+     if((prefs.WallRows&(1<<(i/4)))==0)continue;
+     int left=x+slotIndex%cols*(cell+gap),ty=start+slotIndex/cols*(row+gap);
+     slotIndex++;
      tiles.Draw(g,fill,new Rectangle(left,ty,cell,row),gap,false);
      Color tone=i>=4&&i<=10?amber:mint;
      int pad=gap+gap/3,inner=cell-2*pad;
@@ -563,8 +700,9 @@ partial class Harekaze {
      }
     }
    }
+   if(dimmed){g.ResetTransform();Shade(g,ClientRectangle);}
   }
-  public void SyncColors(){BackColor=back.BackColor=expand.BackColor=bg;Invalidate();}
+  public void SyncColors(){BackColor=layout.BackColor=back.BackColor=expand.BackColor=bg;Invalidate();}
   public void Return(){back.PerformClick();}
   public void ClickSize(){expand.PerformClick();}
  }
@@ -644,6 +782,7 @@ partial class Harekaze {
    using(var image=new Bitmap(1440,900)){
     wall.DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));
     image.Save("test-data/wall-demo.png");
+    wall.CheckLayouts();
    }
   }finally{points=savedPoints;currentWindow=savedRun;wall.RecordPing(-2,"");wall.Parent.ClientSize=new Size(1280,720);}
   var savedStyle=prefs;
