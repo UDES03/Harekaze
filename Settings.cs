@@ -11,9 +11,11 @@ public class Preferences {
  public int StandardFields=127,CompactFields=7;
  public int DockFn=9,OverlayFn=10,CornerFn=11,WallFn=11,DragModifier=0;
  public int DockMod,OverlayMod,CornerMod;
+ public int IntroMode;
  public int CloseAction,Accent,Seconds=2,Opacity=94;
  public bool Light,Aero,Black,Compact,AutoBattery,AutoOverlay,PixelShift,StartMinimised;
  public void Validate(){
+  if(IntroMode<0||IntroMode>2)IntroMode=0;
   if(Language!="zh-CN"&&Language!="ja-JP")Language="en-AU";
   if(StandardFields<1||StandardFields>1023)StandardFields=127;
   if(CompactFields<1||CompactFields>1023)CompactFields=7;
@@ -34,7 +36,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.2.0";
+ const string DisplayVersion="1.3 Preview";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -275,7 +277,7 @@ partial class Harekaze {
   Harekaze app;
   int accent;
   Button[] tones=new Button[4];
-  readonly Picker language=new Picker();
+  readonly Picker introMode=new Picker(),language=new Picker();
   readonly Picker appearance=new Picker();
   bool BlackStyle{get{return appearance.SelectedIndex==1;}}
   bool GlassStyle{get{return appearance.SelectedIndex==2;}}
@@ -377,6 +379,11 @@ partial class Harekaze {
    Toggle(minimise,"Minimise to the system tray",246,202,a.toTray.Checked);
    Field(closingChoice,"When closing",260,new[]{"Ask every time","Minimise to tray","Exit Harekaze"},p.CloseAction);
    Field(language,"Language",315,new[]{"English","简体中文","日本語"},p.Language=="zh-CN"?1:p.Language=="ja-JP"?2:0);
+   Field(introMode,"Startup animation",370,new[]{"First launch only","Every launch","Disabled"},p.IntroMode);
+   var editIntro=new SoftButton();app.StyleButton(editIntro,UiStrings.Get("Edit wording"),panel);
+   Place(this,editIntro,476,420,133,34);editIntro.Click+=delegate{Intro.Edit(this);};
+   var replay=new SoftButton();app.StyleButton(replay,UiStrings.Get("Replay"),panel);
+   Place(this,replay,618,420,133,34);replay.Click+=delegate{new Intro(this).Play();};
    building=1;
    TextAt("Appearance",246,40,340,true);
    for(int j=0;j<4;j++){
@@ -648,7 +655,7 @@ partial class Harekaze {
     if(p.Black!=(i==1)||p.Aero!=(i==2)||p.Light!=(i==3)||p.Accent!=app.prefs.Accent)throw new Exception("Appearance selection");
    }
   }
-  public Preferences Value(){return new Preferences{StartMinimised=startMinimised.Checked,Language=language.SelectedIndex==1?"zh-CN":language.SelectedIndex==2?"ja-JP":"en-AU",DockMod=mods[0].SelectedIndex,OverlayMod=mods[1].SelectedIndex,CornerMod=mods[2].SelectedIndex,DockFn=functions[0].SelectedIndex+1,OverlayFn=functions[1].SelectedIndex+1,CornerFn=functions[2].SelectedIndex+1,WallFn=functions[3].SelectedIndex+1,DragModifier=dragKey.SelectedIndex,StandardFields=standardFields,CompactFields=compactFields,CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,PixelShift=pixelShift.Checked,AutoOverlay=automatic.Checked};}
+  public Preferences Value(){return new Preferences{IntroMode=introMode.SelectedIndex,StartMinimised=startMinimised.Checked,Language=language.SelectedIndex==1?"zh-CN":language.SelectedIndex==2?"ja-JP":"en-AU",DockMod=mods[0].SelectedIndex,OverlayMod=mods[1].SelectedIndex,CornerMod=mods[2].SelectedIndex,DockFn=functions[0].SelectedIndex+1,OverlayFn=functions[1].SelectedIndex+1,CornerFn=functions[2].SelectedIndex+1,WallFn=functions[3].SelectedIndex+1,DragModifier=dragKey.SelectedIndex,StandardFields=standardFields,CompactFields=compactFields,CloseAction=closingChoice.SelectedIndex,Light=LightStyle,Aero=GlassStyle,Accent=accent,Black=BlackStyle,Compact=compact.Checked,Seconds=(int)speed.Value,Opacity=(int)alpha.Value,AutoBattery=battery.Checked,PixelShift=pixelShift.Checked,AutoOverlay=automatic.Checked};}
  }
  void TestLanguages(){
   UiStrings.CheckCatalog();

@@ -17,6 +17,7 @@ partial class Harekaze {
  }
  void ConfigureStartup(bool trayArgument){
   var mode=StartupMode(trayArgument);
+  if(!testing&&mode==LaunchMode.Dashboard)Intro.Prepare(this);
   if(mode==LaunchMode.Taskbar)WindowState=FormWindowState.Minimized;
   if(mode==LaunchMode.Tray){
    Opacity=0;

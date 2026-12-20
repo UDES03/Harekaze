@@ -10,6 +10,12 @@ partial class Harekaze {
    Chinese.Add(key,zh);Japanese.Add(key,ja);
   }
   static UiStrings(){
+   Add("Startup animation","启动动画","起動アニメーション");
+   Add("First launch only","仅首次启动","初回のみ");
+   Add("Every launch","每次启动","毎回");
+   Add("Disabled","关闭","オフ");
+   Add("Edit wording","编辑文字","テキストを編集");
+   Add("Replay","重播","再生");
    Add("Ping target","检测目标","Ping 送信先");
    Add("Some servers ignore ping.","部分服务器不会响应 Ping。","Ping に応答しないサーバーもあります。");
    Add("Enter a valid IPv4 destination.","请输入有效的 IPv4 目标地址。","有効な IPv4 アドレスを入力してください。");

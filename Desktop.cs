@@ -105,6 +105,7 @@ partial class Harekaze {
  }
  void TestTray(){
   TestTitleBar();
+  Intro.Check(this);
   var originalStart=prefs.StartMinimised;
   prefs.StartMinimised=false;toTray.Checked=true;
   if(StartupMode(false)!=LaunchMode.Dashboard||StartupMode(true)!=LaunchMode.Tray)throw new Exception("Normal startup");

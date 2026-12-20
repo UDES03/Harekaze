@@ -1,5 +1,11 @@
 ﻿# Harekaze user guide
 
+## Startup animation
+
+Under Settings > General choose First launch only, Every launch or Disabled. Starting minimised or in the tray skips the animation. Click the animation or press Escape to skip it.
+
+Edit wording opens a personal copy in Notepad at %LOCALAPPDATA%\Harekaze\Storage\Preferences\Intro.txt. Keep eight lines beginning with H, A, R, E, K, A, Z and E respectively, up to 32 characters per line. Save as UTF-8 and click Replay to check it. Invalid or missing files fall back to the built-in version. The source file Intro.txt supplies the defaults for new builds.
+
 ## Community translations
 
 Copy Harekaze-Translations.csv and name the copy for your language, for example Harekaze-fr-FR.csv. Open it as UTF-8 with comma separators and set the columns to text. Translate the English column into the empty Translation column. The last two columns show Simplified Chinese and Japanese for reference.
