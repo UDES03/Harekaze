@@ -34,7 +34,7 @@ partial class Harekaze {
  static readonly Color[] accents={Color.FromArgb(65,222,245),Color.FromArgb(193,170,255),Color.FromArgb(93,233,182),Color.FromArgb(255,152,157)};
  static readonly Lazy<XmlSerializer> prefsXmlCache=new Lazy<XmlSerializer>(()=>new XmlSerializer(typeof(Preferences)));
  static XmlSerializer prefsXml {get{return prefsXmlCache.Value;}}
- const string DisplayVersion="1.2 RC2";
+ const string DisplayVersion="1.2.0";
  static string ConfigPath{get{return Path.Combine(home,"Preferences","display.xml");}}
  Preferences prefs=new Preferences();
  static Preferences TryPrefs(string path){
@@ -386,7 +386,7 @@ partial class Harekaze {
    }
    Field(appearance,"Style",105,new[]{"Harekaze Modern","OLED Black","Aero Glass","Sakura Light"},p.Light?3:p.Aero?2:p.Black?1:0);
    appearance.SelectedIndexChanged+=delegate{SelectTone(accent);};
-   TextAt("Overlay preview",246,232,250);
+   TextAt("Overlay preview",246,228,250);
    preview.BackColor=Color.Transparent;Place(this,preview,246,265,506,182);preview.Paint+=DrawPreview;
    var reset=new SoftButton();app.StyleButton(reset,"Reset style",panel);Place(this,reset,618,37,133,39);
    reset.Click+=delegate{appearance.SelectedIndex=0;SelectTone(0);};
@@ -628,6 +628,14 @@ partial class Harekaze {
      using(var bmp=new Bitmap(preview.Width,preview.Height)){
       preview.DrawToBitmap(bmp,preview.ClientRectangle);
       if(bmp.GetPixel(Px(6),Px(25))==bmp.GetPixel(Px(35),Px(25)))throw new Exception("Missing preview canvas");
+      // Check the composed page too. A neighbouring label can cover the panel.
+      using(var page=new Bitmap(Width,Height)){
+       DrawToBitmap(page,new Rectangle(Point.Empty,page.Size));
+       var corner=preview.PointToScreen(Point.Empty)-new Size(Left,Top);
+       for(int x=Px(14);x<Px(200);x++)
+        if(page.GetPixel(corner.X+x,corner.Y).ToArgb()!=PreviewBacking.ToArgb())
+         throw new Exception("Preview caption overlap");
+      }
       // Check the straight top edge separately from the antialiased corners.
       int edge=Px(12);
       while(edge<bmp.Width&&bmp.GetPixel(edge,Px(5)).ToArgb()==PreviewBacking.ToArgb())edge++;

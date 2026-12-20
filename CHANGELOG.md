@@ -1,5 +1,16 @@
 ﻿# Harekaze release notes
 
+## v1.2.0
+
+Harekaze 1.2 brings a unified window header, a more reliable game overlay and a new Appearance preview.
+
+- Choose Start minimised in General, or open a selected storage folder directly in Explorer.
+- Use the overlay at 100% opacity. Choose a fixed monitor or follow the active tracked game in windowed or borderless mode.
+- Preview the overlay and pinned battery readings together. The caption now clears the canvas in all four styles, and the Aero header draws a continuous glass border across the overlay controls.
+- Find matching selection colours across Storage, Connection and Devices, plus an editable community translation template.
+
+For Windows x64, choose the setup executable for a per-user installation or extract the portable ZIP. Exit the old version from the tray before updating. Settings and history are preserved. Both downloads are unsigned. SHA256SUMS.txt contains their checksums.
+
 ## v1.2.0-rc.2
 
 - Give the overlay and battery strip a shared width and a flat, rounded preview background. Check the top edge across all four styles in both layouts.

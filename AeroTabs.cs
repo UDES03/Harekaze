@@ -111,6 +111,10 @@ partial class Harekaze {
    CheckHeader();
    using(var bmp=new Bitmap(Width,Height)){
     DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));
+    var origin=new Point(overlayCaption.Left,positionButton.Top);
+    for(int x=Px(10);x<overlayPaneImage.Width-Px(10);x++)
+     if(bmp.GetPixel(origin.X+x,origin.Y+1)!=overlayPaneImage.GetPixel(x,1))
+      throw new Exception("Aero overlay rim mismatch "+x);
     bmp.Save("test-data/"+file+".png");
    }
   }finally{SetPreferences(previous);}

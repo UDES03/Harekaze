@@ -190,15 +190,30 @@ partial class Harekaze {
   int width=Px(japanese?108:86);
   overlayCaption.SetBounds(overlayButton.Left-Px(3)-width,positionButton.Top,width,positionButton.Height);
  }
+ Bitmap overlayPaneImage;
+ Color paneBackground,paneTone,paneAccent;
  static void OverlayPane(Graphics g,Control child){
   var app=(child as Harekaze)??child.Parent as Harekaze;
-  if(app==null)return;
-  int x=app.overlayCaption.Left;
-  var rect=new Rectangle(x+1,app.positionButton.Top+1,app.positionButton.Right-x-3,app.positionButton.Height-3);
-  if(child!=app)rect.Offset(-child.Left,-child.Top);
-  Pane(g,rect,panel);
+  if(app==null||app.IsDisposed)return;
+  var bounds=Rectangle.FromLTRB(app.overlayCaption.Left,app.positionButton.Top,app.positionButton.Right,app.positionButton.Bottom);
+  if(bounds.Width<6||bounds.Height<6)return;
+  // Use the same gradient origin and rasterised rim for all four paint surfaces.
+  if(app.overlayPaneImage==null||app.overlayPaneImage.Size!=bounds.Size||
+     app.paneBackground!=bg||app.paneTone!=panel||app.paneAccent!=mint){
+   if(app.overlayPaneImage!=null)app.overlayPaneImage.Dispose();
+   app.overlayPaneImage=new Bitmap(bounds.Width,bounds.Height);
+   using(var layer=Graphics.FromImage(app.overlayPaneImage)){
+    layer.Clear(bg);
+    layer.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+    Pane(layer,new Rectangle(1,1,bounds.Width-3,bounds.Height-3),panel);
+   }
+   app.paneBackground=bg;app.paneTone=panel;app.paneAccent=mint;
+  }
+  if(child!=app)bounds.Offset(-child.Left,-child.Top);
+  g.DrawImageUnscaled(app.overlayPaneImage,bounds.Location);
  }
  void SetupOverlay(bool test){
+  Disposed+=delegate{if(overlayPaneImage!=null)overlayPaneImage.Dispose();};
   Paint+=delegate(object sender,PaintEventArgs e){if(glass)OverlayPane(e.Graphics,this);};
   testing=test;
   var right=AnchorStyles.Top|AnchorStyles.Right;
