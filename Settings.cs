@@ -598,6 +598,15 @@ partial class Harekaze {
    Shown+=delegate{
     try{
      if((WindowStyle(app.Handle,-16)&CaptionStyle)!=0)throw new Exception("Dashboard caption during modal settings");
+     Page(0);
+     var replay=Controls.OfType<SoftButton>().Single(b=>b.Text==UiStrings.Get("Replay"));
+     replay.PerformClick();
+     var animation=Controls.OfType<Intro>().Single();
+     var wait=System.Diagnostics.Stopwatch.StartNew();
+     while(!animation.IsDisposed&&wait.ElapsedMilliseconds<6500){
+      Application.DoEvents();System.Threading.Thread.Sleep(8);
+     }
+     if(!animation.IsDisposed||!Visible||!replay.Visible)throw new Exception("Replay did not return to Settings");
      var rows=new Control[]{dockOn,dockMode,dockPosition,companion,petSize,reactions};
      for(int i=1;i<rows.Length;i++){
       int centre=rows[i].Top+rows[i].Height/2;

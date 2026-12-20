@@ -207,7 +207,13 @@ partial class Harekaze {
     demo.Play();
     if(app.Controls.GetChildIndex(demo)!=0||demo.Size!=app.ClientSize)throw new Exception("Startup layout");
     using(var sample=new Bitmap(780,470))
-    using(var canvas=Graphics.FromImage(sample))demo.Render(canvas,sample.Size,.95f);
+    using(var canvas=Graphics.FromImage(sample)){
+     demo.Render(canvas,sample.Size,.95f);
+     for(int ms=3018;ms<=3060;ms++){
+      canvas.ResetTransform();
+      demo.Render(canvas,sample.Size,ms/1000f);
+     }
+    }
     demo.Skip(app,new KeyEventArgs(Keys.Escape));
     if(!demo.IsDisposed||app.KeyPreview!=keys)throw new Exception("Startup skip");
    }
@@ -294,7 +300,9 @@ partial class Harekaze {
     var state=g.Save();g.TranslateTransform(-36,-119);g.ScaleTransform(1.5f,1.5f);
     using(var pen=new Pen(mint,1.6f)){
      pen.LineJoin=LineJoin.Round;pen.StartCap=pen.EndCap=LineCap.Round;
-     g.DrawArc(pen,4,4,40,40,-65,310*Ease((t-CollapseAt-.26f)/.4f));
+     // GDI+ can report OutOfMemory for a near-zero arc with round caps.
+     float sweep=310*Ease((t-CollapseAt-.26f)/.4f);
+     if(sweep>=1f)g.DrawArc(pen,4,4,40,40,-65,sweep);
      pen.Color=Fade(mint,(t-CollapseAt-.47f)*5);
      g.DrawLines(pen,new[]{new Point(10,31),new Point(35,12),new Point(24,37),new Point(21,26),new Point(10,31)});
     }
